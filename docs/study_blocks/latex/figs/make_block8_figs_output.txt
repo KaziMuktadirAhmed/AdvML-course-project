@@ -1,0 +1,23 @@
+Part A: 8 qubits, 8 blocks, P = 128; E0 = -13.4997; gamma^2 = 1/128
+shift rule vs finite difference on one parameter: -0.8457942523 vs -0.8457942522
+zero init: energy 7.000000 (top of spectrum 7.000000), max |grad| 0.00e+00
+gaussian gd  : E(0) +4.444, E(150) -11.901 +- 0.170; |grad| at step 1 15.727; step length step 1 0.1573, mean over steps 1-20 0.0637; steps to 70% E0: [np.int64(7), np.int64(11), np.int64(5)]
+gaussian adam: E(0) +4.444, E(150) -12.078 +- 0.099; |grad| at step 1 15.727; step length step 1 0.1131, mean over steps 1-20 0.0752; steps to 70% E0: [np.int64(19), np.int64(20), np.int64(15)]
+uniform  gd  : E(0) -0.162, E(150) -11.690 +- 0.021; |grad| at step 1 4.191; step length step 1 0.0419, mean over steps 1-20 0.0401; steps to 70% E0: [np.int64(48), np.int64(55), np.int64(54)]
+uniform  adam: E(0) -0.162, E(150) -12.050 +- 0.060; |grad| at step 1 4.191; step length step 1 0.1131, mean over steps 1-20 0.0896; steps to 70% E0: [np.int64(37), np.int64(34), np.int64(37)]
+GD gaussian: predicted first-step decrease lr*|g|^2 = 2.5552, actual 2.9623
+GD uniform: predicted first-step decrease lr*|g|^2 = 0.1782, actual 0.1787
+zero init, gd, gradient noise var 0.01: E(150) -11.427; E(20) -10.419
+zero init, adam, gradient noise var 0.01: E(150) -11.694; E(20) -8.587
+Part B: 5 qubits, E0 = -7.7115
+density-matrix (p=0) vs statevector: 0.378444534118 vs 0.378444534118
+blocks  1: E|grad|^2 Gaussian p=0/0.01/0.03 = 21.35 / 20.51 / 18.90; uniform = 17.677 / 16.981 / 15.650; per parameter at p=0.03: G 1.890, U 1.565; kept fraction at p=0.03: G 0.885, U 0.885
+blocks  2: E|grad|^2 Gaussian p=0/0.01/0.03 = 40.13 / 36.91 / 31.15; uniform = 18.164 / 16.688 / 14.057; per parameter at p=0.03: G 1.558, U 0.703; kept fraction at p=0.03: G 0.776, U 0.774
+blocks  3: E|grad|^2 Gaussian p=0/0.01/0.03 = 60.54 / 53.12 / 40.78; uniform = 15.983 / 13.783 / 10.236; per parameter at p=0.03: G 1.359, U 0.341; kept fraction at p=0.03: G 0.674, U 0.640
+blocks  4: E|grad|^2 Gaussian p=0/0.01/0.03 = 75.50 / 63.51 / 44.81; uniform = 25.053 / 20.183 / 13.087; per parameter at p=0.03: G 1.120, U 0.327; kept fraction at p=0.03: G 0.594, U 0.522
+blocks  5: E|grad|^2 Gaussian p=0/0.01/0.03 = 100.34 / 80.64 / 51.92; uniform = 29.499 / 22.063 / 12.324; per parameter at p=0.03: G 1.038, U 0.246; kept fraction at p=0.03: G 0.517, U 0.418
+blocks  6: E|grad|^2 Gaussian p=0/0.01/0.03 = 109.68 / 84.43 / 49.88; uniform = 38.964 / 27.090 / 13.060; per parameter at p=0.03: G 0.831, U 0.218; kept fraction at p=0.03: G 0.455, U 0.335
+blocks  7: E|grad|^2 Gaussian p=0/0.01/0.03 = 141.37 / 103.84 / 55.90; uniform = 42.221 / 27.198 / 11.262; per parameter at p=0.03: G 0.799, U 0.161; kept fraction at p=0.03: G 0.395, U 0.267
+blocks  8: E|grad|^2 Gaussian p=0/0.01/0.03 = 136.28 / 95.81 / 47.34; uniform = 46.351 / 27.804 / 9.977; per parameter at p=0.03: G 0.592, U 0.125; kept fraction at p=0.03: G 0.347, U 0.215
+blocks  9: E|grad|^2 Gaussian p=0/0.01/0.03 = 175.47 / 118.19 / 53.57; uniform = 56.244 / 31.625 / 9.965; per parameter at p=0.03: G 0.595, U 0.111; kept fraction at p=0.03: G 0.305, U 0.177
+blocks 10: E|grad|^2 Gaussian p=0/0.01/0.03 = 200.13 / 129.33 / 53.99; uniform = 64.576 / 33.559 / 9.020; per parameter at p=0.03: G 0.540, U 0.090; kept fraction at p=0.03: G 0.270, U 0.140

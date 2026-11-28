@@ -1,0 +1,283 @@
+\documentclass[11pt]{article}
+\input{common/preamble.tex}
+\usepackage{graphicx}
+\usepackage{makecell}
+
+\title{Study Block 8\\[4pt]\large Optimisation on flat landscapes, and device noise}
+\author{ENGI 9882 project study material}
+\date{Prepared Nov 28, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+The last block covers what happens after initialisation: how gradient descent and Adam behave when gradients are small, where the randomness in a quantum gradient comes from (mini-batches, shots), and what real-device noise does to the landscape. It explains why plain GD stalls on a uniform start, why Adam rescues it but slows a Gaussian start, why zero initialisation is stuck exactly, how noise channels act on states and observables, why noise flattens the landscape with depth (noise-induced barren plateaus), and why a near-identity circuit keeps more of its gradient under noise. Numbers marked as computed come from \texttt{figs/make\_block8\_figs.py}; the others are from our E2, E4, E4b, E4b-Adam and S3c runs.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+%=====================================================================
+\section{Gradient descent on a flat landscape}
+\subsection{How much one step buys}
+Gradient descent updates $\theta\leftarrow\theta-\eta\nabla f(\theta)$. Expanding $f$ to first order,
+\begin{equation}
+f(\theta-\eta\nabla f)\approx f(\theta)-\eta\,\|\nabla f(\theta)\|^2 .
+\label{eq:descent}
+\end{equation}
+The loss falls by the learning rate times the squared gradient norm, which is exactly the quantity $\E\|\nabla f\|^2$ we measured at initialisation in every experiment. A barren plateau therefore translates directly into a tiny loss decrease per step.
+
+\begin{worked}[: the prediction against simulation]
+8-qubit Heisenberg chain, 8 blocks ($P = 128$), $\eta = 0.01$, exact gradients (computed, 3 seeds):
+\begin{itemize}[leftmargin=*,nosep]
+\item Uniform start: $\|\nabla f\| = 4.19$, so \eqref{eq:descent} predicts a first-step drop of $0.01\times4.19^2 = 0.178$. Actual: $0.179$.
+\item Gaussian start: $\|\nabla f\| = 15.7$, predicted drop $2.56$, actual $2.96$. The extra comes from curvature, which the first-order formula ignores.
+\end{itemize}
+The same arithmetic explains S2d on MNIST. The uniform start has $\E\|\nabla\mathrm{MSE}\|^2 = 0.031$, so each step lowers the MSE by about $0.01\times0.031\approx3\times10^{-4}$, i.e.\ about $0.03$ over 100 steps. Observed: $1.004\to0.985$. The Gaussian start ($5.92$) begins about 200 times faster.
+\end{worked}
+
+\subsection{Why not just raise the learning rate?}
+In the paper's convention every parameter enters as $e^{-i\theta P}$, so along one coordinate $f(\theta_k) = a + b\cos2\theta_k + c\sin2\theta_k$ (Block 2), with $\sqrt{b^2+c^2}\le\|O\|$. The curvature along a coordinate is therefore bounded, $|\partial_k^2 f|\le4\|O\|$, but it is not small: for our 15-qubit Heisenberg chain $\|H\|\le42$. A learning rate large enough to cross a plateau whose gradients are of order $2^{-N/2}$ will overshoot in every region where the landscape is not flat, and on hardware the gradient estimate is dominated by shot noise there anyway (Section~\ref{sec:shots}). Rescaling cannot repair an exponentially small signal.
+
+\subsection{Zero initialisation is stuck exactly}
+At $\theta = 0$ the circuit is the identity, so the state is $\ket{0\cdots0}$. For the Heisenberg chain this is an eigenstate: every bond gives $\langle XX+YY+ZZ\rangle = 0+0+1$, so $E = N-1$, the \emph{top} of the spectrum. The derivative of an expectation value is a commutator, $\partial_k\langle H\rangle = i\langle\psi|[G_k,H]|\psi\rangle$ for some generator $G_k$, and on an eigenstate $\langle\psi|[G_k,H]|\psi\rangle = E\langle G_k\rangle - E\langle G_k\rangle = 0$. Every gradient component is exactly zero: zero init sits on a maximum.
+
+Computed (8 qubits): $E = 7.000000$, equal to the top eigenvalue, and the largest gradient component is $0.0$ exactly. Adding gradient noise of variance $0.01$ (the paper's noisy setting) knocks it off the maximum, after which it falls quickly: $E = -10.4$ after 20 GD steps. Our E2 and E4 runs show the same thing at 15 and 8 qubits, and in E4 shot noise alone was enough.
+
+\begin{pitfall}
+Zero init looked competitive in the classifier runs only because the data encoding breaks the symmetry: the input state is not an eigenstate of the effective observable. That is a property of the task, not of the initialisation.
+\end{pitfall}
+
+%=====================================================================
+\section{Adam}
+\subsection{The update}
+Adam~\cite{kingma2015} keeps running averages of the gradient and of its square, coordinate by coordinate:
+\begin{align}
+m_t &= \beta_1 m_{t-1} + (1-\beta_1)g_t, & v_t &= \beta_2 v_{t-1} + (1-\beta_2)g_t^2,\\
+\hat m_t &= \frac{m_t}{1-\beta_1^t}, & \hat v_t &= \frac{v_t}{1-\beta_2^t}, \qquad
+\theta_t = \theta_{t-1} - \eta\,\frac{\hat m_t}{\sqrt{\hat v_t}+\epsilon},
+\end{align}
+with defaults $\beta_1 = 0.9$, $\beta_2 = 0.999$, $\epsilon = 10^{-8}$. The bias corrections undo the start from $m_0 = v_0 = 0$.
+
+\begin{keyidea}[: Adam's step does not depend on the gradient's size]
+At $t = 1$, $\hat m_1 = g_1$ and $\hat v_1 = g_1^2$, so every coordinate moves by exactly $\eta\,\mathrm{sign}(g_1)$, and the step length is $\eta\sqrt P$ whatever the gradient. With $P = 128$ and $\eta = 0.01$ that is $0.113$. Computed: the first Adam step has length $0.1131$ from \emph{both} the Gaussian and the uniform start, although their gradients differ by a factor of 3.8. Later steps stay of order $\eta$ per coordinate as long as the gradient's sign is consistent.
+\end{keyidea}
+
+Two consequences, both visible in Figure~\ref{fig:adam}:
+\begin{itemize}[leftmargin=*]
+\item \textbf{Adam rescues a flat start.} From a uniform start, GD's steps over the first 20 iterations average $0.040$ in length; Adam's average $0.090$. Uniform reaches 70\% of $E_0$ in 34--37 steps with Adam against 48--55 with GD (computed).
+\item \textbf{Adam slows a steep start.} From a Gaussian start, GD's first step is $\eta\|g\| = 0.157$, longer than Adam's capped $0.113$, and GD reaches 70\% of $E_0$ in 5--11 steps against 15--20 for Adam.
+\end{itemize}
+After 150 steps the four runs end within $0.4$ of each other ($-11.69$ to $-12.08$; $E_0 = -13.50$). This is the pattern of our 15-qubit E2 runs: with GD, Gaussian reaches $-20$ 4.3 times faster than uniform; with Adam, Gaussian is still first to $-20$ (31.8 vs 39.2 steps) but uniform ends lower at 100 steps ($-23.50$ vs $-22.97$), the same crossover as the paper's Figure 2(e).
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figs/b8_gd_vs_adam.pdf}
+\caption{8-qubit Heisenberg VQE, 8 blocks, $\eta = 0.01$, mean of 3 seeds (computed). (b) uses a log scale: GD's step length follows the gradient, Adam's starts at $\eta\sqrt P$ regardless.}
+\label{fig:adam}
+\end{figure}
+
+\subsection{When the gradient is mostly noise}
+Suppose the gradient estimate of one coordinate has mean $\mu$ and noise standard deviation $\sigma$. Over many steps $\hat m\approx\mu$ and $\hat v\approx\mu^2+\sigma^2$, so the Adam step is about
+\begin{equation}
+\eta\,\frac{\mu}{\sqrt{\mu^2+\sigma^2}}\ \approx\ \eta\,\frac{\mu}{\sigma}\quad\text{when }|\mu|\ll\sigma .
+\end{equation}
+Adam normalises by the \emph{total} gradient magnitude, noise included. On a true barren plateau measured with finitely many shots, $|\mu|\ll\sigma$ and Adam's progress shrinks by the signal-to-noise ratio. Adam's rescue works in simulation with exact gradients, and becomes much weaker on hardware.
+
+\begin{mlbox}
+This is the same reason Adam helps with badly scaled deep networks (it equalises step sizes across layers) but cannot fix a vanishing gradient that is buried in mini-batch noise. Bottou, Curtis and Nocedal~\cite{bottou2018} give a clear treatment of stochastic methods and their noise.
+\end{mlbox}
+
+%=====================================================================
+\section{Where gradient noise comes from}\label{sec:shots}
+\subsection{Mini-batches}
+For a classifier the loss is an average over images, and each step uses a batch of $B$ images. The batch gradient is an unbiased estimate of the full gradient with variance proportional to $1/B$. Sweke et al.~\cite{sweke2020} showed that the same SGD theory covers quantum models when the expectation values themselves are also estimated from samples.
+
+\subsection{Shots}
+A Pauli expectation $\langle P\rangle$ estimated from $S$ shots has variance $(1-\langle P\rangle^2)/S\le1/S$ (Block 1). In the paper's convention the parameter-shift derivative is $\partial_kf = f(\theta+\frac\pi4 e_k)-f(\theta-\frac\pi4 e_k)$ (Block 2), a difference of two independent estimates, so for a single Pauli observable
+\begin{equation}
+\Var\big[\widehat{\partial_kf}\big]\le\frac2S .
+\end{equation}
+To resolve a derivative of size $g$ with three standard deviations requires $3\sqrt{2/S}\le|g|$, i.e.\ $S\ge18/g^2$. If $g\sim2^{-N/2}$, as on a barren plateau, the shot count grows like $2^N$: the plateau becomes a measurement cost~\cite{mcclean2018}. Corollary 4.3 of the paper is the positive version: with a Gaussian start the gradient stays of constant size, so a polynomial number of shots suffices.
+
+\begin{ourwork}[: E4, shot cost to reach 70\% of $E_0$ (8 qubits, 4 blocks, GD)]
+Each step needs $3(2P+1) = 387$ circuits: $2P$ shifted circuits plus one unshifted, each in three measurement bases (the $XX$, $YY$ and $ZZ$ groups).
+\begin{center}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Start & Steps to 70\% & Shots ($S = 1{,}000$) & Final energy, 200 steps\\
+\midrule
+Gaussian & 15 & 6.3 M & $-11.60\pm0.06$\\
+Uniform & 55--61 & 24.0 M & $-11.04\pm0.18$\\
+Zero (shot noise) & 22--24 & 9.8 M & $-11.30$ to $-11.38$\\
+Zero (exact) & never & --- & $+7.00$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The number of steps barely depended on $S$: even 100 shots per circuit trained as fast as exact gradients, because the gradients (norm 3--28) were much larger than the shot noise. At this size the saving is 3.8$\times$ in shots and comes from fewer steps, not cheaper ones.
+\end{ourwork}
+
+%=====================================================================
+\section{Device noise}
+\subsection{Quantum channels}
+A noisy process maps density matrices to density matrices, $\rho\mapsto\mathcal E(\rho) = \sum_iK_i\rho K_i\dg$ with $\sum_iK_i\dg K_i = \Id$ (Kraus form; Nielsen and Chuang~\cite{nielsenchuang}, Ch.~8). On one qubit, with Bloch vector $\vec n = (x,y,z)$, the three standard channels act as follows.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.35}
+\small\begin{tabular}{@{}lll@{}}
+\toprule
+Channel & Definition & Effect on $(x,y,z)$\\
+\midrule
+Depolarising & $(1-p)\rho + p\,\Id/2$ & $(1-p)(x,y,z)$\\
+Dephasing ($T_2$) & $(1-p)\rho + pZ\rho Z$ & $\big((1-2p)x,\ (1-2p)y,\ z\big)$\\
+Amplitude damping ($T_1$) & \makecell[l]{$K_0 = \begin{psmallmatrix}1&0\\0&\sqrt{1-\gamma}\end{psmallmatrix}$,\\ $K_1 = \begin{psmallmatrix}0&\sqrt\gamma\\0&0\end{psmallmatrix}$} & $\big(\sqrt{1-\gamma}\,x,\ \sqrt{1-\gamma}\,y,\ \gamma+(1-\gamma)z\big)$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figs/b8_channels.pdf}
+\caption{The $x$--$z$ slice of the Bloch ball (grey) and its image under each channel at strength 0.3. Depolarising shrinks it toward the centre; dephasing squeezes the equator; amplitude damping shrinks it toward $\ket0$.}
+\end{figure}
+
+Depolarising and dephasing are \emph{unital}: they map $\Id/2$ to itself, and repeated application drives every state to the maximally mixed state. Amplitude damping is \emph{non-unital}: it drives every state to $\ket0$. The physical parameters are the relaxation time $T_1$ (energy loss, $\gamma = 1-e^{-t/T_1}$ during a gate of duration $t$) and the dephasing time $T_2$. For example, a 300 ns two-qubit gate on a qubit with $T_1 = 100\ \mu$s gives $\gamma = 1-e^{-0.003}\approx0.003$ per gate. Gate errors measured by benchmarking are usually larger than this, because of control imperfections.
+
+\paragraph{Readout error.} Measurement itself flips the outcome with some probability. With a symmetric flip probability $\varepsilon$, the measured value is $(1-2\varepsilon)\langle Z\rangle$: every expectation, and hence every gradient, shrinks by the same factor. Readout errors are usually corrected by measuring the confusion matrix and inverting it.
+
+\paragraph{The fake backends.} Qiskit's FakeManilaV2 (5 qubits) and FakeNairobiV2 (7 qubits) are calibration snapshots of real IBM devices: per-gate error rates, $T_1$ and $T_2$ for each qubit, readout errors, and the coupling map. Transpiling our circuit to the device's connectivity inserts SWAP gates, so the ring of CZs costs more two-qubit gates than it has bonds: at 5 qubits our circuit had 17 two-qubit gates per block (154 at 8 blocks).
+
+\subsection{Noise in the Heisenberg picture}
+For the depolarising channel, every single-qubit Pauli is multiplied by $1-p$ and the identity is unchanged. A Pauli string of weight $w$ (non-identity on $w$ qubits) is therefore multiplied by $(1-p)^w$ when every qubit is depolarised once. In the Heisenberg picture (Block 3), the observable is evolved back through the circuit and every noise layer damps each of its Pauli components according to its weight.
+
+\begin{keyidea}[: why a near-identity circuit resists noise]
+A Gaussian start keeps $U\dg OU$ close to $O$, with its weight on low-weight Pauli strings (Block 3: on 8 qubits, mean weight 1.9 for a CZ circuit with a Gaussian start against 5.1 with a uniform start). Low-weight components lose less to each noise layer. The circuit's \emph{light cone}, the set of gates that can affect the measured value, stays small, so fewer noisy gates matter.
+\end{keyidea}
+
+\subsection{Noise-induced barren plateaus}
+In the crudest model, every gate is followed by global depolarising noise. Then $\rho\mapsto(1-p)\rho + p\,\Id/2^N$ after each of $G$ gates, and for a traceless observable
+\begin{equation}
+f_{\rm noisy}(\theta) = (1-p)^G f(\theta),
+\end{equation}
+so every gradient shrinks by $(1-p)^G$. With $p = 0.01$ and our 154 two-qubit gates at 8 blocks, $(0.99)^{154}\approx0.21$. Wang et al.~\cite{wang2021} proved the realistic version: with local Pauli noise of strength $q<1$ after every layer, $|\partial_kf|$ decays exponentially in the depth $L$, at any number of qubits and \emph{for every initialisation}. This is a \emph{noise-induced barren plateau}. Unlike the width-induced plateau, no choice of starting point removes it; a good start only delays it.
+
+Two refinements:
+\begin{itemize}[leftmargin=*]
+\item Non-unital noise such as amplitude damping behaves differently. Mele et al.~\cite{mele2024} showed that local costs do not flatten under it at any depth, but the circuit becomes effectively shallow: gates more than a few layers before the measurement lose their influence.
+\item Error mitigation (below) can undo some damping, but at a sampling cost that grows exponentially with the number of noisy gates in the light cone~\cite{takagi2022,quek2024}.
+\end{itemize}
+
+\subsection{A controlled simulation}
+To separate the effect of depth from everything else, the script simulates our 5-qubit circuit exactly with density matrices, with local depolarising noise of strength $p$ on every qubit after each CZ ring (no other noise), and measures the gradient at initialisation over 16 draws.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figs/b8_noise_gradients.pdf}
+\caption{5 qubits, Heisenberg energy, local depolarising noise after each CZ ring (computed). (a) Mean squared gradient per parameter at the start. (b) The same quantity with noise divided by its noiseless value.}
+\label{fig:nibp}
+\end{figure}
+
+Computed findings:
+\begin{itemize}[leftmargin=*]
+\item \textbf{Without noise} at 5 qubits there is no width plateau: per parameter, the Gaussian gradient stays near 2.0 from 1 to 10 blocks and the uniform one settles near 0.65.
+\item \textbf{With $p = 0.03$ both decay with depth.} From 1 to 10 blocks, Gaussian falls from 1.89 to 0.54 per parameter and uniform from 1.57 to 0.090, a factor of 17.
+\item \textbf{The Gaussian start keeps more of its gradient.} At 10 blocks and $p = 0.03$, 27\% of the noiseless gradient survives for Gaussian against 14\% for uniform; at 1 block both keep 89\%. As a rough check against the Heisenberg-picture argument: if the kept fraction is $(1-p)^{2\bar wL}$, then $L = 10$ and $p = 0.03$ give an effective weight $\bar w\approx2.2$ for Gaussian and $3.2$ for uniform (a random 5-qubit Pauli string has mean weight 3.75).
+\end{itemize}
+
+\begin{ourwork}[: E4b, FakeManilaV2 noise model, 5 qubits, GD]
+\begin{center}
+\includegraphics[width=0.62\textwidth]{figs/our_e4b.pdf}
+\end{center}
+\begin{center}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+Blocks & \makecell{2-qubit\\gates} & \makecell{Final noisy energy\\(G / U / Z)} & \makecell{Noise penalty\\(G / U)} & \makecell{$\|\nabla f\|^2$ at start,\\noisy (G / U)}\\
+\midrule
+1 & 17 & $-3.50$ / $-3.49$ / $-3.57$ & $-0.04$ / $0.02$ & 12.2 / 15.0\\
+2 & 34 & $-4.47$ / $-4.10$ / $-4.59$ & 0.11 / 0.05 & 27.1 / 6.7\\
+4 & 74 & $-4.16$ / $-3.48$ / $-4.25$ & 0.46 / 0.54 & 45.9 / 5.6\\
+6 & 114 & $-3.57$ / $-1.98$ / $-3.64$ & 0.50 / 1.18 & 44.1 / 2.4\\
+8 & 154 & $-3.19$ / $-1.00$ / $-3.25$ & 0.53 / 2.01 & 38.7 / 1.5\\
+\bottomrule
+\end{tabular}
+\end{center}
+$E_0 = -7.71$. The noise penalty is the noiseless energy of the parameters trained under noise minus that of the noise-free run. Two things happen together as depth grows: the uniform start's noisy gradient collapses (15.0 to 1.5), so it barely trains, and what it does learn is more fragile (penalty 2.01 vs 0.53 at 8 blocks). The best noisy energies are at 2--3 blocks (Gaussian $-4.52$ at 3); deeper circuits do worse, because past that point extra layers add more noise than expressive power.
+\end{ourwork}
+
+\begin{ourwork}[: E4b-Adam and S3c]
+\begin{center}
+\includegraphics[width=0.55\textwidth]{figs/our_e4b_adam.pdf}
+\end{center}
+\textbf{E4b-Adam.} Adam narrows the Gaussian advantage under noise but does not close it: at 8 blocks the gap in final noisy energy is 1.66 (GD: 2.19). The failure changes character. Adam's uniform runs find parameters that are \emph{better} without noise ($-7.37$ vs Gaussian's $-6.88$) but much worse with it ($-1.73$ vs $-3.39$): noise costs uniform 5.6 against 3.5 for Gaussian. So the Gaussian advantage under device noise has two parts: trainability (visible with GD) and the robustness of the solution reached (visible with Adam), the second matching the light-cone argument above.
+
+\textbf{S3c (noisy classifier, 5 qubits, FakeManilaV2, MNIST, 3 seeds).} Gaussian beats uniform in every setting, by a lot only with GD (final test MSE with noise $0.790$ vs $0.932$; accuracy 76.9\% vs 66.5\%). Noise cuts uniform's average gradient by about 3$\times$ (0.54 to 0.17). Zero init is best at this small size, since the encoding breaks its symmetry. A supporting result, not a headline.
+\end{ourwork}
+
+%=====================================================================
+\section{Error mitigation, briefly}
+Mitigation estimates noiseless expectation values from several noisy runs, without error correction~\cite{cai2023}.
+\begin{itemize}[leftmargin=*]
+\item \textbf{Readout mitigation:} measure the confusion matrix of the readout and invert it.
+\item \textbf{Zero-noise extrapolation}~\cite{temme2017,li2017}: run the circuit at several deliberately amplified noise levels (for example by replacing a gate $G$ with $GG\dg G$) and extrapolate the expectation value back to zero noise.
+\item \textbf{Probabilistic error cancellation}~\cite{temme2017}: write the inverse of the noise as a quasi-probability mixture of implementable operations and sample from it. Unbiased, but the variance grows exponentially with the number of noisy gates.
+\end{itemize}
+Every scheme pays in samples, and the lower bounds of Takagi et al.~\cite{takagi2022} and Quek et al.~\cite{quek2024} show the cost grows exponentially with the size of the noisy light cone. This gives a further reason to prefer circuits whose light cones stay small.
+
+%=====================================================================
+\section{Other optimisers}
+None of these were used in our runs, but they appear throughout the literature:
+\begin{itemize}[leftmargin=*]
+\item \textbf{SPSA}~\cite{spall1992}: perturb all parameters at once along a random $\pm1$ direction and estimate the directional derivative from 2 circuit evaluations instead of $2P$. Cheap per step, noisy, popular on hardware.
+\item \textbf{Quantum natural gradient}~\cite{stokes2020}: precondition by the Fubini--Study metric (the quantum Fisher information), the analogue of natural gradient in classical ML. Better-conditioned steps, at the cost of estimating a $P\times P$ matrix.
+\item \textbf{Coordinate-wise exact minimisation} (Rotosolve, SMO)~\cite{ostaszewski2021,nakanishi2020}: since $f(\theta_k) = a + b\cos2\theta_k + c\sin2\theta_k$, three evaluations determine $a$, $b$, $c$, and the minimum along that coordinate is at $2\theta_k = \operatorname{atan2}(-c,-b)$. No learning rate at all. It still needs a non-flat landscape to read $b$ and $c$ above the shot noise.
+\item \textbf{Layerwise training}~\cite{skolik2021}: grow the circuit a few layers at a time, training each new layer from near-identity. Another way of keeping the trained circuit close to a shallow one.
+\end{itemize}
+
+%=====================================================================
+\section{Check your understanding}
+\begin{enumerate}[leftmargin=*]
+\item Using \eqref{eq:descent}, how many GD steps with $\eta = 0.01$ would the S2d uniform start need to lower the MSE by 0.4, if its gradient stayed at $\E\|\nabla\|^2 = 0.031$?
+\item Show that Adam's first step has length $\eta\sqrt P$. What would it be at 15 qubits and 10 blocks?
+\item Why is $\theta = 0$ a critical point of the Heisenberg energy but not of the classifier's MSE?
+\item A gradient component has size $10^{-3}$. Roughly how many shots per circuit are needed to resolve it with three standard deviations?
+\item Apply depolarising noise with $p = 0.1$ to $Z_1Z_2Z_3$ (each qubit depolarised once). What factor multiplies it? What about $Z_1$?
+\item Why does a good initialisation delay a noise-induced barren plateau but not prevent it?
+\item In E4b-Adam, uniform's parameters were better without noise but worse with it. Explain using the light-cone argument.
+\end{enumerate}
+
+\subsection*{Answers}
+\begin{enumerate}[leftmargin=*]
+\item Each step lowers it by $0.01\times0.031 = 3.1\times10^{-4}$, so about $0.4/3.1\times10^{-4}\approx1{,}300$ steps, 13 times our budget.
+\item At $t = 1$, $\hat m_1/\sqrt{\hat v_1} = g_1/|g_1| = \pm1$ per coordinate (ignoring $\epsilon$), so the step vector has $P$ entries of size $\eta$ and length $\eta\sqrt P$. At 15 qubits and 10 blocks, $P = 300$: $0.01\sqrt{300} = 0.173$.
+\item In the VQE, $\ket{0\cdots0}$ is an eigenstate of $H$, and expectation values have zero gradient at eigenstates. In the classifier the input state depends on the image and is not an eigenstate of $Z_1$-based observables in general, so the MSE gradient averaged over the batch is non-zero.
+\item $S\ge18/g^2 = 1.8\times10^7$ shots per circuit.
+\item $(1-0.1)^3 = 0.729$ for the weight-3 string; $0.9$ for $Z_1$.
+\item The noise damping grows with depth for every parameter setting (Wang et al.), so beyond some depth every start is flat. A near-identity start keeps the observable on low-weight strings, so each layer damps it less, pushing the onset to larger depth.
+\item Adam moved uniform's parameters far into regions where $U\dg HU$ has high-weight components and a large light cone. Without noise that is fine (even better); with noise, each high-weight component is damped strongly, so the energy rises. The Gaussian solution stays near the identity, with a small light cone and less damping.
+\end{enumerate}
+
+%=====================================================================
+\begin{thebibliography}{99}
+\bibitem{kingma2015} D.~P. Kingma and J.~Ba, ``Adam: a method for stochastic optimization,'' \emph{ICLR} (2015). \href{https://arxiv.org/abs/1412.6980}{arXiv:1412.6980}
+\bibitem{bottou2018} L.~Bottou, F.~E. Curtis and J.~Nocedal, ``Optimization methods for large-scale machine learning,'' \emph{SIAM Review} 60, 223--311 (2018). \textbf{Read:} the sections on stochastic gradient methods and noise reduction. \href{https://doi.org/10.1137/16M1080173}{doi:10.1137/16M1080173}
+\bibitem{sweke2020} R.~Sweke et al., ``Stochastic gradient descent for hybrid quantum-classical optimization,'' \emph{Quantum} 4, 314 (2020). \href{https://doi.org/10.22331/q-2020-08-31-314}{doi:10.22331/q-2020-08-31-314}
+\bibitem{mcclean2018} J.~R. McClean et al., ``Barren plateaus in quantum neural network training landscapes,'' \emph{Nature Communications} 9, 4812 (2018). \href{https://doi.org/10.1038/s41467-018-07090-4}{doi:10.1038/s41467-018-07090-4}
+\bibitem{nielsenchuang} M.~A. Nielsen and I.~L. Chuang, \emph{Quantum Computation and Quantum Information}, 10th anniversary ed., Cambridge University Press, 2010. \textbf{Read:} Chapter 8 (quantum noise and quantum operations).
+\bibitem{wang2021} S.~Wang et al., ``Noise-induced barren plateaus in variational quantum algorithms,'' \emph{Nature Communications} 12, 6961 (2021). \href{https://doi.org/10.1038/s41467-021-27045-6}{doi:10.1038/s41467-021-27045-6}
+\bibitem{mele2024} A.~A. Mele et al., ``Noise-induced shallow circuits and absence of barren plateaus,'' arXiv:2403.13927 (2024); published in \emph{Nature Physics}. \href{https://arxiv.org/abs/2403.13927}{arXiv:2403.13927}
+\bibitem{cai2023} Z.~Cai et al., ``Quantum error mitigation,'' \emph{Reviews of Modern Physics} 95, 045005 (2023). \href{https://doi.org/10.1103/RevModPhys.95.045005}{doi:10.1103/RevModPhys.95.045005}
+\bibitem{temme2017} K.~Temme, S.~Bravyi and J.~M. Gambetta, ``Error mitigation for short-depth quantum circuits,'' \emph{Physical Review Letters} 119, 180509 (2017). \href{https://doi.org/10.1103/PhysRevLett.119.180509}{doi:10.1103/PhysRevLett.119.180509}
+\bibitem{li2017} Y.~Li and S.~C. Benjamin, ``Efficient variational quantum simulator incorporating active error minimization,'' \emph{Physical Review X} 7, 021050 (2017). \href{https://doi.org/10.1103/PhysRevX.7.021050}{doi:10.1103/PhysRevX.7.021050}
+\bibitem{takagi2022} R.~Takagi, S.~Endo, S.~Minagawa and M.~Gu, ``Fundamental limits of quantum error mitigation,'' \emph{npj Quantum Information} 8 (2022). \href{https://doi.org/10.1038/s41534-022-00618-z}{doi:10.1038/s41534-022-00618-z}
+\bibitem{quek2024} Y.~Quek, D.~Stilck França, S.~Khatri, J.~J. Meyer and J.~Eisert, ``Exponentially tighter bounds on limitations of quantum error mitigation,'' \emph{Nature Physics} 20, 1648--1658 (2024). \href{https://doi.org/10.1038/s41567-024-02536-7}{doi:10.1038/s41567-024-02536-7}
+\bibitem{spall1992} J.~C. Spall, ``Multivariate stochastic approximation using a simultaneous perturbation gradient approximation,'' \emph{IEEE Transactions on Automatic Control} 37, 332--341 (1992). \href{https://doi.org/10.1109/9.119632}{doi:10.1109/9.119632}
+\bibitem{stokes2020} J.~Stokes, J.~Izaac, N.~Killoran and G.~Carleo, ``Quantum natural gradient,'' \emph{Quantum} 4, 269 (2020). \href{https://doi.org/10.22331/q-2020-05-25-269}{doi:10.22331/q-2020-05-25-269}
+\bibitem{ostaszewski2021} M.~Ostaszewski, E.~Grant and M.~Benedetti, ``Structure optimization for parameterized quantum circuits,'' \emph{Quantum} 5, 391 (2021). \href{https://doi.org/10.22331/q-2021-01-28-391}{doi:10.22331/q-2021-01-28-391}
+\bibitem{nakanishi2020} K.~M. Nakanishi, K.~Fujii and S.~Todo, ``Sequential minimal optimization for quantum-classical hybrid algorithms,'' \emph{Physical Review Research} 2, 043158 (2020). \href{https://doi.org/10.1103/PhysRevResearch.2.043158}{doi:10.1103/PhysRevResearch.2.043158}
+\bibitem{skolik2021} A.~Skolik, J.~R. McClean, M.~Mohseni, P.~van der Smagt and M.~Leib, ``Layerwise learning for quantum neural networks,'' \emph{Quantum Machine Intelligence} 3, 5 (2021). \href{https://doi.org/10.1007/s42484-020-00036-4}{doi:10.1007/s42484-020-00036-4}
+\bibitem{zhang2022} K.~Zhang, L.~Liu, M.-H. Hsieh and D.~Tao, ``Escaping from the barren plateau via Gaussian initializations in deep variational quantum circuits,'' \emph{NeurIPS} 35 (2022), Corollary 4.3. \href{https://arxiv.org/abs/2203.09376}{arXiv:2203.09376}
+\end{thebibliography}
+
+\end{document}
