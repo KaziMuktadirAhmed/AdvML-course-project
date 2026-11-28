@@ -1,0 +1,347 @@
+\documentclass[11pt]{article}
+\input{common/preamble.tex}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{quantikz2}
+
+\title{Study Block 3\\[4pt]\large Time evolution, and what circuits really simulate}
+\author{ENGI 9882 project study material}
+\date{Prepared Nov 28, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Every quantum circuit is a time evolution, and some well-known algorithms do drive a system into its ground state. This block makes both statements precise. It covers the Schrödinger equation and why real-time evolution never ``settles''; gates as short evolutions; the Heisenberg picture and light cones; Trotterisation (how circuits simulate a Hamiltonian); the variational principle behind VQE; the three ways to actually reach a ground state (imaginary time, adiabatic evolution, and variational optimisation); and physics-inspired versus hardware-efficient ansätze. It ends by testing, with numbers, the hypothesis that a VQC is a time evolution that settles into a ground state near $\theta = 0$ and that the Gaussian start is a warm start; and it explains, with the Heisenberg picture, why the Gaussian start helps a CZ circuit but not a CNOT one. All figures come from exact simulations of 6--10 qubits (script: \texttt{figs/make\_block3\_figs.py}).
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+%=====================================================================
+\section{The Schrödinger equation}
+
+\subsection{Evolution under a fixed Hamiltonian}
+A closed quantum system with Hamiltonian $H$ evolves as (units with $\hbar = 1$)
+\begin{equation}
+i\,\frac{d}{dt}\ket{\psi(t)} = H\ket{\psi(t)}
+\qquad\Longrightarrow\qquad
+\ket{\psi(t)} = e^{-iHt}\ket{\psi(0)}.
+\label{eq:schrod}
+\end{equation}
+$e^{-iHt}$ is unitary because $H$ is Hermitian. Expand the initial state in the energy eigenbasis, $H\ket{E_k} = E_k\ket{E_k}$, $\ket{\psi(0)} = \sum_k c_k\ket{E_k}$:
+\begin{equation}
+\ket{\psi(t)} = \sum_k c_k\,e^{-iE_kt}\ket{E_k}.
+\label{eq:spectral}
+\end{equation}
+Each eigencomponent only picks up a phase. \textbf{The populations $|c_k|^2$ never change.}
+
+\subsection{Energy is conserved}
+For any observable, differentiating $\braket{\psi(t)|O|\psi(t)}$ with \eqref{eq:schrod} gives Ehrenfest's equation
+\begin{equation}
+\frac{d}{dt}\expval{O} = i\,\expval{[H,O]} .
+\label{eq:ehrenfest}
+\end{equation}
+With $O = H$ the commutator vanishes, so $\expval H$ is constant: a system evolving under a fixed $H$ keeps its energy forever. It cannot relax into its ground state unless something takes energy away (an environment, a measurement, or a classical optimiser). Local quantities do change: they oscillate, as interference between the phases in \eqref{eq:spectral}.
+
+\begin{worked}[: real-time evolution never settles]
+Six-qubit Heisenberg chain, start in the Néel state $\ket{101010}$ (energy $-5$; ground energy $E_0 = -9.97$). Figure~\ref{fig:realimag}, left: under $e^{-iHt}$, the energy stays at exactly $-5$ for all $t$, while the first spin's $\expval{Z_1}$ oscillates. The state never gets closer to the ground state.
+\end{worked}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figs/b3_real_vs_imag.pdf}
+\caption{Left: real-time evolution conserves energy (claret line, flat at $-5$) while a local observable oscillates. Right: imaginary-time evolution from the same state drains the energy to the ground energy $-9.97$ (Section~\ref{sec:imag}).}
+\label{fig:realimag}
+\end{figure}
+
+%=====================================================================
+\section{Every gate is a short time evolution}
+
+\subsection{Rotations}
+A rotation gate is evolution under a one-qubit Hamiltonian:
+\begin{equation}
+R_P(\theta) = e^{-i\theta P/2} = e^{-iH_Pt}\quad\text{with } H_P = P/2,\ t = \theta .
+\label{eq:rotevol}
+\end{equation}
+The angle is the \emph{evolution time} (times the field strength). Small $\theta$ means a short evolution, and
+\begin{equation}
+\big\|R_P(\theta) - \Id\big\| = 2\big|\sin(\theta/4)\big| \le |\theta|/2 .
+\label{eq:closeid}
+\end{equation}
+
+\subsection{Two-qubit gates}
+The CZ gate is evolution under a $ZZ$ interaction. Since $\ket{11}\bra{11} = \frac14(\Id - Z_1)(\Id - Z_2)$,
+\begin{equation}
+\mathrm{CZ} = e^{\,i\pi\ket{11}\bra{11}} = \exp\!\Big[\,i\tfrac{\pi}{4}\big(\Id - Z_1 - Z_2 + Z_1Z_2\big)\Big],
+\label{eq:czevol}
+\end{equation}
+a fixed-time evolution under $Z_1Z_2$ plus single-qubit fields. A tunable two-qubit interaction $e^{-i\theta Z_1Z_2}$ is built from two CNOTs (Figure~\ref{fig:zzgate}), because $\mathrm{CNOT}\,(\Id\otimes Z)\,\mathrm{CNOT} = Z\otimes Z$.
+
+\begin{figure}[h]
+\centering
+\begin{quantikz}[row sep=0.3cm]
+& \ctrl{1} & & \ctrl{1} & \\
+& \targ{} & \gate{R_Z(2\theta)} & \targ{} &
+\end{quantikz}
+\ $=\ e^{-i\theta\,Z\otimes Z}$
+\qquad\qquad
+\begin{quantikz}[row sep=0.3cm]
+& \gate{\mathrm H} & \ctrl{1} & & \ctrl{1} & \gate{\mathrm H} & \\
+& \gate{\mathrm H} & \targ{} & \gate{R_Z(2\theta)} & \targ{} & \gate{\mathrm H} &
+\end{quantikz}
+\ $=\ e^{-i\theta\,X\otimes X}$
+\caption{Two-qubit evolutions as circuits. The $YY$ version uses $R_X(\pm\pi/2)$ instead of H. These are the building blocks for simulating the Heisenberg Hamiltonian (Section~\ref{sec:trotter}).}
+\label{fig:zzgate}
+\end{figure}
+
+\subsection{A circuit is a piecewise-constant evolution}
+A circuit $U = U_K\cdots U_1$ is evolution under a Hamiltonian that switches every time step: first $H_1$ for time $t_1$, then $H_2$, and so on. This is the language of \emph{quantum optimal control}: training a circuit means choosing the control schedule (which Hamiltonian, for how long) so that the final state has low cost~\cite{magann2021}. So it is correct to say that a variational circuit is a time evolution. What it is not is evolution under the \emph{problem's} Hamiltonian, and nothing in it removes energy.
+
+\begin{pitfall}[: ``near the identity'' is a local statement]
+By \eqref{eq:closeid} and the triangle inequality, $\|U(\theta) - U(0)\|\le\sum_j|\theta_j|/2$. For our 15-qubit circuit with the Gaussian start ($\sigma = 0.079$ paper units, i.e.\ $0.158$ library units), $\E|\theta_j|/2\approx0.063$, and 300 parameters give a bound of about 19: the circuit as a whole is \emph{not} close to $U(0)$ in operator norm. What stays small is the effect on each \emph{measured term}, because only the gates in its light cone matter (Section~\ref{sec:heis}). Also, $U(0)$ is the identity only for the rotations; the CZ layers are always there. On $\ket{0\cdots0}$ they do nothing (CZ only adds signs to states with two 1s), which is why the paper's circuit at $\theta = 0$ leaves $\ket{0\cdots0}$ unchanged.
+\end{pitfall}
+
+%=====================================================================
+\section{The Heisenberg picture and light cones}\label{sec:heis}
+
+\subsection{Moving the evolution onto the observable}
+Since $f = \braket{\psi_0|U\dg OU|\psi_0}$, we can evolve the observable instead of the state:
+\begin{equation}
+O_{\mathrm H} = U\dg O\,U,\qquad f = \braket{\psi_0|O_{\mathrm H}|\psi_0}.
+\label{eq:heispic}
+\end{equation}
+Peel the gates off one at a time, from the last one applied: $O\mapsto U_K\dg OU_K\mapsto U_{K-1}\dg(\cdots)U_{K-1}\mapsto\cdots$. A gate that commutes with the current operator cancels ($U\dg OU = O$). So only the gates in the \emph{backward light cone} of $O$ matter: those connected to the measured qubits through earlier gates. Physical lattice systems obey the same principle, with a finite propagation speed (the Lieb--Robinson bound~\cite{liebrobinson}).
+
+\subsection{Conjugation rules for Pauli strings}
+Write the operator as a sum of Pauli strings and track each one. The rules for our gates (all checkable by $2\times2$ or $4\times4$ multiplication):
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{@{}p{0.2\textwidth}p{0.36\textwidth}X@{}}
+\toprule
+Gate & Rule & Effect on the weight $S$\\
+\midrule
+$R_X(\alpha)$ (library) & $Z\mapsto\cos\alpha\,Z + \sin\alpha\,Y$; \ $X\mapsto X$ & no change, but mixes $Z$ into $Y$ with amplitude $\sin\alpha$\\
+$R_Y(\alpha)$ & $Z\mapsto\cos\alpha\,Z - \sin\alpha\,X$; \ $Y\mapsto Y$ & no change, mixes $Z$ into $X$\\
+CZ on $(i,j)$ & $Z_i\mapsto Z_i$; \ $X_i\mapsto X_iZ_j$; \ $Y_i\mapsto Y_iZ_j$ & $Z$ untouched; $X,Y$ grow by one\\
+CNOT, control $c$, target $t$ & $Z_t\mapsto Z_cZ_t$; \ $Z_c\mapsto Z_c$; \ $X_c\mapsto X_cX_t$ & a $Z$ on the target grows \emph{for free}\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Why the Gaussian start keeps the measured term local in the paper's circuit}
+Start from the measured $Z_1$ and peel backwards. CZ layers leave it alone. Each rotation turns a fraction $\sin\alpha\approx\alpha$ of it into $X$ or $Y$, and only that fraction can then grow under the next CZ layer, by two neighbours (one on each side of the ring). So the operator is a series
+\[
+U\dg Z_1U = a_1\,(\text{weight }1) + a_3\,(\text{weight }3) + a_5\,(\text{weight }5) + \cdots,\qquad a_{2k+1} = O(\alpha^k),
+\]
+and with small angles the low-weight terms dominate: the \emph{effective} $S$ stays small, which is the condition under which Theorem~4.1's floor is large (Block~5). With uniform angles every rotation mixes fully and the operator spreads over the whole register, towards the average weight of a random operator ($\approx3N/4$).
+
+For a CNOT ring the story changes completely: $Z_t\mapsto Z_cZ_t$ costs nothing, so even at $\theta = 0$ the measured $Z$ is spread to many qubits by the CNOTs alone. The small angles cannot prevent spreading that does not need them.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.85\textwidth]{figs/b3_operator_weight.pdf}
+\caption{How much of $U\dg Z_1U$ sits on Pauli strings of each weight; 8 qubits, 4 blocks, average of 6 random starts. Same rotations and same Gaussian rule ($\gamma^2 = 1/32$ for $S = 1$, $L = 6$); only the ring gate changes. CZ, Gaussian: 61\% stays on weight 1 (mean weight 1.9). CZ, uniform: spread out (mean 5.1). CNOT, Gaussian: spread out (mean 5.7), with \emph{nothing} left on weight 1. Only odd weights appear for CZ because each spreading event adds two qubits.}
+\label{fig:weight}
+\end{figure}
+
+\begin{ourwork}[: strongly entangling layers (slide 17)]
+Strongly entangling layers use CNOTs whose range changes from layer to layer. Tracing $Z_1$ back through the 10 CNOT layers of our 10-qubit screen at $\theta = 0$, its support goes $1\to9\to1\to2\to4\to8\to6\to5\to7\to5\to6$ qubits: it ends on 6 of 10 qubits with no angle involved. A 6-qubit term at the start behaves like a near-global measurement, which matches what we saw: a small Gaussian-start gradient (0.165 vs 5.91 for the paper's circuit), no advantage over uniform (0.73$\times$), and low-confidence outputs (MSE 0.74). This is a mechanism consistent with our data and with Figure~\ref{fig:weight}, not something we tested directly; the direct test would be to rerun strongly entangling layers with CZ instead of CNOT.
+\end{ourwork}
+
+%=====================================================================
+\section{Simulating a Hamiltonian with a circuit: Trotterisation}\label{sec:trotter}
+
+\subsection{The product formula}
+Suppose $H = \sum_m H_m$ where each $e^{-iH_m\delta}$ is easy (a few gates). If the $H_m$ commuted, $e^{-iHt} = \prod_m e^{-iH_mt}$ exactly. They usually don't. The Baker--Campbell--Hausdorff formula gives
+\begin{equation}
+e^{-iA\delta}e^{-iB\delta} = e^{-i(A+B)\delta\ -\ \frac{\delta^2}{2}[A,B]\ +\ O(\delta^3)},
+\label{eq:bch}
+\end{equation}
+so splitting time $t$ into $n$ steps of $\delta = t/n$,
+\begin{equation}
+e^{-iHt} = \Big(\prod_m e^{-iH_m t/n}\Big)^{n} + O\!\Big(\frac{t^2}{n}\sum_{m<m'}\big\|[H_m,H_{m'}]\big\|\Big)
+\qquad\text{(Lie--Trotter, first order)}.
+\label{eq:trotter1}
+\end{equation}
+The symmetric (Strang/Suzuki) splitting $e^{-iA\delta/2}e^{-iB\delta}e^{-iA\delta/2}$ cancels the $\delta^2$ term and has error $O(t^3/n^2)$; Suzuki's recursion gives any even order~\cite{suzuki1991}. Childs et al.~\cite{childs2021} give the tight commutator-based error bounds. Lloyd~\cite{lloyd1996} showed this makes a quantum computer a universal simulator of local Hamiltonians: the number of gates grows only polynomially with $N$ and $t$.
+
+\subsection{The Heisenberg chain as a circuit}
+Group the 42 terms of $H$ into $H_X = \sum_iX_iX_{i+1}$, $H_Y$, $H_Z$. Terms inside a group commute, so $e^{-iH_Z\delta}$ is exactly a product of $e^{-i\delta Z_iZ_{i+1}}$ gates (Figure~\ref{fig:zzgate}), and likewise for $X$ and $Y$. One Trotter step is three layers of two-qubit rotations.
+
+\begin{worked}[: Trotter error on 6 qubits]
+$H$ = six-qubit Heisenberg chain, $t = 1$, splitting $H_X,H_Y,H_Z$. Operator-norm error $\|U_{\rm Trotter} - e^{-iHt}\|$:
+\begin{center}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+steps $n$ & 1 & 2 & 4 & 8 & 16 & 32 & 64\\
+\midrule
+first order & 2.00 & 1.86 & 0.969 & 0.489 & 0.242 & 0.120 & 0.060\\
+second order & 1.97 & 1.30 & 0.318 & 0.0786 & 0.0196 & 0.0049 & 0.0012\\
+\bottomrule
+\end{tabular}
+\end{center}
+Doubling $n$ halves the first-order error and quarters the second-order error, as \eqref{eq:trotter1} predicts (Figure~\ref{fig:trotter}). (An error of 2 is the maximum possible: two unitaries can differ by at most 2 in norm.)
+\end{worked}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.55\textwidth]{figs/b3_trotter.pdf}
+\caption{Trotter error vs number of steps, 6-qubit Heisenberg chain, $t = 1$.}
+\label{fig:trotter}
+\end{figure}
+
+\begin{keyidea}[: where this meets variational circuits]
+A Trotterised evolution is a circuit with \emph{fixed} angles $\delta$. Make each layer's angle a free parameter and you get the \emph{Hamiltonian variational ansatz} (HVA)~\cite{wecker2015,wiersema2020}: a physics-inspired ansatz whose gates are pieces of the problem's own Hamiltonian. Our circuit is not of this type: its rotations are single-qubit $X$ and $Y$ fields and its entanglers are fixed CZs, chosen for hardware convenience.
+\end{keyidea}
+
+%=====================================================================
+\section{The variational principle}
+For any normalised state, expand in the eigenbasis: $\braket{\psi|H|\psi} = \sum_k|c_k|^2E_k\ge E_0\sum_k|c_k|^2 = E_0$, with equality only if $\ket\psi$ is a ground state. So
+\begin{equation}
+E_0 = \min_{\ket\psi}\braket{\psi|H|\psi} \le \min_\theta\braket{\psi(\theta)|H|\psi(\theta)} .
+\label{eq:varprinc}
+\end{equation}
+This is the whole logic of the variational quantum eigensolver (VQE)~\cite{peruzzo2014}: the circuit prepares trial states, the device measures their energy, and a classical optimiser lowers it. Every energy we measure is an upper bound on $E_0$ (our 15-qubit Gaussian run: $-22.85\ge-25.67$). How close we get depends on the ansatz (can it represent the ground state?) and on the optimiser (can it find the right $\theta$?). \textbf{The ground state is found by the optimiser, not by the circuit's dynamics.}
+
+%=====================================================================
+\section{Three ways to actually reach a ground state}
+
+\subsection{Imaginary-time evolution}\label{sec:imag}
+Replace $t$ by $-i\tau$ in \eqref{eq:spectral} and renormalise:
+\begin{equation}
+\ket{\psi(\tau)} = \frac{e^{-\tau H}\ket{\psi_0}}{\|e^{-\tau H}\ket{\psi_0}\|}
+\ \propto\ \sum_k c_k\,e^{-\tau(E_k-E_0)}\ket{E_k}\ \xrightarrow{\ \tau\to\infty\ }\ \ket{E_0}\quad(\text{if } c_0\neq0).
+\label{eq:imag}
+\end{equation}
+Every excited component decays like $e^{-\tau(E_k-E_0)}$, so the state \emph{does} settle into the ground state, at a rate set by the energy gap. This is the ``settling'' in your hypothesis, but $e^{-\tau H}$ is not unitary, so no circuit implements it directly. \emph{Variational imaginary-time evolution} (VarQITE)~\cite{mcardle2019} approximates it by moving $\theta$ so that $\ket{\psi(\theta)}$ follows \eqref{eq:imag} as closely as possible (McLachlan's principle). The resulting update is $\dot\theta = -A^{-1}\nabla_\theta\expval H$ with $A$ the quantum geometric tensor, i.e.\ quantum natural-gradient descent~\cite{stokes2020}. So the ``settling'' happens in the \emph{optimiser}, again.
+
+\begin{worked}[: imaginary time on 6 qubits]
+From the Néel state (energy $-5$): at $\tau = 1$ the energy is $-9.917$; at $\tau = 3$ it is $-9.97429$, against $E_0 = -9.97431$ (Figure~\ref{fig:realimag}, right). Compare the real-time evolution from the same state, which stays at $-5$ forever.
+\end{worked}
+
+\subsection{Adiabatic evolution}
+Start in the easy ground state of $H_0$ and change the Hamiltonian slowly to the target $H_1$: $H(s) = (1-s)H_0 + sH_1$, $s = t/T$. The adiabatic theorem~\cite{farhi2000,albash2018} says the state stays close to the instantaneous ground state if
+\begin{equation}
+T\ \gg\ \frac{\max_s\|\partial_sH(s)\|}{\Delta_{\min}^2},\qquad \Delta_{\min} = \min_s\big(E_1(s) - E_0(s)\big).
+\label{eq:adiabatic}
+\end{equation}
+Each instant is ordinary unitary evolution; the state reaches the ground state because the Hamiltonian is changed slowly, not because the system relaxes.
+
+\begin{worked}[: adiabatic preparation on 6 qubits]
+$H_0 = \sum_i(-1)^iZ_i$ (ground state: the Néel state $\ket{101010}$), $H_1$ = Heisenberg chain, smallest gap along the path $1.80$. Final energy and overlap with the true ground state (Figure~\ref{fig:adiabatic}):
+\begin{center}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+total time $T$ & 1 & 5 & 20 & 60\\
+\midrule
+final energy & $-8.35$ & $-9.81$ & $-9.967$ & $-9.974$\\
+overlap $|\braket{E_0|\psi}|^2$ & 0.50 & 0.92 & 0.997 & 1.000\\
+\bottomrule
+\end{tabular}
+\end{center}
+Too fast ($T = 1$) and half the state is left in excited states; slow enough and it lands on the ground state.
+\end{worked}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.62\textwidth]{figs/b3_adiabatic.pdf}
+\caption{Energy of the target Hamiltonian along the adiabatic path, for four total times.}
+\label{fig:adiabatic}
+\end{figure}
+
+\paragraph{QAOA: a Trotterised adiabatic path with free angles.} Trotterising the adiabatic evolution gives alternating layers $e^{-i\beta_pH_0}e^{-i\gamma_pH_1}$. The quantum approximate optimisation algorithm (QAOA)~\cite{farhi2014} keeps this structure but trains the angles $(\beta_p,\gamma_p)$. With many layers it can reproduce the adiabatic path, so the adiabatic schedule is a natural, physics-based \emph{warm start} for its parameters~\cite{sack2021}.
+
+\subsection{Variational optimisation (what we did)}
+VQE with a hardware-efficient ansatz uses neither imaginary time nor an adiabatic path: it relies entirely on the variational principle and a classical optimiser. Its success depends on the landscape: whether the gradient at the start is large enough to follow (Blocks~4--5).
+
+%=====================================================================
+\section{Physics-inspired and hardware-efficient ansätze}
+\begin{center}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{}lXX@{}}
+\toprule
+Ansatz & Built from & Natural starting point\\
+\midrule
+Trotterised evolution & $e^{-iH_m\delta}$ with fixed $\delta$ & none to train \\
+HVA~\cite{wecker2015,wiersema2020} & the problem's own Hamiltonian terms, trainable times & adiabatic or Trotter schedule \\
+QAOA~\cite{farhi2014} & alternating problem and mixer evolutions & annealing schedule~\cite{sack2021} \\
+UCC (chemistry) & exponentials of fermionic excitations & Hartree--Fock state, $\theta = 0$ \\
+\midrule
+Hardware-efficient (ours)~\cite{kandala2017} & native rotations + fixed CZ ring & no physical meaning; chosen for trainability (Gaussian rule) \\
+Strongly entangling layers & Rot gates + CNOTs of varying range & none \\
+\bottomrule
+\end{tabularx}
+\end{center}
+UCC is a case where $\theta = 0$ \emph{is} physically meaningful: it returns the Hartree--Fock state, usually a good approximation, so a near-zero start really is a warm start there. That is not true for our circuit, as the next section shows.
+
+%=====================================================================
+\section{Testing the hypothesis}
+\textbf{Hypothesis.} \emph{The ansätze model physical systems; a VQC runs a time evolution during which the system settles into its ground state; the paper's circuit models a system whose ground state is near $\theta = 0$; so the Gaussian initialisation is a warm start for that specific circuit, and other circuits (e.g.\ strongly entangling layers) have their ground states elsewhere.}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{@{}p{0.27\textwidth}p{0.11\textwidth}X@{}}
+\toprule
+Claim & Verdict & Evidence\\
+\midrule
+A VQC is a time evolution & \textbf{True} & Every gate is $e^{-iH_mt_m}$ (Section~2); training chooses the schedule. \\
+The ansätze model a physical system & \textbf{Not ours} & True for HVA, QAOA, UCC; our circuit and strongly entangling layers are hardware-efficient (Section~6). \\
+The evolution settles into the ground state & \textbf{False} & Unitary evolution conserves energy (Section~1, Figure~\ref{fig:realimag}); settling needs imaginary time or an adiabatic path. In VQE the optimiser finds the ground state (Section~5). \\
+The paper's solution is near $\theta = 0$ & \textbf{False} & At $\theta = 0$ the state is $\ket{0\cdots0}$, the \emph{top} of the Heisenberg spectrum: $+7.0$ of $[-13.5, +7.0]$ for 8 qubits, $+14$ for 15. Gaussian starts average $+4.3$ (8 qubits, 40 draws); uniform starts average $+0.1$. The Gaussian start is \emph{further} from the solution, yet in our 15-qubit runs it trains $\sim4\times$ faster (17 vs 71 steps to $-20$). The classifier also starts at chance (44--47\%). \\
+The Gaussian start is circuit-specific & \textbf{True} & Our Q5 result; and the mechanism is structural: CZ keeps the measured term local, CNOT spreads it (Section~3, Figure~\ref{fig:weight}). \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{keyidea}[: the corrected picture]
+The Gaussian start is not a warm start \emph{near the solution}; it is a start on a \emph{steep slope}: a point where each measured term depends on few gates, so its gradient is large and not averaged away. Whether a small-angle start has this property depends on whether the circuit's fixed gates spread the measured operator (CNOT) or leave it alone (CZ). Genuine warm starts near the solution do exist, but they come from physics (an adiabatic schedule for QAOA~\cite{sack2021}, the Hartree--Fock point for UCC, a classical solution for warm-started QAOA~\cite{egger2021}), and the closest relative of the Gaussian rule is the identity-block initialisation of Grant et al.~\cite{grant2019}.
+\end{keyidea}
+
+%=====================================================================
+\section{Check your understanding}
+\begin{enumerate}[leftmargin=*]
+\item Use \eqref{eq:ehrenfest} to show that $\expval{Z_1Z_2+X_1X_2+Y_1Y_2}$ is constant under $e^{-iHt}$ for $H$ the 2-qubit Heisenberg Hamiltonian. Is $\expval{Z_1}$ constant?
+\item Verify the CNOT rule $Z_t\mapsto Z_cZ_t$ by multiplying the $4\times4$ matrices.
+\item Why does the CZ ring leave $Z_1$ unchanged but turn $X_1$ into $Z_NX_1Z_2$?
+\item A first-order Trotter simulation has error 0.06 at $n = 64$ steps. Roughly how many steps for error 0.01? For second order with error 0.0012 at $n = 64$?
+\item Why can't a circuit implement $e^{-\tau H}$ directly?
+\item In the adiabatic example, which quantity in \eqref{eq:adiabatic} would you compute first to choose $T$?
+\item The paper's circuit at $\theta = 0$ outputs energy $+14$ (15 qubits). Why does that not contradict the Gaussian start's fast training?
+\end{enumerate}
+
+\subsection*{Answers}
+\begin{enumerate}[leftmargin=*]
+\item $O = H$, $[H,H] = 0$, so constant. $Z_1$ does not commute with $X_1X_2 + Y_1Y_2$, so $\expval{Z_1}$ changes in general (it oscillates).
+\item In the basis $\ket{00},\ket{01},\ket{10},\ket{11}$, $\Id\otimes Z = \mathrm{diag}(1,-1,1,-1)$; CNOT swaps the last two basis states, giving $\mathrm{diag}(1,-1,-1,1) = Z\otimes Z$.
+\item CZ is diagonal, so it commutes with $Z_1$. For $X_1$: CZ$_{12}$ maps $X_1\mapsto X_1Z_2$, and CZ$_{N1}$ maps $X_1\mapsto Z_NX_1$; the other CZs commute.
+\item First order: error $\propto1/n$, so $n\approx64\times6 = 384$. Second order: $\propto1/n^2$, so 0.01 is already reached near $n\approx64/\sqrt{8.3}\approx22$.
+\item It is not unitary (it shrinks some components and not others). It can be approximated variationally (VarQITE) or with ancillas and post-selection, at a cost.
+\item The minimum gap $\Delta_{\min}$ along the path; $T$ scales as $1/\Delta_{\min}^2$.
+\item Training speed depends on the gradient, not on the starting loss. At the Gaussian start each term's gradient is large (local light cone), so gradient descent moves quickly; a uniform start has a lower average energy but a flat landscape.
+\end{enumerate}
+
+%=====================================================================
+\begin{thebibliography}{99}
+\bibitem{nielsen} M.~A. Nielsen and I.~L. Chuang, \emph{Quantum Computation and Quantum Information}, 10th anniversary ed., CUP, 2010. \textbf{Read:} \S2.2.2 (evolution, the Schrödinger equation), \S4.7 (simulation of quantum systems, Trotter formulas). \href{https://doi.org/10.1017/CBO9780511976667}{doi:10.1017/CBO9780511976667}
+\bibitem{magann2021} A.~B. Magann et al., ``From pulses to circuits and back again: a quantum optimal control perspective on variational quantum algorithms,'' \emph{PRX Quantum} 2, 010101 (2021). \href{https://doi.org/10.1103/PRXQuantum.2.010101}{doi:10.1103/PRXQuantum.2.010101}
+\bibitem{liebrobinson} E.~H. Lieb and D.~W. Robinson, ``The finite group velocity of quantum spin systems,'' \emph{Communications in Mathematical Physics} 28, 251--257 (1972). \href{https://doi.org/10.1007/BF01645779}{doi:10.1007/BF01645779}
+\bibitem{lloyd1996} S.~Lloyd, ``Universal quantum simulators,'' \emph{Science} 273, 1073--1078 (1996). \href{https://doi.org/10.1126/science.273.5278.1073}{doi:10.1126/science.273.5278.1073}
+\bibitem{suzuki1991} M.~Suzuki, ``General theory of fractal path integrals with applications to many-body theories and statistical physics,'' \emph{Journal of Mathematical Physics} 32, 400--407 (1991). \href{https://doi.org/10.1063/1.529425}{doi:10.1063/1.529425}
+\bibitem{childs2021} A.~M. Childs, Y.~Su, M.~C. Tran, N.~Wiebe and S.~Zhu, ``Theory of Trotter error with commutator scaling,'' \emph{Physical Review X} 11, 011020 (2021). \textbf{Read:} \S I--II for the error bounds. \href{https://doi.org/10.1103/PhysRevX.11.011020}{doi:10.1103/PhysRevX.11.011020}
+\bibitem{peruzzo2014} A.~Peruzzo et al., ``A variational eigenvalue solver on a photonic quantum processor,'' \emph{Nature Communications} 5, 4213 (2014). \href{https://doi.org/10.1038/ncomms5213}{doi:10.1038/ncomms5213}
+\bibitem{mcardle2019} S.~McArdle et al., ``Variational ansatz-based quantum simulation of imaginary time evolution,'' \emph{npj Quantum Information} 5, 75 (2019). \href{https://doi.org/10.1038/s41534-019-0187-2}{doi:10.1038/s41534-019-0187-2}
+\bibitem{stokes2020} J.~Stokes, J.~Izaac, N.~Killoran and G.~Carleo, ``Quantum natural gradient,'' \emph{Quantum} 4, 269 (2020). \href{https://doi.org/10.22331/q-2020-05-25-269}{doi:10.22331/q-2020-05-25-269}
+\bibitem{farhi2000} E.~Farhi, J.~Goldstone, S.~Gutmann and M.~Sipser, ``Quantum computation by adiabatic evolution,'' arXiv:quant-ph/0001106 (2000). \href{https://arxiv.org/abs/quant-ph/0001106}{arXiv:quant-ph/0001106}
+\bibitem{albash2018} T.~Albash and D.~A. Lidar, ``Adiabatic quantum computation,'' \emph{Reviews of Modern Physics} 90, 015002 (2018). \textbf{Read:} \S II (the adiabatic theorem and its conditions). \href{https://doi.org/10.1103/RevModPhys.90.015002}{doi:10.1103/RevModPhys.90.015002}
+\bibitem{farhi2014} E.~Farhi, J.~Goldstone and S.~Gutmann, ``A quantum approximate optimization algorithm,'' arXiv:1411.4028 (2014). \href{https://arxiv.org/abs/1411.4028}{arXiv:1411.4028}
+\bibitem{sack2021} S.~H. Sack and M.~Serbyn, ``Quantum annealing initialization of the quantum approximate optimization algorithm,'' \emph{Quantum} 5, 491 (2021). \href{https://doi.org/10.22331/q-2021-07-01-491}{doi:10.22331/q-2021-07-01-491}
+\bibitem{wecker2015} D.~Wecker, M.~B. Hastings and M.~Troyer, ``Progress towards practical quantum variational algorithms,'' \emph{Physical Review A} 92, 042303 (2015). \href{https://doi.org/10.1103/PhysRevA.92.042303}{doi:10.1103/PhysRevA.92.042303}
+\bibitem{wiersema2020} R.~Wiersema et al., ``Exploring entanglement and optimization within the Hamiltonian variational ansatz,'' \emph{PRX Quantum} 1, 020319 (2020). \href{https://doi.org/10.1103/PRXQuantum.1.020319}{doi:10.1103/PRXQuantum.1.020319}
+\bibitem{kandala2017} A.~Kandala et al., ``Hardware-efficient variational quantum eigensolver for small molecules and quantum magnets,'' \emph{Nature} 549, 242--246 (2017). \href{https://doi.org/10.1038/nature23879}{doi:10.1038/nature23879}
+\bibitem{egger2021} D.~J. Egger, J.~Mare\v{c}ek and S.~Woerner, ``Warm-starting quantum optimization,'' \emph{Quantum} 5, 479 (2021). \href{https://doi.org/10.22331/q-2021-06-17-479}{doi:10.22331/q-2021-06-17-479}
+\bibitem{grant2019} E.~Grant, L.~Wossnig, M.~Ostaszewski and M.~Benedetti, ``An initialization strategy for addressing barren plateaus in parametrized quantum circuits,'' \emph{Quantum} 3, 214 (2019). \href{https://doi.org/10.22331/q-2019-12-09-214}{doi:10.22331/q-2019-12-09-214}
+\bibitem{zhang2022} K.~Zhang, L.~Liu, M.-H. Hsieh and D.~Tao, ``Escaping from the barren plateau via Gaussian initializations in deep variational quantum circuits,'' \emph{NeurIPS} 35 (2022). \href{https://arxiv.org/abs/2203.09376}{arXiv:2203.09376}
+\end{thebibliography}
+
+\end{document}
