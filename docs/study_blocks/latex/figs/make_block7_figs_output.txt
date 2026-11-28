@@ -1,0 +1,43 @@
+train 249, test 108
+PCA 64 -> 30 keeps 0.972 of the variance
+test angles outside [0, pi]: 0.010 of entries
+zero-init rule cos(PC1)cos(PC16): train acc 0.446, test acc 0.509, test MSE 1.072
+PC1 alone cos(PC1): test acc 0.861
+logistic regression on the 30 scaled angles: test acc 0.981
+logistic regression on the 45 Bloch components: test acc 0.954
+blind-spot fraction |cos a_q| < 0.2 per qubit (train): 0.08 0.22 0.27 0.30 0.21 0.29 0.25 0.20 0.20 0.27 0.29 0.28 0.27 0.29 0.23; mean 0.243
+Pauli-expansion check (3 qubits, random circuit): direct 0.216156157393, expansion 0.216156157393, sum of squared coefficients 1.000000000000
+15-qubit simulator, theta = 0: max |f - cos(PC1)cos(PC16)| = 7.77e-16
+gaussian: std over test images of f(x), mean over 12 draws = 0.2440 (range 0.0699-0.4011); mean |f| = 0.2380
+uniform : std over test images of f(x), mean over 12 draws = 0.0154 (range 0.0088-0.0283); mean |f| = 0.0164
+gaussian draw 0: accuracy of sign(f) 0.509, corr(f, y) 0.068
+uniform  draw 0: accuracy of sign(f) 0.407, corr(f, y) -0.263
+product kernel, bandwidth 1: off-diagonal mean 8.30e-02, median 5.68e-02
+mean per-qubit fidelity between training images (bandwidth 1): 0.848
+bandwidth 1.0: mean off-diagonal kernel at 1, 5, 10, 15 qubits = 7.26e-01, 3.56e-01, 1.68e-01, 8.30e-02
+bandwidth 3.0: mean off-diagonal kernel at 1, 5, 10, 15 qubits = 5.65e-01, 4.10e-02, 1.67e-03, 8.20e-05
+  bandwidth 0.030: SVM C=1 test 0.509, train 0.514
+  bandwidth 0.038: SVM C=1 test 0.509, train 0.514
+  bandwidth 0.049: SVM C=1 test 0.509, train 0.514
+  bandwidth 0.062: SVM C=1 test 0.509, train 0.518
+  bandwidth 0.079: SVM C=1 test 0.796, train 0.851
+  bandwidth 0.101: SVM C=1 test 0.926, train 0.984
+  bandwidth 0.129: SVM C=1 test 0.944, train 0.984
+  bandwidth 0.164: SVM C=1 test 0.954, train 0.992
+  bandwidth 0.209: SVM C=1 test 0.935, train 0.996
+  bandwidth 0.267: SVM C=1 test 0.935, train 0.996
+  bandwidth 0.340: SVM C=1 test 0.954, train 1.000
+  bandwidth 0.434: SVM C=1 test 0.972, train 1.000
+  bandwidth 0.553: SVM C=1 test 0.991, train 1.000
+  bandwidth 0.705: SVM C=1 test 1.000, train 1.000
+  bandwidth 0.899: SVM C=1 test 0.991, train 1.000
+  bandwidth 1.146: SVM C=1 test 0.972, train 1.000
+  bandwidth 1.461: SVM C=1 test 0.926, train 1.000
+  bandwidth 1.863: SVM C=1 test 0.944, train 1.000
+  bandwidth 2.375: SVM C=1 test 0.657, train 1.000
+  bandwidth 3.028: SVM C=1 test 0.528, train 1.000
+  bandwidth 3.861: SVM C=1 test 0.509, train 1.000
+  bandwidth 4.922: SVM C=1 test 0.509, train 1.000
+  bandwidth 6.275: SVM C=1 test 0.509, train 1.000
+  bandwidth 8.000: SVM C=1 test 0.509, train 1.000
+classical RBF SVM on the 30 angles (best C): test acc 1.000

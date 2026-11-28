@@ -1,0 +1,337 @@
+\documentclass[11pt]{article}
+\input{common/preamble.tex}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+
+\title{Study Block 7\\[4pt]\large Classification with variational quantum circuits}
+\author{ENGI 9882 project study material}
+\date{Prepared Nov 28, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This block treats a variational circuit as a supervised classifier and asks what it can and cannot learn. It follows one image through the whole pipeline (PCA, angle scaling, dense encoding, circuit, readout, loss, prediction), then derives exactly what function the circuit computes: a linear model over $4^N$ fixed trigonometric features whose weight vector is a unit vector chosen by the circuit. That view explains the zero-initialisation rule, why a uniform start produces a flat output, the difference between accuracy and MSE, and the link to quantum kernels. It closes with expressivity versus trainability, generalisation, and a diagnosis of why our classifier trails logistic regression. Numbers marked as computed come from \texttt{figs/make\_block7\_figs.py} on the scikit-learn digits 3 vs 8 (the S2b data); MNIST numbers are from our S2d run.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+%=====================================================================
+\section{The pipeline, end to end}
+
+\begin{center}
+\begin{tikzpicture}[node distance=4mm, box/.style={draw=munGrey, rounded corners=2pt, align=center, font=\small, minimum height=11mm, inner sep=3pt, fill=gray!4}, >={Stealth[length=2mm]}]
+\node[box] (img) {image\\$784$ pixels};
+\node[box, right=of img] (pca) {PCA\\$30$ numbers};
+\node[box, right=of pca] (sc) {scale to\\$[0,\pi]$};
+\node[box, right=of sc] (enc) {encode\\$R_X(b_q)R_Y(a_q)$};
+\node[box, right=of enc] (u) {circuit\\$U(\theta)$};
+\node[box, right=of u, fill=claret!6, draw=claret] (m) {measure\\$\langle Z_1\rangle$};
+\draw[->] (img) -- (pca); \draw[->] (pca) -- (sc); \draw[->] (sc) -- (enc); \draw[->] (enc) -- (u); \draw[->] (u) -- (m);
+\node[below=7mm of m, align=center, font=\small] (out) {$f_\theta(x)\in[-1,1]$\\ predict $\operatorname{sign} f$,\ loss $(f-y)^2$};
+\draw[->] (m) -- (out);
+\end{tikzpicture}
+\end{center}
+
+Classifiers of this shape were proposed by Farhi and Neven~\cite{farhi2018}, Mitarai et al.~\cite{mitarai2018} and Schuld et al.~\cite{schuld2020}; LaRose and Coyle~\cite{larose2020} compare encodings, including how robust each is to noise.
+
+\paragraph{Why PCA.} One qubit can carry a handful of angles before the encoding becomes hard to train, so the qubit budget sets the number of input features. Our dense encoding puts two angles on each qubit, so 15 qubits take 30 features. PCA picks the 30 directions of largest variance in the training images: on MNIST 3 vs 8 they keep 73.1\% of the pixel variance; on the $8\times8$ digits they keep 97.2\% (computed). PCA is fitted on the training set only, so no information about the test images leaks into the model.
+
+\paragraph{Why $[0,\pi]$.} A rotation angle is periodic: $R_Y(0)$ and $R_Y(2\pi)$ prepare the same state (up to a sign). If features were scaled to $[0,2\pi]$, the smallest and largest values of a feature would be encoded identically. On $[0,\pi]$ the $z$-component $\cos a$ of the Bloch vector runs monotonically from $+1$ to $-1$, so the order of the feature values is preserved. The minimum and maximum come from the training set; about 1\% of test angles fall slightly outside $[0,\pi]$ (computed), which is harmless.
+
+\paragraph{Why labels $\pm1$.} The measured value $\langle Z_1\rangle$ lies in $[-1,1]$, so the labels are set to $y=+1$ (digit 3) and $y=-1$ (digit 8), and the prediction is the sign of the output.
+
+%=====================================================================
+\section{What the encoded state is}
+Each qubit starts in $\ket0$, whose Bloch vector is $(0,0,1)$. With the library convention $R_P(\phi) = e^{-i\phi P/2}$, $R_Y(a)$ rotates the Bloch vector by angle $a$ about the $y$-axis and $R_X(b)$ by $b$ about the $x$-axis:
+\begin{equation}
+(0,0,1)\ \xrightarrow{R_Y(a)}\ (\sin a,\ 0,\ \cos a)\ \xrightarrow{R_X(b)}\ \vec n(a,b) = \big(\sin a,\ -\cos a\sin b,\ \cos a\cos b\big).
+\label{eq:bloch}
+\end{equation}
+The full encoded state is a product state, $\rho(x) = \bigotimes_{q=1}^{15}\rho_q$, with $\rho_q = \tfrac12\big(\Id + n_{q,x}X + n_{q,y}Y + n_{q,z}Z\big)$. No entanglement is created by the encoding; all of it comes from the trainable circuit.
+
+\begin{worked}[: one qubit]
+Take $a = 1.9$, $b = 0.7$. Then $\sin a = 0.946$, $\cos a = -0.323$, $\sin b = 0.644$, $\cos b = 0.765$, so
+\[
+\vec n = (0.946,\ 0.208,\ -0.247),\qquad |\vec n|^2 = 0.895 + 0.043 + 0.061 = 1.000.
+\]
+Measuring $Z$ on this qubit alone gives $\langle Z\rangle = \cos a\cos b = -0.247$.
+\end{worked}
+
+\paragraph{The blind spot.} When $a = \pi/2$ the vector after $R_Y$ is $(1,0,0)$, which lies on the $x$-axis, and $R_X(b)$ leaves it unchanged. The second feature $b$ is then invisible. More generally the components carrying $b$ are multiplied by $\cos a$, so $b$ is weakly visible whenever $|\cos a|$ is small. On the digits data, 24\% of (image, qubit) pairs have $|\cos a_q| < 0.2$ (computed; per qubit from 8\% on qubit 1 to 30\%). That is a real loss of input information, built into the encoding.
+
+%=====================================================================
+\section{What function the circuit computes}\label{sec:function}
+\subsection{The Pauli expansion}
+The circuit output is $f_\theta(x) = \Tr\!\big[M_\theta\,\rho(x)\big]$ with the effective observable $M_\theta = U(\theta)\dg Z_1 U(\theta)$ (the Heisenberg picture from Block 3). Expand $M_\theta$ in the Pauli basis, $M_\theta = \sum_{P} c_P(\theta)\,P$, with $P$ running over all $4^N$ strings $P = P_1\otimes\cdots\otimes P_N$, $P_q\in\{\Id,X,Y,Z\}$, and $c_P = \Tr(M_\theta P)/2^N$. Because $\rho(x)$ is a product state, $\Tr[P\rho(x)] = \prod_q \Tr(P_q\rho_q)$, and $\Tr(\Id\rho_q) = 1$, $\Tr(X\rho_q) = n_{q,x}$ and so on. Therefore
+\begin{equation}
+\boxed{\ f_\theta(x) = \sum_{P\in\{\Id,X,Y,Z\}^N} c_P(\theta)\,\Phi_P(x),\qquad \Phi_P(x) = \prod_{q:\,P_q\neq\Id} n_{q,P_q}(x),\qquad \sum_P c_P(\theta)^2 = 1.\ }
+\label{eq:expansion}
+\end{equation}
+The last identity holds because $M_\theta^2 = U\dg Z_1^2U = \Id$, so $\sum_P c_P^2 = \Tr(M_\theta^2)/2^N = 1$ (Parseval for the Pauli basis).
+
+\begin{keyidea}[: the circuit is a linear model with a constrained weight vector]
+The features $\Phi_P(x)$ are fixed by the encoding: products of $\sin a_q$, $\cos a_q\sin b_q$ and $\cos a_q\cos b_q$ over the qubits in the support of $P$. Training changes only the weights $c_P(\theta)$, and those weights always form a unit vector in $\R^{4^N}$. The circuit cannot reach every unit vector: only those of the form $\Tr(U\dg Z_1UP)/2^N$ for some $\theta$. Checked numerically on a random 3-qubit circuit: the expansion reproduces the directly simulated output to 12 digits and $\sum_P c_P^2 = 1.000000000000$ (computed).
+\end{keyidea}
+
+\begin{mlbox}
+Logistic regression on the same 30 angles computes $\sigma(w^\top x + w_0)$ with unconstrained $w\in\R^{30}$. The quantum model replaces the 30 raw inputs by $4^{15}\approx10^9$ trigonometric product features but forces the weight vector onto the unit sphere and onto the circuit's reachable set. More features does not mean a better model: the constraint and the trainability of $\theta$ decide what is actually learned. This is the starting point of the ``linear quantum model'' framework of Jerbi et al.~\cite{jerbi2023} and of the classical-surrogate construction of Schreiber et al.~\cite{schreiber2023}.
+\end{mlbox}
+
+\subsection{Three consequences}
+\begin{enumerate}[leftmargin=*]
+\item \textbf{The zero-initialisation model.} At $\theta = 0$, $M = Z_1$, so the only non-zero weight is $c_{Z_1} = 1$ and $f(x) = n_{1,z} = \cos a_1\cos b_1$: a fixed two-feature rule. In our layout $a_1$ is PC1 and $b_1$ is PC16. Section~\ref{sec:zero} looks at how good that rule is.
+\item \textbf{Small angles keep the weight on low-order features.} With $\theta$ near zero, $M_\theta$ stays close to $Z_1$ plus terms on a few nearby qubits, so most of the unit weight sits on features $\Phi_P$ that involve few qubits (Block 3, operator-weight figure). Those features vary strongly with $x$.
+\item \textbf{A random circuit spreads the weight thin.} For a random (uniform) $\theta$ the weight spreads over exponentially many high-order strings. A feature $\Phi_P$ with support on $k$ qubits is a product of $k$ numbers of magnitude at most 1, and different strings carry weights of random sign. The sum averages out, and $f_\theta(x)$ is nearly the same small number for every input. This is the barren plateau seen in function space.
+\end{enumerate}
+
+The third point was simulated directly with our 15-qubit, 10-block circuit on the 108 test digits (computed, 12 random draws per initialisation):
+
+\begin{center}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Start & std of $f(x)$ over the test images & range over draws & mean $|f(x)|$\\
+\midrule
+Gaussian, $\gamma^2 = 1/80$ & 0.244 & 0.070--0.401 & 0.238\\
+Uniform on $[0,2\pi]$ & 0.0154 & 0.009--0.028 & 0.0164\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The Gaussian start moves 16 times as much with the input (a variance ratio of about 250). Neither start separates the classes yet: the sign of $f$ is at chance level in both cases. What differs is how much the output responds to the input, and therefore to the parameters, at the start of training.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figs/b7_output_spread.pdf}
+\caption{Circuit outputs before training for one draw of each initialisation (15 qubits, 10 blocks, digits test set; computed). The uniform start squeezes every image into a narrow band near 0.}
+\end{figure}
+
+%=====================================================================
+\section{The zero-initialisation rule as a diagnostic}\label{sec:zero}
+\begin{center}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Encoding & Untrained rule at $\theta=0$ & Test accuracy\\
+\midrule
+One feature per qubit (S2, digits) & $\cos(\mathrm{PC1})$ & 0.861\\
+Two features per qubit (S2b, digits) & $\cos(\mathrm{PC1})\cos(\mathrm{PC16})$ & 0.509 (computed)\\
+Two features per qubit (S2d, MNIST) & $\cos(\mathrm{PC1})\cos(\mathrm{PC16})$ & 0.451\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+PC1 on its own separates 3s from 8s well. Multiplying by $\cos(\mathrm{PC16})$ destroys that: PC16 carries little class information, and whenever $b_1 > \pi/2$ it flips the sign of the output. Figure~\ref{fig:zero} shows the 3s spread on both sides of $b_1 = \pi/2$.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.62\textwidth]{figs/b7_zero_rule.pdf}
+\caption{The untrained rule $f = \cos a\cos b$ on qubit 1 with the digits test images (computed). The black lines are the decision boundary $f = 0$. Points to the left of $a = \pi/2$ are mostly 3s, but the line $b = \pi/2$ cuts through them. The shaded band is the blind spot.}
+\label{fig:zero}
+\end{figure}
+
+\begin{ourwork}
+This matters for reading our results. A Gaussian start begins close to this rule and must train away from it; the zero start begins exactly on it. In S2 the zero start began at 86\% accuracy, which made its training curves look good for reasons unrelated to initialisation. With the dense encoding all starts begin near chance (44--47\% on MNIST), so the comparison between initialisations is cleaner.
+\end{ourwork}
+
+%=====================================================================
+\section{Loss functions and what accuracy hides}
+\subsection{The margin}
+Write $m = y\,f(x)$, the \emph{margin}. A prediction is correct when $m > 0$, and a confident correct prediction has $m$ close to 1. Our loss is the squared error against $\pm1$ labels,
+\begin{equation}
+(f - y)^2 = f^2 - 2yf + 1 = (1 - m)^2\qquad(\text{using }y^2 = 1),
+\end{equation}
+which is a function of the margin only. Other choices are possible:
+\begin{itemize}[leftmargin=*]
+\item \textbf{Hinge}, $\max(0, 1-m)$: no penalty once $m\ge1$ (the SVM loss).
+\item \textbf{Cross-entropy.} Measuring $Z_1$ gives outcome 0 with probability $p = (1+f)/2$, which is a natural class probability. The loss $-\big[\tfrac{1+y}{2}\log p + \tfrac{1-y}{2}\log(1-p)\big]$ treats the circuit as a probabilistic classifier. Some papers rescale $f$ by a trainable factor before a sigmoid, because $p$ cannot leave $[0,1]$ fast enough when $|f|$ is small.
+\end{itemize}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.55\textwidth]{figs/b7_losses.pdf}
+\caption{Three losses as functions of the margin. The output is bounded, so the margin is too: $m\in[-1,1]$.}
+\end{figure}
+
+Theorem 4.1 of the paper is about the gradient of an expectation value; any of these losses passes that gradient through a chain-rule factor. For MSE, $\partial_\theta (f-y)^2 = 2(f-y)\,\partial_\theta f$, so the loss gradient is small whenever $\partial_\theta f$ is small, and the barren plateau carries straight through.
+
+\subsection{Accuracy versus MSE}
+If every output has the correct sign but magnitude $r$, the accuracy is 100\% and the MSE is $(1-r)^2$. A model can therefore have high accuracy and poor MSE. Our ansatz screen shows exactly this (10 qubits, Adam, 200 steps):
+
+\begin{center}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Circuit & Test accuracy & Test MSE\\
+\midrule
+Strongly entangling layers & 0.928 & 0.743\\
+Paper circuit & 0.894 & 0.459\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+$(1-r)^2 = 0.743$ gives $r\approx0.14$, while $(1-r)^2 = 0.459$ gives $r\approx0.32$. These are rough, since some outputs have the wrong sign, but they show the strongly entangling circuit gets more signs right with much smaller outputs.
+
+\begin{worked}[: why small outputs are expensive on hardware]
+On a device, $f$ is estimated from $S$ shots with standard deviation $\sqrt{(1-f^2)/S}$ (Block 1). To read the sign reliably we want three standard deviations below $|f|$, i.e.\ $S\ge 9(1-f^2)/f^2$.
+\begin{itemize}[leftmargin=*,nosep]
+\item $|f| = 0.5$: $S\ge 9\times0.75/0.25 = 27$ shots per image.
+\item $|f| = 0.14$: $S\ge 9\times0.98/0.0196\approx 450$ shots per image.
+\end{itemize}
+Low-confidence outputs cost more shots at inference time, which accuracy on a simulator does not show.
+\end{worked}
+
+%=====================================================================
+\section{The kernel view}\label{sec:kernel}
+\subsection{Every such model is a kernel method}
+Since $f_\theta(x) = \Tr[M_\theta\rho(x)]$ is linear in the density matrix $\rho(x)$, the encoding acts as a feature map $x\mapsto\rho(x)$ into the space of matrices, with the inner product $\Tr(AB)$. The associated \emph{quantum kernel} is
+\begin{equation}
+k(x,x') = \Tr\!\big[\rho(x)\rho(x')\big] = \big|\braket{\psi(x)|\psi(x')}\big|^2,
+\end{equation}
+the fidelity between two encoded states~\cite{havlicek2019,schuldkilloran2019}. Schuld~\cite{schuld2021} showed that, for a loss regularised by $\|M\|$, the best observable is a combination of training states, $M^\star = \sum_i\alpha_i\rho(x_i)$ (the representer theorem), so the optimal model is $f^\star(x) = \sum_i\alpha_i k(x_i,x)$. A kernel SVM on $k$ finds the best measurement over the whole feature space, by convex optimisation. A variational circuit searches a restricted family of observables $U\dg Z_1U$, by non-convex gradient descent. On the training loss the kernel model is never worse.
+
+\subsection{Our kernel in closed form}
+For a product encoding the fidelity factorises, and for one qubit $|\braket{\psi_q|\psi_q'}|^2 = (1+\vec n_q\cdot\vec n_q')/2$. So
+\begin{equation}
+k(x,x') = \prod_{q=1}^{N}\frac{1+\vec n_q(x)\cdot\vec n_q(x')}{2},
+\label{eq:kernel}
+\end{equation}
+with $\vec n$ from \eqref{eq:bloch}. This costs $O(N)$ operations on a laptop, so this particular quantum kernel can offer no quantum advantage. Embeddings that entangle (for example the $ZZ$ feature map of Havl\'i\v{c}ek et al.~\cite{havlicek2019}) are needed before the kernel becomes hard to compute classically.
+
+\subsection{Concentration and bandwidth}
+Each factor in \eqref{eq:kernel} is at most 1, so the kernel shrinks with every added qubit. If it shrinks too far, all off-diagonal entries are near zero, the kernel matrix looks like the identity, and the model memorises the training set without generalising. Worse, on hardware the kernel is estimated from shots and an exponentially small value needs exponentially many shots: this is \emph{exponential concentration}, the kernel counterpart of a barren plateau~\cite{thanasilp2024}. The fix studied by Shaydulin and Wild~\cite{shaydulin2022} is a \emph{bandwidth} $c$: multiply every angle by $c$ before encoding. Small $c$ makes all states similar (underfitting); large $c$ makes them all different (overfitting).
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figs/b7_kernel.pdf}
+\caption{(a) Mean off-diagonal kernel value on the digits training set as qubits are added (computed). With our $[0,\pi]$ angles it falls slowly; with angles in $[0,3\pi]$ it collapses. (b) SVM with the kernel \eqref{eq:kernel} at 15 qubits as the bandwidth varies.}
+\end{figure}
+
+Computed values for the digits data:
+\begin{itemize}[leftmargin=*]
+\item With our scaling, the average one-qubit fidelity between two training images is 0.848, so at 15 qubits the mean kernel value is $8.3\times10^{-2}$. Concentration is mild.
+\item With angles in $[0,3\pi]$ the mean kernel value at 15 qubits is $8.2\times10^{-5}$.
+\item Kernel SVM ($C = 1$) on our exact embedding: 98.1\% test accuracy at $c = 1$, 99.1\% at $c\approx0.55$--$0.9$, chance below $c\approx0.05$ and above $c\approx3$ (train accuracy stays 100\% there: overfitting).
+\item Baselines on the same 30 angles: logistic regression 98.1\%, classical RBF SVM 100\%.
+\end{itemize}
+
+\begin{keyidea}[: the embedding is not the bottleneck]
+The best model over our exact encoded states classifies the digits test set at 98--99\%. Our variational circuit on the same task reaches about 91\% (S2b, Adam). The gap comes from the restricted observable family and from training, not from information lost in the encoding.
+\end{keyidea}
+
+Huang et al.~\cite{huang2021} make the general version of this point: when classical data are available, a classical model can often learn what a quantum kernel learns, and they give a test (the geometric difference between kernels) for when a quantum kernel could have an edge.
+
+%=====================================================================
+\section{Expressivity, trainability and generalisation}
+\subsection{Expressivity}
+Sim, Johnson and Aspuru-Guzik~\cite{sim2019} define the \emph{expressibility} of a circuit family by sampling pairs of parameter vectors, computing the fidelity $F = |\braket{\psi(\theta)|\psi(\theta')}|^2$, and comparing the distribution of $F$ with the Haar distribution $P_{\rm Haar}(F) = (2^N-1)(1-F)^{2^N-2}$ through a KL divergence. A family that reaches every state uniformly is maximally expressive. Holmes et al.~\cite{holmes2022} proved the catch: the closer a circuit family is to a 2-design, the smaller its gradients. Expressivity and trainability pull in opposite directions.
+
+\begin{ourwork}[: the ansatz screen]
+\begin{center}
+\includegraphics[width=0.62\textwidth]{figs/our_ansatz_screen.pdf}
+\end{center}
+MNIST 3 vs 8, 10 qubits, Adam, 200 steps, 3 seeds. The strongly entangling circuit (CNOTs, general rotations) is the most expressive and gets the best accuracy, 92.8\%, yet Gaussian initialisation gives it no gradient gain (0.73$\times$): its CNOTs spread $Z_1$ over many qubits even at $\theta = 0$ (Block 3). The paper's circuit gets 89.4\% with a 55$\times$ gain. Removing entanglement drops accuracy to 73.2\%; plain re-uploading fails at 59.1\% because ten uploads add up to a $10x$ rotation at small $\theta$ (Block 2). Both of the top two circuits had plateaued between step 100 and step 200, so longer training would not have changed the ranking.
+\end{ourwork}
+
+\subsection{Generalisation}
+Caro et al.~\cite{caro2022} showed that a circuit with $T$ trainable gates trained on $N_{\rm train}$ examples has a generalisation gap (test error minus training error) of at most about $\sqrt{T/N_{\rm train}}$, up to logarithmic factors. For S2d, $T = 300$ and $N_{\rm train} = 11{,}982$ give $\sqrt{300/11982} = 0.16$. That is a worst-case bound. What we observed was much smaller: GD with Gaussian init ended at train MSE 0.572 and test MSE 0.559. Our models underfit; they do not overfit.
+
+\subsection{Trainable models tend to be simulable}
+Cerezo et al.~\cite{cerezo2025} argue that the structures that provably avoid barren plateaus (small effective subspaces, local observables, near-identity starts) are often the same structures that allow efficient classical simulation or surrogates. Our Gaussian-initialised circuit illustrates the tension: it trains because its observable stays on low-order features (Section~\ref{sec:function}), and a model whose weight sits on low-order features is the kind of model a classical surrogate~\cite{schreiber2023} can mimic. Bowles, Ahmed and Schuld~\cite{bowles2024} benchmarked 12 popular quantum models on many small datasets and found that out-of-the-box classical models usually win, and that removing entanglement often does not hurt. Our screen is an exception on that last point (entanglement helped).
+
+%=====================================================================
+\section{Why our classifier trails logistic regression}
+On MNIST 3 vs 8 with the same 30 PCA features, logistic regression scores 96.5\% and our best QNN run 86.8--87.9\% (Adam, any initialisation). Going through the possible causes:
+
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.6cm}X@{}}
+\toprule
+Possible cause & Evidence\\
+\midrule
+Not enough input information & Ruled out. Logistic regression on the same 30 features gets 96.5\% (MNIST), 98.1\% (digits). A kernel SVM on our exact quantum states gets 98--99\% (digits, computed).\\
+Overfitting & Ruled out. Train and test MSE agree (0.572 vs 0.559, GD Gaussian).\\
+Too little training & Partly. 100 steps of batch 16 is 1,600 images, 13\% of one pass over the training set. But in the 10-qubit screen the paper circuit gained only 0.3 points from step 100 to 200.\\
+Restricted observable family & Likely. The weight vector in \eqref{eq:expansion} is a unit vector reachable by $U\dg Z_1U$; a Gaussian start keeps it on low-order features. Logistic regression on just the 45 single-qubit Bloch components scores 95.4\% (digits, computed), so the circuit is not even matching the best first-order model on its own features.\\
+Encoding blind spot & Contributes. About a quarter of (image, qubit) pairs hide their second feature (digits, computed).\\
+Bounded output with MSE & Contributes to MSE, less to accuracy. Outputs near zero are penalised even when the sign is right.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+None of this affects the initialisation comparison, which is about how fast each start leaves the plateau under the same model and data. It does mean a slide should never present the QNN as a competitive digit classifier.
+
+\begin{ourwork}[: MNIST 3 vs 8, 15 qubits, 30 features (S2d)]
+\begin{center}
+\includegraphics[width=0.8\textwidth]{figs/our_s2d.pdf}
+\end{center}
+\begin{center}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}llccc@{}}
+\toprule
+Optimiser & Start & Test accuracy & Test MSE & Train MSE\\
+\midrule
+GD & Gaussian & $0.825\pm0.012$ & $0.559\pm0.020$ & 0.572\\
+GD & Uniform & $0.588\pm0.114$ & $0.985\pm0.024$ & 0.986\\
+GD & Zero & $0.796\pm0.004$ & $0.596\pm0.005$ & 0.595\\
+Adam & Gaussian & $0.868\pm0.009$ & $0.483\pm0.007$ & 0.527\\
+Adam & Uniform & $0.875\pm0.010$ & $0.514\pm0.021$ & 0.562\\
+Adam & Zero & $0.879\pm0.016$ & $0.467\pm0.016$ & 0.512\\
+\midrule
+\multicolumn{2}{@{}l}{Logistic regression (30 features)} & 0.965 & 0.117 & \\
+\multicolumn{2}{@{}l}{Untrained rule $\cos\cos$} & 0.451 & 1.078 & \\
+\bottomrule
+\end{tabular}
+\end{center}
+Gradient at initialisation, $\E\|\nabla\mathrm{MSE}\|^2$: Gaussian 5.92, uniform 0.031 (a ratio of 189). With GD, uniform does not leave the plateau in 100 steps. Adam rescues it, but it trails Gaussian for the first 40 or so steps (test MSE 0.65 vs 0.51 at step 40; Block 8).
+\end{ourwork}
+
+%=====================================================================
+\section{Check your understanding}
+\begin{enumerate}[leftmargin=*]
+\item Compute the Bloch vector and $\langle Z\rangle$ for $a = \pi/3$, $b = \pi/2$. Is the second feature visible in the state? Is it visible in $\langle Z\rangle$ on this qubit?
+\item Prove $\sum_Pc_P^2 = 1$ in \eqref{eq:expansion}. Would it still hold if we measured the average $\frac1N\sum_qZ_q$ instead of $Z_1$?
+\item Why is the zero-init rule at 86\% for the S2 encoding but at chance for the dense encoding?
+\item A model has test accuracy 95\% and test MSE 0.80. What does that suggest about its outputs, and why does it matter on hardware?
+\item Show that the product kernel \eqref{eq:kernel} equals 1 when $x = x'$. If the average one-qubit fidelity is 0.85, roughly what is the average kernel at 30 qubits?
+\item Why can a kernel SVM on the quantum states do at least as well on training loss as the variational circuit?
+\item Give two reasons our QNN trails logistic regression, and one possible cause that the data rule out.
+\end{enumerate}
+
+\subsection*{Answers}
+\begin{enumerate}[leftmargin=*]
+\item $\vec n = (\sin\frac\pi3, -\cos\frac\pi3\sin\frac\pi2, \cos\frac\pi3\cos\frac\pi2) = (0.866, -0.5, 0)$, so $\langle Z\rangle = 0$. The state does carry $b$: $\cos a = 0.5$ is far from 0, so $b$ shows up in the $y$-component. $\langle Z\rangle$ on this qubit is 0 for this $b$, so it only becomes visible after the circuit mixes the components.
+\item $c_P = \Tr(MP)/2^N$, and the Pauli strings are orthogonal with $\Tr(PP') = 2^N\delta_{PP'}$, so $\Tr(M^2) = 2^N\sum_Pc_P^2$. With $M^2 = \Id$, $\Tr(M^2) = 2^N$. For the average of $Z_q$, $M^2\neq\Id$ and $\sum_Pc_P^2 = \Tr(M^2)/2^N = 1/N$, so the outputs are smaller still (one reason the mean readout was less stable in the screen).
+\item S2 uses $\cos(\mathrm{PC1})$, and PC1 separates the classes. The dense encoding multiplies by $\cos(\mathrm{PC16})$, which has no class information and flips the sign whenever $b_1 > \pi/2$.
+\item The signs are mostly right but the magnitudes are small, roughly $(1-r)^2 = 0.8$, $r\approx0.1$. Reading a small expectation value's sign needs many shots ($S\gtrsim 9(1-f^2)/f^2\approx 900$ at $f = 0.1$).
+\item $\vec n\cdot\vec n = 1$, so each factor is $(1+1)/2 = 1$. At 30 qubits, $0.85^{30}\approx 0.008$.
+\item The representer theorem: the regularised optimum over all observables is $\sum_i\alpha_i\rho(x_i)$, found exactly by convex optimisation. The circuit's observables $U\dg Z_1U$ are a subset, searched by a non-convex method.
+\item Restricted observable family and limited training (also the blind spot and bounded outputs). Ruled out: missing input information (logistic regression and the kernel SVM on the same features both reach 96--99\%) and overfitting (train $\approx$ test).
+\end{enumerate}
+
+%=====================================================================
+\begin{thebibliography}{99}
+\bibitem{farhi2018} E.~Farhi and H.~Neven, ``Classification with quantum neural networks on near term processors,'' arXiv:1802.06002 (2018). \href{https://arxiv.org/abs/1802.06002}{arXiv:1802.06002}
+\bibitem{mitarai2018} K.~Mitarai, M.~Negoro, M.~Kitagawa and K.~Fujii, ``Quantum circuit learning,'' \emph{Physical Review A} 98, 032309 (2018). \href{https://doi.org/10.1103/PhysRevA.98.032309}{doi:10.1103/PhysRevA.98.032309}
+\bibitem{schuld2020} M.~Schuld, A.~Bocharov, K.~M. Svore and N.~Wiebe, ``Circuit-centric quantum classifiers,'' \emph{Physical Review A} 101, 032308 (2020). \href{https://doi.org/10.1103/PhysRevA.101.032308}{doi:10.1103/PhysRevA.101.032308}
+\bibitem{havlicek2019} V.~Havl\'i\v{c}ek et al., ``Supervised learning with quantum-enhanced feature spaces,'' \emph{Nature} 567, 209--212 (2019). \href{https://doi.org/10.1038/s41586-019-0980-2}{doi:10.1038/s41586-019-0980-2}
+\bibitem{schuldkilloran2019} M.~Schuld and N.~Killoran, ``Quantum machine learning in feature Hilbert spaces,'' \emph{Physical Review Letters} 122, 040504 (2019). \href{https://doi.org/10.1103/PhysRevLett.122.040504}{doi:10.1103/PhysRevLett.122.040504}
+\bibitem{schuld2021} M.~Schuld, ``Supervised quantum machine learning models are kernel methods,'' arXiv:2101.11020 (2021). \textbf{Read:} the whole paper; it is the clearest account of the kernel view and the representer theorem for quantum models. \href{https://arxiv.org/abs/2101.11020}{arXiv:2101.11020}
+\bibitem{larose2020} R.~LaRose and B.~Coyle, ``Robust data encodings for quantum classifiers,'' \emph{Physical Review A} 102, 032420 (2020). \href{https://doi.org/10.1103/PhysRevA.102.032420}{doi:10.1103/PhysRevA.102.032420}
+\bibitem{jerbi2023} S.~Jerbi et al., ``Quantum machine learning beyond kernel methods,'' \emph{Nature Communications} 14, 517 (2023). \href{https://doi.org/10.1038/s41467-023-36159-y}{doi:10.1038/s41467-023-36159-y}
+\bibitem{schreiber2023} F.~J. Schreiber, J.~Eisert and J.~J. Meyer, ``Classical surrogates for quantum learning models,'' \emph{Physical Review Letters} 131, 100803 (2023). \href{https://doi.org/10.1103/PhysRevLett.131.100803}{doi:10.1103/PhysRevLett.131.100803}
+\bibitem{huang2021} H.-Y. Huang et al., ``Power of data in quantum machine learning,'' \emph{Nature Communications} 12, 2631 (2021). \href{https://doi.org/10.1038/s41467-021-22539-9}{doi:10.1038/s41467-021-22539-9}
+\bibitem{thanasilp2024} S.~Thanasilp, S.~Wang, M.~Cerezo and Z.~Holmes, ``Exponential concentration in quantum kernel methods,'' \emph{Nature Communications} 15, 5200 (2024). \href{https://doi.org/10.1038/s41467-024-49287-w}{doi:10.1038/s41467-024-49287-w}
+\bibitem{shaydulin2022} R.~Shaydulin and S.~M. Wild, ``Importance of kernel bandwidth in quantum machine learning,'' \emph{Physical Review A} 106, 042407 (2022). \href{https://arxiv.org/abs/2111.05451}{arXiv:2111.05451}
+\bibitem{sim2019} S.~Sim, P.~D. Johnson and A.~Aspuru-Guzik, ``Expressibility and entangling capability of parameterized quantum circuits for hybrid quantum-classical algorithms,'' \emph{Advanced Quantum Technologies} 2, 1900070 (2019). \href{https://doi.org/10.1002/qute.201900070}{doi:10.1002/qute.201900070}
+\bibitem{holmes2022} Z.~Holmes, K.~Sharma, M.~Cerezo and P.~J. Coles, ``Connecting ansatz expressibility to gradient magnitudes and barren plateaus,'' \emph{PRX Quantum} 3, 010313 (2022). \href{https://doi.org/10.1103/PRXQuantum.3.010313}{doi:10.1103/PRXQuantum.3.010313}
+\bibitem{caro2022} M.~C. Caro et al., ``Generalization in quantum machine learning from few training data,'' \emph{Nature Communications} 13, 4919 (2022). \href{https://doi.org/10.1038/s41467-022-32550-3}{doi:10.1038/s41467-022-32550-3}
+\bibitem{cerezo2025} M.~Cerezo et al., ``Does provable absence of barren plateaus imply classical simulability?,'' \emph{Nature Communications} 16, 7907 (2025). \href{https://arxiv.org/abs/2312.09121}{arXiv:2312.09121}
+\bibitem{bowles2024} J.~Bowles, S.~Ahmed and M.~Schuld, ``Better than classical? The subtle art of benchmarking quantum machine learning models,'' arXiv:2403.07059 (2024). \href{https://arxiv.org/abs/2403.07059}{arXiv:2403.07059}
+\bibitem{zhang2022} K.~Zhang, L.~Liu, M.-H. Hsieh and D.~Tao, ``Escaping from the barren plateau via Gaussian initializations in deep variational quantum circuits,'' \emph{NeurIPS} 35 (2022). \href{https://arxiv.org/abs/2203.09376}{arXiv:2203.09376}
+\end{thebibliography}
+
+\end{document}
