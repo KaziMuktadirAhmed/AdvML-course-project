@@ -30,7 +30,13 @@ def main():
     ap.add_argument("--draws", type=int, default=100)
     ap.add_argument("--batch", type=int, default=16)
     ap.add_argument("--angle-scale", type=float, default=2.0)
+    ap.add_argument("--encoding", choices=["angle", "dense"], default="angle",
+                    help="angle = S2 (1 feature/qubit); dense = S2b (RY + RX, 2 features/qubit, separate output files)")
+    ap.add_argument("--tag", default="", help="output-file suffix for parallel processes (dense runs)")
     a = ap.parse_args()
+    global OUT
+    if a.encoding == "dense":
+        OUT = os.path.join(HERE, "..", "results", "s2b_gradsweep_raw.csv")
 
     done = {}
     if os.path.exists(OUT):
@@ -46,8 +52,8 @@ def main():
     blocks = a.blocks
     var = gamma2(S, theorem_L(blocks))
     for n in a.qubits:
-        Xtr, ytr, _, _ = load_data(n)
-        circuit = make_model(n, blocks, a.angle_scale)
+        Xtr, ytr, _, _ = load_data(n, encoding=a.encoding)
+        circuit = make_model(n, blocks, a.angle_scale, encoding=a.encoding)
         for init in INITS:
             want = 10 if init == "zero" else a.draws
             if done.get((n, blocks, init), 0) >= want:

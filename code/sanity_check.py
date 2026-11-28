@@ -38,12 +38,17 @@ data_fig = {
     "s2_train.csv": ["s2_training.png", "s2_training.pdf"],
     "e4b_runs.csv": ["e4b_noise_FakeManilaV2_5q.png", "e4b_noise_FakeManilaV2_5q.pdf",
                      "e4b_noise_FakeNairobiV2_7q.png", "e4b_noise_FakeNairobiV2_7q.pdf"],
+    "e4b_adam_runs.csv": ["e4b_gd_vs_adam_5q.png", "e4b_gd_vs_adam_5q.pdf"],
+    "e4_shots_runs.csv": ["e4_shot_cost.png", "e4_shot_cost.pdf"],
+    "s2b_train_adam.csv": ["s2b_training.png", "s2b_training.pdf", "s2b_dense_vs_angle.png", "s2b_dense_vs_angle.pdf"],
+    "s2b_gradsweep_raw.csv": ["s2b_dense_vs_angle.png", "s2b_dense_vs_angle.pdf"],
 }
 derived = ["e0_validation.txt", "e1_summary.csv", "e1_decay_fits.csv", "e2_summary.csv", "e2_per_run.csv",
            "s2_gradsweep_summary.csv", "s2_train_summary.csv", "s2_paired.csv", "e4b_summary.csv", "e4b_per_run.csv",
-           "noise_depth_sweep_FakeManilaV2_5q_scale2.csv"]
+           "noise_depth_sweep_FakeManilaV2_5q_scale2.csv", "e4b_adam_summary.csv", "e4_summary.csv",
+           "s2b_validation.txt", "s2b_baselines.csv", "s2b_summary.csv", "s2b_paired.csv", "s2b_gradsweep_summary.csv"]
 for d, figs in data_fig.items():
-    dp = os.path.join(R, d)
+    dp = os.path.join(R, d) if d != "e4b_adam_runs.csv" else sorted(glob.glob(os.path.join(R, "e4b_adam_runs*.csv")))[0]
     check(f"data file {d}", os.path.isfile(dp) and os.path.getsize(dp) > 0,
           f"{os.path.getsize(dp) / 1e6:.2f} MB" if os.path.isfile(dp) else "MISSING")
     newest_data = max(os.path.getmtime(f) for f in glob.glob(os.path.join(R, d.replace(".csv", "*.csv"))))
@@ -145,6 +150,44 @@ gap = {b: f4[5, b, "gaussian", "on"] - f4[5, b, "uniform", "on"] for b in (1, 2,
 check("E4b headline: noisy G-U gap grows with depth (0.0 -> 2.19), monotone after 1 block",
       close(-gap[8], 2.19, 0.01) and all(-gap[a] < -gap[b] for a, b in ((2, 3), (3, 4), (4, 6), (6, 8))),
       ", ".join(f"{b}:{-v:.2f}" for b, v in gap.items()))
+
+# ---- 2b. optional extensions (Nov 17) ---------------------------------------------------------------------------
+ea = pd.concat([pd.read_csv(f) for f in sorted(glob.glob(os.path.join(R, "e4b_adam_runs*.csv")))], ignore_index=True)
+g, ok = runs_ok(ea, key)
+check("E4b-Adam 56 complete runs (5q, blocks 2/4/6/8, G/U x 3 seeds + zero, noise on/off)",
+      ok and len(g) == 56 and set(ea.opt) == {"adam"}, f"{len(g)} runs")
+e4s = pd.read_csv(os.path.join(R, "e4_shots_runs.csv"))
+g, ok = runs_ok(e4s, ["init", "shots", "seed"], steps=200)
+check("E4 34 complete runs (shots 0/100/1000/10000), steps 0..200 once each", ok and len(g) == 34, f"{len(g)} runs")
+fa = ea[ea.step == 100].groupby(["blocks", "init", "noise"]).energy.mean()
+check("E4b-Adam headline: 8 blocks noisy loss G -3.39 / U -1.73 (GD: -3.19 / -1.00)",
+      close(fa[8, "gaussian", "on"], -3.386, 0.005) and close(fa[8, "uniform", "on"], -1.725, 0.005),
+      f"{fa[8, 'gaussian', 'on']:.3f} / {fa[8, 'uniform', 'on']:.3f}")
+hit = e4s[e4s.energy_exact <= 0.7 * e4s.E0].groupby(["init", "shots", "seed"]).step.min().groupby(["init", "shots"]).mean()
+check("E4 headline: steps to 70% of E0 at 1000 shots G 15.3 / U 61.0",
+      close(hit["gaussian", 1000], 15.33, 0.01) and close(hit["uniform", 1000], 61.0, 0.01),
+      f"{hit['gaussian', 1000]:.2f} / {hit['uniform', 1000]:.2f}")
+
+# ---- 2c. S2b dense encoding (Nov 19) -----------------------------------------------------------------------------
+val = open(os.path.join(R, "s2b_validation.txt")).read()
+check("S2b validation file: all checks PASS (incl. backward compatibility)", "FAIL" not in val and val.count("[PASS]") >= 8,
+      f"{val.count('[PASS]')} PASS lines")
+sb = pd.concat([pd.read_csv(f) for f in sorted(glob.glob(os.path.join(R, "s2b_train_*.csv")))], ignore_index=True)
+g, ok = runs_ok(sb, ["opt", "init", "seed"])
+check("S2b 30 complete runs (Adam + GD x 3 inits x 5 seeds), steps 0..100 once each", ok and len(g) == 30, f"{len(g)} runs")
+check("S2b eval every 10 steps (11 per run)", set(sb.dropna(subset=["test_mse"]).groupby(["opt", "init", "seed"]).size()) == {11})
+check("S2b no unfinished checkpoints", not glob.glob(os.path.join(R, "s2b_ckpt", "*.json")))
+sg = pd.read_csv(os.path.join(R, "s2b_gradsweep_raw.csv"))
+check("S2b sweep rows (15 q: 100 + 100 + 10)", len(sg) == 210 and not sg.duplicated(["qubits", "init", "draw"]).any(), f"{len(sg)} rows")
+sgm = sg.groupby("init").sq_norm.mean()
+check("S2b headline: Gaussian/uniform gradient ratio at 15 q = 314x (uniform 0.0405)",
+      close(sgm["gaussian"] / sgm["uniform"], 314.4, 1.0) and close(sgm["uniform"], 0.0405, 0.0001),
+      f"{sgm['gaussian'] / sgm['uniform']:.1f}x, uniform {sgm['uniform']:.4f}")
+fm = sb.dropna(subset=["test_mse"]).query("step == 100").groupby(["opt", "init"]).test_mse.mean()
+check("S2b headline: final test MSE Adam G 0.305 / U 0.348; GD G 0.348 / U 0.968",
+      close(fm["adam", "gaussian"], 0.305, 0.001) and close(fm["adam", "uniform"], 0.348, 0.001)
+      and close(fm["gd", "gaussian"], 0.348, 0.001) and close(fm["gd", "uniform"], 0.968, 0.001),
+      ", ".join(f"{k[0]} {k[1]} {v:.3f}" for k, v in fm.items()))
 
 # ---- 4. scripts compile ---------------------------------------------------------------------------------------
 bad = []

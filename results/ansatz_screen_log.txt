@@ -1,0 +1,36 @@
+paper          gaussian E||grad||^2 = 5.905e+00
+paper          uniform  E||grad||^2 = 1.076e-01
+paper          seed 0: full-test acc 0.885, MSE 0.469  (57 s)
+paper          seed 1: full-test acc 0.889, MSE 0.464  (57 s)
+paper          seed 2: full-test acc 0.908, MSE 0.445  (57 s)
+paper_mean     gaussian E||grad||^2 = 3.102e-01
+paper_mean     uniform  E||grad||^2 = 1.110e-02
+paper_mean     seed 0: full-test acc 0.821, MSE 0.715  (72 s)
+paper_mean     seed 1: full-test acc 0.916, MSE 0.675  (72 s)
+paper_mean     seed 2: full-test acc 0.922, MSE 0.634  (74 s)
+reupload       gaussian E||grad||^2 = 7.038e-02
+reupload       uniform  E||grad||^2 = 2.330e-01
+reupload       seed 0: full-test acc 0.581, MSE 0.983  (130 s)
+reupload       seed 1: full-test acc 0.614, MSE 0.981  (132 s)
+reupload       seed 2: full-test acc 0.577, MSE 0.988  (134 s)
+reupload_scaled gaussian E||grad||^2 = 3.435e+00
+reupload_scaled uniform  E||grad||^2 = 8.057e-02
+reupload_scaled seed 0: full-test acc 0.841, MSE 0.518  (133 s)
+reupload_scaled seed 1: full-test acc 0.852, MSE 0.502  (133 s)
+reupload_scaled seed 2: full-test acc 0.869, MSE 0.478  (135 s)
+reupload_scaled_mean gaussian E||grad||^2 = 1.464e-01
+reupload_scaled_mean uniform  E||grad||^2 = 8.123e-03
+reupload_scaled_mean seed 0: full-test acc 0.717, MSE 0.738  (148 s)
+reupload_scaled_mean seed 1: full-test acc 0.872, MSE 0.714  (148 s)
+reupload_scaled_mean seed 2: full-test acc 0.921, MSE 0.735  (148 s)
+strong         gaussian E||grad||^2 = 1.649e-01
+strong         uniform  E||grad||^2 = 2.246e-01
+strong         seed 0: full-test acc 0.913, MSE 0.750  (84 s)
+strong         seed 1: full-test acc 0.939, MSE 0.748  (83 s)
+strong         seed 2: full-test acc 0.932, MSE 0.731  (84 s)
+product        gaussian E||grad||^2 = 8.002e-01
+product        uniform  E||grad||^2 = 5.371e-01
+product        seed 0: full-test acc 0.682, MSE 0.850  (53 s)
+product        seed 1: full-test acc 0.708, MSE 0.848  (54 s)
+product        seed 2: full-test acc 0.806, MSE 0.836  (54 s)
+screen done

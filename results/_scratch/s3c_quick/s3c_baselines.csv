@@ -1,0 +1,3 @@
+model,test_acc,test_mse,train_acc
+"logistic regression, 10 PCA features (QNN input)",0.9460685483870968,0.1576969571136758,0.9378234017693207
+majority class,0.5090725806451613,1.0,0.5116841929561008

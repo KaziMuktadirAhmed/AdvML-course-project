@@ -15,6 +15,20 @@
 [PASS] figure e4b_noise_FakeManilaV2_5q.pdf exists and is newer than its data: 44 kB
 [PASS] figure e4b_noise_FakeNairobiV2_7q.png exists and is newer than its data: 259 kB
 [PASS] figure e4b_noise_FakeNairobiV2_7q.pdf exists and is newer than its data: 41 kB
+[PASS] data file e4b_adam_runs.csv: 0.62 MB
+[PASS] figure e4b_gd_vs_adam_5q.png exists and is newer than its data: 308 kB
+[PASS] figure e4b_gd_vs_adam_5q.pdf exists and is newer than its data: 42 kB
+[PASS] data file e4_shots_runs.csv: 1.01 MB
+[PASS] figure e4_shot_cost.png exists and is newer than its data: 209 kB
+[PASS] figure e4_shot_cost.pdf exists and is newer than its data: 30 kB
+[PASS] data file s2b_train_adam.csv: 0.12 MB
+[PASS] figure s2b_training.png exists and is newer than its data: 299 kB
+[PASS] figure s2b_training.pdf exists and is newer than its data: 33 kB
+[PASS] figure s2b_dense_vs_angle.png exists and is newer than its data: 125 kB
+[PASS] figure s2b_dense_vs_angle.pdf exists and is newer than its data: 26 kB
+[PASS] data file s2b_gradsweep_raw.csv: 0.02 MB
+[PASS] figure s2b_dense_vs_angle.png exists and is newer than its data: 125 kB
+[PASS] figure s2b_dense_vs_angle.pdf exists and is newer than its data: 26 kB
 [PASS] derived file e0_validation.txt
 [PASS] derived file e1_summary.csv
 [PASS] derived file e1_decay_fits.csv
@@ -26,6 +40,13 @@
 [PASS] derived file e4b_summary.csv
 [PASS] derived file e4b_per_run.csv
 [PASS] derived file noise_depth_sweep_FakeManilaV2_5q_scale2.csv
+[PASS] derived file e4b_adam_summary.csv
+[PASS] derived file e4_summary.csv
+[PASS] derived file s2b_validation.txt
+[PASS] derived file s2b_baselines.csv
+[PASS] derived file s2b_summary.csv
+[PASS] derived file s2b_paired.csv
+[PASS] derived file s2b_gradsweep_summary.csv
 [PASS] E1 rows / cells: 9648 rows (expect 9648), 144 cells (expect 144)
 [PASS] E1 no duplicate draws / NaNs
 [PASS] E1 zero-init gradient exactly 0
@@ -47,13 +68,17 @@
 [PASS] E4b headline: 5q 8 blocks noisy loss G -3.19 / U -1.00; noiseless G -7.23 / U -7.54: -3.187 / -0.999; -7.228 / -7.537
 [PASS] E4b headline: 7q noisy loss G -6.56 / U -5.94 (2 blocks), -6.50 / -5.70 (3 blocks)
 [PASS] E4b headline: noisy G-U gap grows with depth (0.0 -> 2.19), monotone after 1 block: 1:0.01, 2:0.37, 3:0.52, 4:0.68, 6:1.59, 8:2.19
-[PASS] all scripts in code/ compile: 17 files
+[PASS] E4b-Adam 56 complete runs (5q, blocks 2/4/6/8, G/U x 3 seeds + zero, noise on/off): 56 runs
+[PASS] E4 34 complete runs (shots 0/100/1000/10000), steps 0..200 once each: 34 runs
+[PASS] E4b-Adam headline: 8 blocks noisy loss G -3.39 / U -1.73 (GD: -3.19 / -1.00): -3.386 / -1.725
+[PASS] E4 headline: steps to 70% of E0 at 1000 shots G 15.3 / U 61.0: 15.33 / 61.00
+[PASS] S2b validation file: all checks PASS (incl. backward compatibility): 8 PASS lines
+[PASS] S2b 30 complete runs (Adam + GD x 3 inits x 5 seeds), steps 0..100 once each: 30 runs
+[PASS] S2b eval every 10 steps (11 per run)
+[PASS] S2b no unfinished checkpoints
+[PASS] S2b sweep rows (15 q: 100 + 100 + 10): 210 rows
+[PASS] S2b headline: Gaussian/uniform gradient ratio at 15 q = 314x (uniform 0.0405): 314.2x, uniform 0.0405
+[PASS] S2b headline: final test MSE Adam G 0.305 / U 0.348; GD G 0.348 / U 0.968: adam gaussian 0.305, adam uniform 0.348, adam zero 0.305, gd gaussian 0.348, gd uniform 0.968, gd zero 0.354
+[PASS] all scripts in code/ compile: 23 files
 
 ALL CHECKS PASS
-
-Reproducibility (re-run from scratch, compared with stored data; Nov 9 evening):
-[PASS] E0 validation re-run: ALL PASS
-[PASS] E1 cell N=8 / 10 blocks / H / gaussian (100 draws): max |diff| 5.7e-14
-[PASS] E2 run seed 0 / gaussian / GD / exact (101 steps): max |energy diff| 3.6e-15
-[PASS] S2 run GD / uniform / seed 3: max |test MSE diff| 1.1e-16, max |batch grad diff| 8.3e-17
-[PASS] E4b run 5q / 2 blocks / gaussian / noise on / seed 0 (101 steps): max |energy diff| 4.4e-16

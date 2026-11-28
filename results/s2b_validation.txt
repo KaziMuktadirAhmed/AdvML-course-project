@@ -1,0 +1,10 @@
+[PASS] Single qubit: <Z> after RY(a)RX(b) = cos a cos b (13x13 grid): max diff 2.2e-16
+[PASS] Dense data: 30 PCA features, 249 train / 108 test, scaled to [0, pi]: train (249, 30), test (108, 30)
+[PASS] First 12 dense features equal the S2 features (same PCA components): max diff 0.0e+00 (PCA sign conventions identical)
+[PASS] Broadcast over batch equals per-image loop (15 q, dense): max diff 0.0e+00
+[PASS] Zero init outputs cos(x_PC1) * cos(x_PC16) on every test image: max diff 2.3e-15
+[PASS] Parameter count 300, L = 18, gamma^2 = 1/80: 300 params
+[PASS] Timing at 15 q dense: 1.12 s per batch-16 gradient, 1.53 s test eval, 3.36 s train eval -> ~166 s per 100-step run
+
+Overall: ALL PASS (2026-11-19 21:35)
+[PASS] Backward compatibility: angle encoding reproduces stored S2 run (GD/uniform/seed 3): max |test MSE diff| 1.1e-16

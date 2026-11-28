@@ -1,0 +1,70 @@
+N=15 gaussian E||grad L||^2 = 1.2737e+01 (117 s)
+gd   seed 0 gaussian: test acc 0.472 -> 0.898, test MSE 1.106 -> 0.339 (172 s)
+Time budget used; re-run to resume.
+N=15 uniform  E||grad L||^2 = 4.0539e-02 (124 s)
+N=15 zero     E||grad L||^2 = 2.8213e+01 (12 s)
+S2 sweep done.
+checkpoint gd uniform seed 0; re-run to resume.
+checkpoint adam gaussian seed 0; re-run to resume.
+gd   seed 0 uniform : test acc 0.380 -> 0.491, test MSE 1.007 -> 1.002 (12 s)
+checkpoint gd zero seed 0; re-run to resume.
+adam seed 0 gaussian: test acc 0.472 -> 0.926, test MSE 1.106 -> 0.309 (16 s)
+checkpoint adam uniform seed 0; re-run to resume.
+gd   seed 0 zero    : test acc 0.509 -> 0.889, test MSE 1.072 -> 0.354 (32 s)
+checkpoint gd gaussian seed 1; re-run to resume.
+adam seed 0 uniform : test acc 0.380 -> 0.917, test MSE 1.007 -> 0.405 (35 s)
+checkpoint adam zero seed 0; re-run to resume.
+gd   seed 1 gaussian: test acc 0.204 -> 0.907, test MSE 1.685 -> 0.344 (51 s)
+checkpoint gd uniform seed 1; re-run to resume.
+adam seed 0 zero    : test acc 0.509 -> 0.917, test MSE 1.072 -> 0.306 (66 s)
+checkpoint adam gaussian seed 1; re-run to resume.
+gd   seed 1 uniform : test acc 0.435 -> 0.528, test MSE 1.012 -> 0.987 (69 s)
+checkpoint gd zero seed 1; re-run to resume.
+adam seed 1 gaussian: test acc 0.204 -> 0.907, test MSE 1.685 -> 0.305 (88 s)
+checkpoint adam uniform seed 1; re-run to resume.
+gd   seed 1 zero    : test acc 0.509 -> 0.889, test MSE 1.072 -> 0.353 (88 s)
+checkpoint gd gaussian seed 2; re-run to resume.
+adam seed 1 uniform : test acc 0.435 -> 0.917, test MSE 1.012 -> 0.299 (113 s)
+checkpoint adam zero seed 1; re-run to resume.
+gd   seed 2 gaussian: test acc 0.472 -> 0.889, test MSE 1.205 -> 0.345 (115 s)
+checkpoint gd uniform seed 2; re-run to resume.
+adam seed 1 zero    : test acc 0.509 -> 0.926, test MSE 1.072 -> 0.297 (159 s)
+Time budget used; re-run to resume.
+gd   seed 2 uniform : test acc 0.306 -> 0.602, test MSE 1.027 -> 0.985 (146 s)
+checkpoint gd zero seed 2; re-run to resume.
+checkpoint adam gaussian seed 2; re-run to resume.
+checkpoint gd zero seed 2; re-run to resume.
+adam seed 2 gaussian: test acc 0.472 -> 0.898, test MSE 1.205 -> 0.315 (30 s)
+checkpoint adam uniform seed 2; re-run to resume.
+gd   seed 2 zero    : test acc 0.509 -> 0.880, test MSE 1.072 -> 0.357 (17 s)
+checkpoint gd gaussian seed 3; re-run to resume.
+adam seed 2 uniform : test acc 0.306 -> 0.935, test MSE 1.027 -> 0.391 (60 s)
+checkpoint adam zero seed 2; re-run to resume.
+gd   seed 3 gaussian: test acc 0.574 -> 0.880, test MSE 0.977 -> 0.366 (49 s)
+checkpoint gd uniform seed 3; re-run to resume.
+adam seed 2 zero    : test acc 0.509 -> 0.907, test MSE 1.072 -> 0.313 (90 s)
+checkpoint adam gaussian seed 3; re-run to resume.
+gd   seed 3 uniform : test acc 0.593 -> 0.889, test MSE 0.979 -> 0.875 (76 s)
+checkpoint gd zero seed 3; re-run to resume.
+adam seed 3 gaussian: test acc 0.574 -> 0.926, test MSE 0.977 -> 0.298 (119 s)
+checkpoint adam uniform seed 3; re-run to resume.
+gd   seed 3 zero    : test acc 0.509 -> 0.880, test MSE 1.072 -> 0.353 (105 s)
+checkpoint gd gaussian seed 4; re-run to resume.
+adam seed 3 uniform : test acc 0.593 -> 0.907, test MSE 0.979 -> 0.313 (147 s)
+checkpoint adam zero seed 3; re-run to resume.
+gd   seed 4 gaussian: test acc 0.463 -> 0.889, test MSE 1.068 -> 0.347 (137 s)
+checkpoint gd uniform seed 4; re-run to resume.
+checkpoint adam zero seed 3; re-run to resume.
+checkpoint gd uniform seed 4; re-run to resume.
+adam seed 3 zero    : test acc 0.509 -> 0.907, test MSE 1.072 -> 0.304 (19 s)
+checkpoint adam gaussian seed 4; re-run to resume.
+gd   seed 4 uniform : test acc 0.407 -> 0.611, test MSE 1.010 -> 0.993 (6 s)
+checkpoint gd zero seed 4; re-run to resume.
+adam seed 4 gaussian: test acc 0.463 -> 0.898, test MSE 1.068 -> 0.297 (53 s)
+checkpoint adam uniform seed 4; re-run to resume.
+gd   seed 4 zero    : test acc 0.509 -> 0.880, test MSE 1.072 -> 0.353 (36 s)
+S2 training done.
+adam seed 4 uniform : test acc 0.407 -> 0.907, test MSE 1.010 -> 0.330 (89 s)
+checkpoint adam zero seed 4; re-run to resume.
+adam seed 4 zero    : test acc 0.509 -> 0.907, test MSE 1.072 -> 0.304 (127 s)
+S2 training done.

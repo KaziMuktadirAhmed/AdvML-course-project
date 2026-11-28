@@ -1,0 +1,10 @@
+S2d check  (2026-11-21 19:49, PennyLane 0.45.1, device lightning.qubit)
+data: train (11982, 30), test (1984, 30), angles in [0.00, 3.14], class-3 share train 0.512, test 0.509
+PCA 784 -> 30: 0.731 of the pixel variance kept
+zero-init output = cos(x_PC1) cos(x_PC16): max error 2.1e-15
+feature reach: 30/30 features change the output at random parameters
+gaussian: |grad|^2 = 1.174e+01 (finite: True), untrained full-test acc 0.398, test MSE 1.105
+uniform : |grad|^2 = 1.019e-02 (finite: True), untrained full-test acc 0.448, test MSE 1.004
+zero    : |grad|^2 = 2.986e+01 (finite: True), untrained full-test acc 0.451, test MSE 1.078
+time per batch-16 gradient 0.69 s, per forward pass 11.9 ms/image -> ~3.6 min per run, ~1.8 h for 30 runs (+ gradinit ~ 2 min)
+CHECK PASSED

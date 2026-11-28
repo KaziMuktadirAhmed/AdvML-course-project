@@ -1,0 +1,885 @@
+% ============================================================================
+%  Escaping the Barren Plateau -- ENGI 9882 project talk (ML-focus deck)
+%  Beamer rebuild of the Canva deck "Quantum ML Reproduction (ML focus)".
+%
+%  Compile with XeLaTeX (Overleaf: Menu > Compiler > XeLaTeX) so the slides use
+%  Century Gothic, MUN's font. If Century Gothic is not installed, put GOTHIC.TTF,
+%  GOTHICB.TTF, GOTHICI.TTF and GOTHICBI.TTF (from C:\Windows\Fonts) in a fonts/
+%  folder next to this file. pdfLaTeX still works but falls back to Helvetica.
+%  Page is 1920 x 1080 bp, so every position and font size below is in bp.
+%
+%  Speaker notes: \note{...} at the end of each frame. They are hidden in the
+%  normal build. For a notes build, uncomment the \setbeameroption line below.
+% ============================================================================
+\documentclass[t]{beamer}
+\geometry{paperwidth=1920bp,paperheight=1080bp}
+% \setbeameroption{show notes on second screen=right}   % <- notes build
+
+\usepackage{iftex}
+\usepackage{amsmath,amssymb}
+\ifPDFTeX
+  % fallback only: Helvetica, maths letters/digits in the same font
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage[scaled=1.0]{helvet}
+  \renewcommand{\familydefault}{\sfdefault}
+  \usepackage[italic,defaultmathsizes,noequal,noplusnominus]{mathastext}
+\else
+  % Century Gothic (MUN's font) for text, and for the letters and digits in maths
+  \usepackage{mathspec}
+  \IfFontExistsTF{Century Gothic}
+    {\def\SlideFont{Century Gothic}\def\SlideFontOpts{}}
+    {\def\SlideFont{GOTHIC.TTF}%
+     \def\SlideFontOpts{Path=fonts/,BoldFont=GOTHICB.TTF,ItalicFont=GOTHICI.TTF,BoldItalicFont=GOTHICBI.TTF}}
+  \edef\SetSlideFonts{%
+    \noexpand\setmainfont[\SlideFontOpts]{\SlideFont}%
+    \noexpand\setsansfont[\SlideFontOpts]{\SlideFont}%
+    \noexpand\setmathsfont(Digits,Latin)[\SlideFontOpts]{\SlideFont}%
+    \noexpand\setmathrm[\SlideFontOpts]{\SlideFont}}
+  \SetSlideFonts
+  \renewcommand{\familydefault}{\sfdefault}
+\fi
+\usefonttheme{professionalfonts}
+
+\usepackage{graphicx}
+\usepackage{tikz}
+\usepackage{array,booktabs,colortbl}
+\usepackage[absolute,overlay]{textpos}
+\setlength{\TPHorizModule}{1bp}
+\setlength{\TPVertModule}{1bp}
+\textblockorigin{0bp}{0bp}
+
+% ---- colours: MUN claret (PMS 202, #862633) and MUN grey (Cool Grey 10, #63666A),
+%      from MUN's brand standards; the fills are light tints of the two ----------
+\definecolor{ink}{HTML}{222222}
+\definecolor{grey}{HTML}{63666A}
+\definecolor{accent}{HTML}{862633}
+\definecolor{boxfill}{HTML}{f7f7f7}
+\definecolor{boxline}{HTML}{c8c9cb}
+\definecolor{dlfill}{HTML}{eeeff0}  % deep-learning boxes, table headers (grey tint)
+\definecolor{qcfill}{HTML}{f3e5e7}  % quantum-circuit boxes (claret tint)
+
+\setbeamertemplate{navigation symbols}{}
+% page number, bottom right of every slide
+\setbeamertemplate{footline}{}
+\setbeamertemplate{background}{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=base east,inner sep=0pt,text=grey,font=\fontsize{22bp}{22bp}\selectfont]
+      at ([xshift=-40bp,yshift=36bp]current page.south east) {\insertframenumber};
+  \end{tikzpicture}}
+\setbeamertemplate{headline}{}
+\setbeamercolor{normal text}{fg=ink,bg=white}
+\setbeamercolor{background canvas}{bg=white}
+\setbeamersize{text margin left=0bp,text margin right=0bp}
+% Notes page layout (only used in the notes build)
+\setbeamercolor{note page}{bg=white,fg=ink}
+\setbeamertemplate{note page}{%
+  \vspace*{70bp}\hspace*{90bp}\begin{minipage}[t]{1740bp}\raggedright
+  \fontsize{34bp}{50bp}\selectfont\color{ink}\setlength{\parskip}{22bp}\insertnote\end{minipage}}
+
+% ---- layout helpers: all numbers are Canva pixels ---------------------------
+% Left accent bar (width in px)
+\newcommand{\AccentBar}[1][18]{%
+  \begin{textblock}{#1}(0,0)\noindent\textcolor{accent}{\rule{#1bp}{1080bp}}\end{textblock}}
+
+% \SlideTitle[top]{text}  and  \SlideSub[top]{text}
+\newcommand{\SlideTitle}[2][64]{%
+  \begin{textblock}{1660}(110,#1)\raggedright
+    \fontsize{58bp}{62.6bp}\selectfont\bfseries\color{ink}#2\end{textblock}}
+\newcommand{\SlideSub}[2][151]{%
+  \begin{textblock}{1660}(110,#1)\raggedright
+    \fontsize{34bp}{45.9bp}\selectfont\color{grey}#2\end{textblock}}
+% \SlideCTA[top]{text}: the slide's one-line takeaway, at the bottom of the slide, in the theme colour
+\newcommand{\SlideCTA}[2][895]{%
+  \begin{textblock}{1700}(110,#1)\raggedright
+    \fontsize{38bp}{46bp}\selectfont\color{accent}#2\end{textblock}}
+
+% \FigCaption[top]{text}: figure caption, under the figure (24 bp, same size as the axis labels)
+\newcommand{\FigCaption}[2][915]{%
+  \begin{textblock}{1700}(110,#1)\centering
+    \fontsize{24bp}{32bp}\selectfont\color{ink}#2\end{textblock}}
+% \Refs[top]{text}: grey reference line at the bottom
+\newcommand{\Refs}[2][1000]{%
+  \begin{textblock}{1700}(110,#1)\raggedright
+    \fontsize{22bp}{30.8bp}\selectfont\color{grey}#2\end{textblock}}
+
+% Bullet list: \begin{Bullets}{left}{top}{width}{font size}{line height} ... \end{Bullets}
+\newenvironment{Bullets}[5]{%
+  \begin{textblock}{#3}(#1,#2)\raggedright
+  \fontsize{#4bp}{#5bp}\selectfont\color{ink}%
+  \setlength{\lineskip}{14bp}\setlength{\lineskiplimit}{2bp}% room around tall maths
+  \begin{list}{\textbullet}{%
+      \setlength{\leftmargin}{1.45em}\setlength{\labelwidth}{0.8em}%
+      \setlength{\labelsep}{0.65em}\setlength{\itemsep}{0.85em}%
+      \setlength{\topsep}{0pt}\setlength{\parsep}{0pt}\setlength{\partopsep}{0pt}}}%
+  {\end{list}\end{textblock}}
+% Same as Bullets, but the list is centred vertically in a box of the given height:
+% \begin{VBullets}{left}{top}{width}{font size}{line height}{box height}. Used beside a figure, with the
+% figure's top and height, so the text sits at the figure's vertical centre.
+\newenvironment{VBullets}[6]{%
+  \begin{textblock}{#3}(#1,#2)\noindent\begin{minipage}[t][#6bp][c]{#3bp}\raggedright
+  \fontsize{#4bp}{#5bp}\selectfont\color{ink}%
+  \setlength{\lineskip}{14bp}\setlength{\lineskiplimit}{2bp}%
+  \begin{list}{\textbullet}{%
+      \setlength{\leftmargin}{1.45em}\setlength{\labelwidth}{0.8em}%
+      \setlength{\labelsep}{0.65em}\setlength{\itemsep}{0.85em}%
+      \setlength{\topsep}{0pt}\setlength{\parsep}{0pt}\setlength{\partopsep}{0pt}}}%
+  {\end{list}\end{minipage}\end{textblock}}
+
+% \Img{left}{top}{width}{height}{file}
+% (scaled to fit the box without stretching, centred in it)
+\newcommand{\Img}[5]{%
+  \begin{textblock}{#3}(#1,#2)\noindent
+    \begin{minipage}[t][#4bp][c]{#3bp}\centering
+    \includegraphics[width=#3bp,height=#4bp,keepaspectratio]{figures/#5}\end{minipage}\end{textblock}}
+
+% Empty figure placeholder used on the unfinished backup slides
+\newcommand{\Placeholder}[1]{%
+  \begin{textblock}{1200}(360,290)\noindent
+    \setlength{\fboxsep}{0bp}\setlength{\fboxrule}{3bp}%
+    \fcolorbox{boxline}{boxfill}{\begin{minipage}[c][684bp][c]{1194bp}\centering
+      \fontsize{27bp}{32bp}\selectfont\bfseries\color{accent}[Figure: #1]\end{minipage}}%
+  \end{textblock}}
+
+% \Card{left}{top}{width}{height}{fill}{content}: a light rounded-corner panel
+\newcommand{\Card}[6]{%
+  \begin{textblock}{#3}(#1,#2)\noindent
+    \tikz[x=1bp,y=-1bp]{\fill[#5,rounded corners=18bp] (0,0) rectangle (#3,#4);}\end{textblock}%
+  \begin{textblock}{#3}(#1,#2)\noindent\hspace*{28bp}%
+    \begin{minipage}[t]{\dimexpr#3bp-56bp\relax}\vspace*{26bp}\raggedright#6\end{minipage}\end{textblock}}
+
+% ---- circuit sketches for the Q5 slide (3 of the 10 qubits drawn). Coordinates in px inside each panel.
+\definecolor{hl}{HTML}{d62728}
+\tikzset{
+  g/.style={draw=boxline,line width=1.8bp,fill=white,rounded corners=4bp,minimum width=42bp,minimum height=30bp,
+            inner sep=1bp,font=\fontsize{19bp}{20bp}\selectfont,text=ink},
+  hg/.style={g,draw=hl,line width=3bp,text=hl},
+  load/.style={g,minimum width=62bp,minimum height=124bp,align=center,font=\fontsize{19bp}{21bp}\selectfont,fill=boxfill},
+  hload/.style={load,draw=hl,line width=3bp,text=hl}}
+\newcommand{\Wy}[1]{\ifcase#1\or 125\or 170\or 215\fi}
+\newcommand{\Wires}{\foreach \yy in {125,170,215} \draw[grey!55,line width=2bp] (18,\yy)--(545,\yy);
+}
+% gates: \G{x}{wire}{label}, \HG = highlighted; \Rot{x}{label} = one rotation on all 3 wires
+\newcommand{\G}[3]{\node[g] at (#1,\Wy{#2}) {#3};}
+\newcommand{\HG}[3]{\node[hg] at (#1,\Wy{#2}) {#3};}
+\newcommand{\Rot}[2]{\foreach \w in {1,2,3} {\node[g] at (#1,\Wy{\w}) {#2};}}
+\newcommand{\HRot}[2]{\foreach \w in {1,2,3} {\node[hg] at (#1,\Wy{\w}) {#2};}}
+% CZ link between wires a and b; CNOT from control a to target b; colour optional
+\newcommand{\CZ}[4][ink]{\draw[#1,line width=2.5bp] (#2,\Wy{#3})--(#2,\Wy{#4});
+  \fill[#1] (#2,\Wy{#3}) circle (6bp); \fill[#1] (#2,\Wy{#4}) circle (6bp);}
+\newcommand{\CNOT}[4][ink]{\draw[#1,line width=2.5bp] (#2,\Wy{#3})--(#2,\Wy{#4});
+  \fill[#1] (#2,\Wy{#3}) circle (6bp);
+  \draw[#1,line width=2.5bp,fill=white] (#2,\Wy{#4}) circle (11bp);
+  \draw[#1,line width=2.5bp] ({#2-11},\Wy{#4})--({#2+11},\Wy{#4}) (#2,{\Wy{#4}-11})--(#2,{\Wy{#4}+11});}
+% measurement meter on wire w, colour optional
+\newcommand{\Meter}[3][boxline]{\begin{scope}[shift={(#2,\Wy{#3})}]
+  \draw[#1,line width=2bp,fill=white,rounded corners=3bp] (-20,-15) rectangle (20,15);
+  \draw[ink,line width=1.6bp] (-12,8) .. controls (-12,-8) and (12,-8) .. (12,8);
+  \draw[ink,line width=1.6bp] (0,8)--(9,-8);\end{scope}}
+\newcommand{\Rep}[2]{\draw[accent,line width=2bp] (#1,240)--(#1,248)--(#2,248)--(#2,240);
+  \node[text=accent,font=\fontsize{20bp}{22bp}\selectfont\bfseries] at ({(#1+#2)/2},266) {repeat $\times 10$};}
+% \Enc{x-left}: encoding R_Y(x_q), R_X(x_{10+q}) on the 3 drawn qubits; \HEnc = highlighted; \HEncS = scaled by 1/10
+\tikzset{eg/.style={g,minimum width=66bp,font=\fontsize{17bp}{18bp}\selectfont,fill=dlfill},
+         heg/.style={eg,draw=hl,line width=3bp,text=hl}}
+\newcommand{\EncBody}[4]{% #1 x-left, #2 style, #3 colour, #4 1 = scaled
+  \fill[#3!8!white,rounded corners=8bp] (#1,100) rectangle ({#1+152},240);
+  \draw[#3,line width=1.8bp,rounded corners=8bp] (#1,100) rectangle ({#1+152},240);
+  \node[text=#3,font=\fontsize{18bp}{20bp}\selectfont\bfseries,anchor=west] at (#1,90) {\ifnum#4=1 encode image, angles $\div 10$\else encode image\fi};
+  \foreach \w/\a/\b in {1/1/11,2/2/12,3/3/13} {
+    \node[#2] at ({#1+39},\Wy{\w}) {$R_Y(x_{\a})$}; \node[#2] at ({#1+113},\Wy{\w}) {$R_X(x_{\b})$};}}
+\newcommand{\Enc}[1]{\EncBody{#1}{eg}{accent}{0}}
+\newcommand{\HEnc}[1]{\EncBody{#1}{heg}{hl}{0}}
+\newcommand{\HEncS}[1]{\EncBody{#1}{heg}{hl}{1}}
+% \CircPanel{left}{top}{title}{one-line caption}{tikz body}
+\newcommand{\CircPanel}[5]{%
+  \begin{textblock}{560}(#1,#2)\noindent
+  \begin{tikzpicture}[x=1bp,y=-1bp]
+    \path (0,0) rectangle (560,262);   % keeps the panel's size; no grey box
+    \node[anchor=west,font=\fontsize{26bp}{30bp}\selectfont\bfseries,text=ink] at (18,30) {#3};
+    % #4 (one-line description) is no longer shown; the circuit moves up into its place
+    \begin{scope}[yshift=14bp]\Wires #5\end{scope}
+  \end{tikzpicture}\end{textblock}}
+
+% maths shorthands
+\newcommand{\expZ}{\langle Z_0\rangle}
+\newcommand{\Loss}{\mathcal{L}}
+
+\begin{document}
+
+% ============================================================================
+% 1  Title
+% ============================================================================
+\begin{frame}
+\AccentBar[24]
+\begin{textblock}{260}(1600,40)\noindent\includegraphics[width=260bp]{figures/MUN_standard__logo_RGB.png}\end{textblock}
+\begin{textblock}{1580}(150,330)\raggedright
+  \fontsize{48bp}{58bp}\selectfont\bfseries\color{ink}
+  Escaping the Barren Plateau: Reproducing Gaussian Initialization for Deep Variational Quantum Circuits
+\end{textblock}
+\begin{textblock}{180}(150,476)\noindent\textcolor{accent}{\rule{180bp}{8bp}}\end{textblock}
+\begin{textblock}{1580}(150,516)\raggedright
+  \fontsize{30bp}{42bp}\selectfont\color{grey}
+  Paper reproduction: \textit{Escaping from the Barren Plateau via Gaussian Initializations in Deep Variational Quantum Circuits}, NeurIPS 2022
+\end{textblock}
+\begin{textblock}{1500}(150,680)
+  \fontsize{30bp}{42bp}\selectfont\color{grey}
+  Kazi Muktadir Ahmed\\
+  ENGI 9882 Advanced Machine Learning\\
+  Memorial University of Newfoundland\\
+  December 3, 2026
+\end{textblock}
+\note{[$\sim$20 s] Good morning. I'm Kazi. Today I'm presenting a reproduction of Zhang et al., NeurIPS 2022, which proposes a Gaussian initialization to avoid barren plateaus in deep variational quantum circuits. I'll also show two extensions: a machine-learning task, and simulated device noise.}
+\end{frame}
+
+% ============================================================================
+% 1b  Agenda
+% ============================================================================
+\begin{frame}
+\AccentBar
+\SlideTitle[78]{Agenda}
+\begin{textblock}{1600}(150,320)\raggedright
+\fontsize{38bp}{48bp}\selectfont\color{ink}%
+\renewcommand{\arraystretch}{1}%
+\begin{tabular}{@{}l@{\hspace{44bp}}l@{}}
+{\color{accent}1} & Why quantum networks are hard to train\\[30bp]
+{\color{accent}2} & The paper's idea: a Gaussian start\\[30bp]
+{\color{accent}3} & Five questions and our setup\\[30bp]
+{\color{accent}4} & Results, one question at a time\\[2bp]
+ & {\fontsize{30bp}{36bp}\selectfont\color{grey}gradients\enspace\textperiodcentered\enspace training\enspace\textperiodcentered\enspace noise and shots\enspace\textperiodcentered\enspace Adam\enspace\textperiodcentered\enspace other circuits}\\[30bp]
+{\color{accent}5} & Limitations and conclusion\\
+\end{tabular}
+\end{textblock}
+\note{[$\sim$0:20] Here's the plan. First, why quantum networks are hard to train. Then the paper's idea, a Gaussian start. Then the five questions I asked and how I set up the experiments. Then the results, one question at a time. And I'll finish with what didn't match and what I'd do next.}
+\end{frame}
+
+% ============================================================================
+% 2  Motivation
+% ============================================================================
+\begin{frame}
+\AccentBar
+\SlideTitle[78]{Why quantum neural networks are hard to train}
+\begin{VBullets}{110}{280}{860}{31}{46.5}{560}
+  \item A variational quantum circuit can stand in for a neural network, with its angles $\theta$ as the weights
+  \item With random starting angles, the gradient shrinks exponentially [1]: $\operatorname{Var}[\partial_\theta \Loss] \propto 2^{-N}$
+  \item At 15 qubits, a gradient of about 0.005 needs roughly 33,000 shots per weight, every step
+  \item Can a smarter start fix it, like Xavier and He? \mbox{[2, 6, 7]}
+\end{VBullets}
+\Img{1010}{280}{840}{560}{slide2_vanishing.pdf}
+\Refs{[1] McClean et al., Nat.\ Commun.\ 2018 \quad\textperiodcentered\quad [2] Zhang et al., NeurIPS 2022 \quad\textperiodcentered\quad [6] Glorot \& Bengio, AISTATS 2010 \quad\textperiodcentered\quad [7] He et al., ICCV 2015}
+\note{[$\sim$1:00] A variational quantum circuit can be used in place of a neural network, which is why people often call it a quantum neural network. It isn't literally one, since there are no nonlinear activations, but it trains the same way: the rotation angles act as its weights, a measured value is its output, and we train it with gradient descent.
+
+The problem: McClean et al.\ showed that with random initialization the gradient variance shrinks like 2 to the minus N, where N is the number of qubits. At 15 qubits a typical gradient is about 0.005. Estimating a number that small from measurements takes about 33,000 shots per parameter per step.
+
+So this is the quantum version of vanishing gradients, except it happens in the width, the number of qubits, not the depth. Deep learning fixed its version partly with better initialization, like Xavier and He. The paper asks: can a better starting point do the same for quantum circuits?}
+\end{frame}
+
+% ============================================================================
+% 3  Quantum background
+% ============================================================================
+\begin{frame}
+\AccentBar
+\SlideTitle[78]{Quantum background through ML analogies}
+\begin{Bullets}{110}{290}{860}{31}{46.5}
+  \item $N$ qubits need $2^N$ numbers, so simulating beyond about 15 gets expensive
+  \item Angles $\theta$ act as weights, and the loss is a measured average
+  \item No backprop on hardware: parameter shift [2, 3] uses two runs per gradient\\[10bp]
+        $\displaystyle \frac{\partial\Loss}{\partial\theta_j} = \frac{\Loss\big(\theta_j+\tfrac{\pi}{2}\big) - \Loss\big(\theta_j-\tfrac{\pi}{2}\big)}{2}$
+  \item Barren plateau: gradients vanish with more qubits, not more layers [1]
+\end{Bullets}
+% Analogy table, typeset in LaTeX so the maths matches the bullets
+\begin{textblock}{840}(1010,280)\noindent
+\begin{tikzpicture}[x=1bp,y=-1bp,
+    box/.style={rounded corners=14bp,minimum width=340bp,minimum height=112bp,
+                align=center,text width=320bp,font=\fontsize{26bp}{34bp}\selectfont,text=ink},
+    head/.style={font=\fontsize{28bp}{34bp}\selectfont\bfseries,text=ink},
+    link/.style={<->,>=stealth,line width=4bp,draw=grey}]
+  \path[use as bounding box] (0,0) rectangle (840,560);
+  \tikzset{every node/.append style={inner sep=4bp}}
+  \node[head,anchor=base] at (190,40) {Deep learning};
+  \node[head,anchor=base] at (650,40) {Quantum circuit};
+  \foreach \y/\l/\r in {
+      122/{weights $w$}/{angles $\theta$},
+      247/{loss $\Loss(w)$}/{measured average:\\energy $\langle H\rangle_\theta$ or $\expZ$},
+      372/{backprop: $\nabla_{w}\Loss$\\in 1 backward pass}/{parameter shift: $\partial_{\theta_j}\Loss$\\from 2 circuit runs},
+      497/{vanishing gradients\\(more layers)}/{barren plateau\\(more qubits)}}{
+    \node[box,fill=dlfill] at (190,\y) {\l};
+    \node[box,fill=qcfill] at (650,\y) {\r};
+    \draw[link] (375,\y) -- (465,\y);
+  }
+\end{tikzpicture}
+\end{textblock}
+\Refs{[1] McClean et al., Nat.\ Commun.\ 2018 \quad\textperiodcentered\quad [2] Zhang et al., NeurIPS 2022 \quad\textperiodcentered\quad [3] Schuld et al., Phys.\ Rev.\ A 2019}
+\note{[$\sim$1:00] Only the quantum terms I need, each mapped to an ML idea.
+
+N qubits are described by 2 to the N numbers. That is why simulating them is expensive, and why we stop at about 15 qubits.
+
+The rotation angles play the role of weights. The loss comes from a measured average. Each run of the circuit gives a plus or minus one for each qubit we read, and we average that over many runs, or shots. For the Heisenberg task we add up these averages into the energy, and the energy itself is the loss. For the classifier we read the average on qubit 0, which lies between minus one and one, and plug it into a squared error against the label.
+
+Gradients: on hardware we can't backpropagate, so we use the parameter-shift rule. Each gradient component costs two circuit runs, so a model with P weights needs 2P runs per step. That's why gradients are expensive, and why tiny gradients are a real problem.
+
+And a barren plateau is like vanishing gradients, but caused by the number of qubits.}
+\end{frame}
+
+% ============================================================================
+% 4  The paper's idea and what it proves
+% ============================================================================
+\begin{frame}
+\AccentBar
+\SlideTitle[78]{The paper's idea: a depth-aware Gaussian initialization}
+\Card{110}{252}{1700}{196}{boxfill}{%
+  \fontsize{30bp}{44bp}\selectfont\color{ink}%
+  \textbf{The rule [2]:} draw each angle as $\theta \sim \mathcal{N}(0,\gamma^2)$ with $\gamma^2 = 1/\big(4S(L+2)\big)$. $S$ is the number of qubits in one measured term (next slide) and $L$ is the number of rotation layers, 18 for our 10 blocks.\\
+  Heisenberg ($S = 2$) gets $\gamma^2 = 1/160$, 526\texttimes{} less variance than a uniform start. The classifier ($S = 1$) gets $1/80$.}
+\Card{110}{474}{830}{450}{dlfill}{%
+  \fontsize{29bp}{43bp}\selectfont\color{ink}%
+  {\fontsize{32bp}{40bp}\selectfont\bfseries Theorem 4.1: a floor under the gradient}\par\vspace{22bp}
+  \centerline{$\displaystyle \mathbb{E}\,\|\nabla_\theta \Loss\|^2 \;\ge\; \frac{L}{S^S\,(L+2)^{S+1}}$}\par\vspace{24bp}
+  With $\gamma^2$ set by the rule, the starting gradient can't fall below this floor. The floor depends on $S$ and depth $L$, but \textbf{not on the number of qubits $N$}. For our circuit it's about $5.6\times10^{-4}$.\par\vspace{18bp}
+  {\color{accent}\bfseries We check this in Q1}}
+\Card{980}{474}{830}{450}{qcfill}{%
+  \fontsize{29bp}{43bp}\selectfont\color{ink}%
+  {\fontsize{32bp}{40bp}\selectfont\bfseries Corollary 4.3: noisy gradients still work}\par\vspace{22bp}
+  \centerline{$\displaystyle \mathbb{E}_\delta\Big(\frac{\partial \Loss}{\partial\theta_\ell}\Big|_{\theta+\delta}\Big)^{2} \;\ge\; (1-\varepsilon)\Big(\frac{\partial \Loss}{\partial\theta_\ell}\Big|_{\theta}\Big)^{2}$}\par\vspace{24bp}
+  With a limited number of shots, each step lands slightly off by some error $\delta$. If $\delta$ is small, the gradient keeps most of its size, so finite shots are enough.\par\vspace{18bp}
+  {\color{accent}\bfseries Related to Q3, but not tested directly}}
+\Refs{[2] Zhang et al., NeurIPS 2022}
+\note{[$\sim$1:30] The paper's fix: draw every angle from a Gaussian with mean zero and variance gamma squared equals 1 over 4 S times L plus 2. S is how many qubits each measured term touches: 2 for the Heisenberg terms, 1 for our classifier's one-qubit readout. L counts the rotation layers. Our 10 blocks give L = 18. So gamma squared is 1 over 160 for Heisenberg, a standard deviation of about 0.08 radians, and 1 over 80 for the classifier. A uniform start on 0 to 2 pi has 526 times more variance. Small angles mean every gate starts close to the identity. It's the same spirit as Xavier or He initialization: the variance is set by the architecture.
+
+The paper proves two things about this start. Theorem 4.1, left: with gamma squared set by the rule, the average squared gradient at the start can't drop below a floor, and that floor depends on depth, not on the number of qubits. For us it's about 5.6 times 10 to the minus 4. I check this in Q1.
+
+Corollary 4.3, right: on hardware every gradient is estimated from a finite number of shots, so each step is slightly off. If that error is small enough, the next gradient keeps most of its size, so a finite number of shots is enough. My shot-cost experiment in Q3 is related, but it measures the total shot budget rather than testing this inequality.
+
+Neither result covers real device noise or the choice of optimizer. Those are my Q3 and Q4.}
+\end{frame}
+
+% ============================================================================
+% 5  What is a measured term
+% ============================================================================
+\begin{frame}
+\AccentBar
+\SlideTitle[78]{What is a measured term, and why it decides everything}
+\begin{Bullets}{110}{285}{800}{30}{45}
+  \item The loss is a sum of \textbf{measured terms}, and $S$ is how many qubits one term touches
+  \item Heisenberg, $\langle H\rangle = \sum_i \langle X_iX_{i+1}\rangle + \langle Y_iY_{i+1}\rangle + \langle Z_iZ_{i+1}\rangle$: 42 terms, each a pair of neighbours, so $S = 2$
+  \item Our classifier reads one qubit, $\langle Z_0\rangle$, so $S = 1$
+  \item The total qubit count $N$, and the $2^N$ numbers behind the state, never show up in the floor
+  \item The catch: the floor falls like $S^{-S}$, so measuring all qubits at once brings the plateau back
+\end{Bullets}
+\begin{textblock}{880}(950,285)\noindent
+\begin{tikzpicture}[x=1bp,y=-1bp]
+  \foreach \i in {0,...,14} {
+    \pgfmathsetmacro{\xx}{30+\i*55}
+    \ifnum\i<14 \draw[boxline,line width=3bp] (\xx,95)--(\xx+55,95); \fi
+    \node[circle,draw=accent,line width=2.5bp,fill=white,minimum size=34bp,inner sep=0bp,
+          font=\fontsize{17bp}{18bp}\selectfont,text=ink] at (\xx,95) {\i};
+  }
+  % S = 1: classifier readout on qubit 0
+  \draw[hl,line width=3bp,rounded corners=10bp] (8,68) rectangle (52,122);
+  \node[text=hl,font=\fontsize{24bp}{26bp}\selectfont,anchor=south] at (30,58) {$\langle Z_0\rangle$: $S = 1$};
+  % S = 2: one Heisenberg term on qubits 6, 7
+  \draw[hl,line width=3bp,rounded corners=10bp] (338,68) rectangle (437,122);
+  \node[text=hl,font=\fontsize{24bp}{26bp}\selectfont,anchor=south] at (387,58) {$\langle Z_6Z_7\rangle$: $S = 2$};
+  % S = N: global term
+  \draw[grey,line width=2.5bp] (8,140)--(8,150)--(822,150)--(822,140);
+  \node[text=grey,font=\fontsize{24bp}{26bp}\selectfont,anchor=north] at (415,156) {$\langle Z_0Z_1\cdots Z_{14}\rangle$: $S = N = 15$ (global, not used)};
+\end{tikzpicture}
+\end{textblock}
+\begin{textblock}{860}(960,520)\noindent
+  \fontsize{28bp}{34bp}\selectfont\color{ink}
+  \renewcommand{\arraystretch}{1.55}\setlength{\tabcolsep}{12bp}\arrayrulecolor{boxline}
+  \begin{tabular}{>{\raggedright\arraybackslash}p{70bp}>{\raggedright\arraybackslash}p{430bp}>{\raggedleft\arraybackslash}p{230bp}}
+    \rowcolor{dlfill}\textbf{$S$} & \textbf{Measured term} & \textbf{Floor, $L = 18$}\\
+    1 & $\langle Z_0\rangle$ (our classifier) & $4.5\times10^{-2}$\\\hline
+    2 & $\langle Z_iZ_{i+1}\rangle$ (Heisenberg) & $5.6\times10^{-4}$\\\hline
+    4 & a 4-qubit term & $2.2\times10^{-8}$\\\hline
+    15 & all 15 qubits (global) & $6\times10^{-38}$\\
+  \end{tabular}
+\end{textblock}
+\note{[$\sim$1:00] One term keeps coming up: S, the number of qubits per measured term. It's what separates "depends on the number of qubits" from "doesn't".
+
+The loss is always an average of measured terms. For Heisenberg, the energy is a sum of 42 terms, X X, Y Y and Z Z on each neighbouring pair, so each term touches 2 qubits: S equals 2. Our classifier measures one thing, Z on qubit 0, so S equals 1.
+
+S is not N. N is the total number of qubits, 15 here, and the state they describe has 2 to the 15 numbers. The floor in Theorem 4.1 only contains S and the depth L. The other qubits, and that huge state, never appear in it. That's why the Gaussian start avoids the barren plateau.
+
+But the floor falls like S to the minus S. The table shows it at our depth: 4.5 times 10 to the minus 2 for S = 1, 5.6 times 10 to the minus 4 for S = 2, 2 times 10 to the minus 8 for a 4-qubit term, and 10 to the minus 38 if one term measured all 15 qubits. So the guarantee needs local measurements. A global one brings the barren plateau back. Both of our tasks use local terms.}
+\end{frame}
+
+% ============================================================================
+% 6  Our questions
+% ============================================================================
+\begin{frame}
+\AccentBar
+\SlideTitle[78]{Research questions}
+\begin{textblock}{1700}(110,280)\noindent
+  \fontsize{31bp}{40bp}\selectfont\color{ink}
+  \renewcommand{\arraystretch}{1.7}\setlength{\tabcolsep}{16bp}\arrayrulecolor{boxline}
+  \begin{tabular}{>{\raggedright\arraybackslash}p{60bp}>{\raggedright\arraybackslash}p{820bp}>{\raggedright\arraybackslash}p{660bp}}
+    \rowcolor{dlfill} & \textbf{Question} & \textbf{Answered by}\\
+    \textcolor{accent}{\textbf{Q1}} & Does Gaussian init stop gradients from vanishing as qubits are added? & Gradient vs number of qubits, plus a check of Theorem 4.1\\\hline
+    \textcolor{accent}{\textbf{Q2}} & Does a bigger starting gradient mean better training? & The paper's Heisenberg task and an MNIST classifier\\\hline
+    \textcolor{accent}{\textbf{Q3}} & Does the advantage survive device noise and finite shots? & IBM device-noise models and a shot-count test\\\hline
+    \textcolor{accent}{\textbf{Q4}} & Does Adam make the initialization irrelevant? & Adam, with and without noise\\\hline
+    \textcolor{accent}{\textbf{Q5}} & Does it work for any circuit, or only the paper's? & Six circuit designs on MNIST\\
+  \end{tabular}
+\end{textblock}
+\note{[$\sim$0:45] Here is how the rest of the talk is organized. One main question: does Gaussian initialization make variational circuits trainable, and does it hold beyond the paper's setting? I split it into five questions, and each experiment answers exactly one of them.
+
+Q1 and Q2 reproduce the paper: do gradients stop vanishing, and does that actually mean better training, on the paper's physics task and on an ML task.
+
+Q3 to Q5 go beyond it: does the advantage survive realistic hardware, does a better optimizer like Adam make initialization irrelevant, and does it work for any circuit or only the paper's.}
+\end{frame}
+
+% ============================================================================
+% 7  Setup
+% ============================================================================
+\begin{frame}
+\AccentBar
+\SlideTitle[78]{Experimental setup}
+\begin{VBullets}{110}{280}{860}{30}{43.5}{560}
+  \item Two tasks: the paper's Heisenberg chain [2] and MNIST 3 vs 8 [8]
+  \item Same circuit for both: 10 blocks of CZ links and $R_X$, $R_Y$ rotations, 300 weights [2]
+  \item Three starts (Gaussian, uniform, zero), two optimizers (GD, Adam [4]), 5 seeds each
+  \item Every \texttimes{} in this talk compares the starting gradient, $\mathbb{E}\,\|\nabla\Loss\|^2$
+  \item Simulated in PennyLane, and in Qiskit Aer when we add noise
+\end{VBullets}
+\Img{1010}{280}{840}{560}{slide8_tasks.pdf}
+\Refs[975]{[2] Zhang et al., NeurIPS 2022 \quad\textperiodcentered\quad [4] Kingma \& Ba, ICLR 2015 \quad\textperiodcentered\quad [8] LeCun et al., Proc.\ IEEE 1998}
+\note{[$\sim$1:00] I test this on two tasks.
+
+Task 1 is the paper's own benchmark: a 15-qubit Heisenberg chain. The loss is the energy, and the target is the ground energy, minus 25.67.
+
+Task 2 is a machine-learning task: classifying MNIST 3s versus 8s, also on 15 qubits. I'll describe it in a moment.
+
+Both use the same circuit family: 10 blocks of a CZ ring followed by RX and RY rotations, which is 300 weights.
+
+I compare three initializations, Gaussian, uniform and zero, with plain gradient descent and with Adam, learning rate 0.01, five seeds each.
+
+I measure gradient size, steps to a target, test accuracy and MSE, and hardware cost in shots and circuit runs. PennyLane for noiseless runs. Qiskit Aer with an IBM device noise model for noisy ones.}
+\end{frame}
+
+% ============================================================================
+% 8  E1
+% ============================================================================
+\begin{frame}
+\AccentBar
+\SlideTitle{Q1\hspace{0.12em}\textperiodcentered\hspace{0.4em}Does Gaussian init stop gradients vanishing?}
+\begin{VBullets}{110}{200}{680}{34}{51}{640}
+  \item Uniform start: the gradient halves with every extra qubit, as [1] predicts
+  \item Gaussian start: it stays flat, and is about 590\texttimes{} larger by 14 qubits
+  \item It stays well above the Theorem 4.1 floor at every depth we tried (Appendix A1)
+\end{VBullets}
+\Img{852}{200}{956}{640}{slide_e1.pdf}
+\SlideCTA{A Gaussian start keeps the gradient from vanishing as qubits grow.}
+\Refs{[1] McClean et al., Nat.\ Commun.\ 2018}
+\note{[$\sim$1:15] First: is the barren plateau real in our setup?
+
+This is the average squared gradient at initialization versus the number of qubits, at 20 blocks, on a log scale.
+
+Blue is uniform initialization: the gradient halves with every extra qubit. That's exactly the 2 to the minus N behaviour McClean predicted.
+
+Red is Gaussian: flat. It doesn't care how many qubits there are.
+
+At 14 qubits the gap is about 590 times.
+
+I also checked the Theorem 4.1 floor directly, on a single ZZ term: at our depth the measured average is about 31,000 times above it, and not one of 100 random draws falls below it. So the bound holds, but it's loose. That's in Appendix A1.
+
+Take-away: with a random start, the signal needed for training disappears exponentially. The Gaussian start keeps it.}
+\end{frame}
+
+% ============================================================================
+% 9  E2
+% ============================================================================
+\begin{frame}
+\AccentBar
+\SlideTitle{Q2\hspace{0.12em}\textperiodcentered\hspace{0.4em}Does a bigger gradient mean faster training?}
+\begin{VBullets}{110}{200}{680}{34}{51}{640}
+  \item With GD, Gaussian reaches $-22.85$ in 100 steps, matching the paper's $-22.8$ [2]
+  \item It hits $-20$ in 17 steps, uniform in 71
+  \item The zero start never moves, since its gradient is exactly zero
+\end{VBullets}
+\Img{860}{200}{941}{640}{slide_e2.pdf}
+\SlideCTA{Gaussian trains about 4\texttimes{} faster, matching the paper.}
+\Refs{[2] Zhang et al., NeurIPS 2022}
+\note{[$\sim$1:15] Next, I reproduced the paper's Figure 2: training the 15-qubit Heisenberg model with gradient descent.
+
+Red, Gaussian, drops fast: minus 19.0 after 10 steps and minus 22.85 after 100. The paper reports about minus 19 and minus 22.8, so it matches.
+
+Gaussian reaches minus 20 in 17 steps. Blue, uniform, needs 71. About four times faster.
+
+Green, zero initialization, is stuck at 14 forever. With every angle exactly zero, the gradient is exactly zero: a symmetric saddle point.
+
+So near zero is good, but exactly zero is bad. The small random angles of the Gaussian start are what break the symmetry.
+
+One honest note: with Adam, uniform catches up and even ends slightly lower. The paper's Figure 2 shows the same crossover. I come back to it under limitations.}
+\end{frame}
+
+% ============================================================================
+% 10  MNIST classifier
+% ============================================================================
+\begin{frame}
+\AccentBar
+\SlideTitle{Q2\hspace{0.12em}\textperiodcentered\hspace{0.4em}The same question on an ML task}
+\begin{VBullets}{110}{190}{690}{30}{45}{620}
+  \item Classify MNIST 3s vs 8s [8]: 11,982 training and 1,984 test images
+  \item PCA shrinks 784 pixels to 30 features (73\% of the variance), each fed in as an angle in $[0,\pi]$
+  \item Raw pixels would need 392 qubits, and a laptop can simulate about 16 to 18
+  \item The output $\expZ$ lies in $[-1,1]$, and its sign is the prediction
+  \item Loss: $\Loss = \frac{1}{B}\sum_{i} \big(\expZ_{x_i} - y_i\big)^2$, labels $\pm 1$, batches of $B = 16$
+\end{VBullets}
+\Img{840}{190}{980}{620}{vqc_s2d_15q_1block.pdf}
+\begin{textblock}{980}(840,840)\centering
+  \fontsize{24bp}{33.6bp}\selectfont\itshape\color{grey}
+  Each qubit gets two features through $R_Y$ and $R_X$, then this block repeats 10 times. We read qubit 0.
+\end{textblock}
+\Refs{[8] LeCun et al., Proc.\ IEEE 1998}
+\note{[$\sim$1:30] Now the machine-learning task.
+
+MNIST, digits 3 versus 8. They share curves on the right, so it isn't trivial. That's 11,982 training images and 1,984 test images.
+
+Each image has 784 pixels. If I encode two values per qubit as rotation angles, 784 pixels would need 392 qubits. A laptop simulator can train about 16 to 18 qubits, because memory and time double with every qubit.
+
+So I compress with PCA to 30 features. PCA is fitted on the training images only, keeps 73\% of the variance, and each feature is mapped to an angle between 0 and pi.
+
+The circuit: each qubit gets two features, as an RY and an RX rotation. Then the same 10 blocks as before, 300 weights. The output is the measured Z value on qubit 0, a number between minus 1 and 1. Its sign is the predicted class. Loss is MSE against plus or minus 1 labels, 100 steps, batch 16.
+
+No classical layers after the circuit: the quantum circuit does all the learning.}
+\end{frame}
+
+% ============================================================================
+% 11  Classifier results
+% ============================================================================
+\begin{frame}
+\AccentBar
+\SlideTitle{Q2\hspace{0.12em}\textperiodcentered\hspace{0.4em}Classifier: only the starting point changes}
+% CAPTION TEXT (moved out of the subtitle, for peer item #11): All three starts begin at chance level, so nobody gets a head start.
+\begin{VBullets}{110}{300}{680}{34}{51}{600}
+  \item Gaussian starts with a 189\texttimes{} larger gradient
+  \item With GD it reaches 82.5\%, while uniform stays stuck near 59\%. Gaussian wins all 5 seeds
+  \item With Adam (right), all three end near 88\% (more in Q4)
+  \item Logistic regression on the same 30 features gets 96.5\%
+\end{VBullets}
+\Img{840}{300}{980}{600}{slide_s2d.pdf}
+\note{[$\sim$1:45] Results. First: every initialization starts at chance, 44 to 47\% test accuracy, so nobody gets a head start. But the gradient at the start is 189 times larger with Gaussian.
+
+Left panel, gradient descent. Blue, uniform, is a flat line at MSE 1, which is chance, for all 100 steps. Its gradient stays around 0.04, and it ends at 58.8\% accuracy. Red, Gaussian, trains: 82.5\%, better in all 5 seeds. Green, zero, also trains here, because the data encoding breaks its symmetry, but it levels off around 0.6 while Gaussian keeps improving.
+
+Right panel, Adam. Adam rescales small gradients, so uniform does escape, but late: at step 40 it's at MSE 0.65 when Gaussian is at 0.51. All three end at 87 to 88\% accuracy, and Gaussian still has the lower MSE in 5 of 5 seeds.
+
+For reference, logistic regression on the same 30 features gets 96.5\%. So the information is in the features. The question is whether the quantum model can find it, and with a uniform start and gradient descent, it can't.}
+\end{frame}
+
+% ============================================================================
+% 12  E4b
+% ============================================================================
+\begin{frame}
+\AccentBar
+\SlideTitle{Q3\hspace{0.12em}\textperiodcentered\hspace{0.4em}Does the advantage survive device noise?}
+\begin{VBullets}{110}{200}{680}{34}{51}{640}
+  \item Heisenberg on 5 qubits with IBM's FakeManilaV2 noise model: gate errors, decay and readout errors
+  \item Without noise, all three starts end up close together
+  \item With noise, Gaussian ends lower, and its lead grows from 0 at 1 block to 2.19 at 8 blocks
+  \item Same story at 7 qubits (Appendix A2)
+\end{VBullets}
+\Img{880}{200}{900}{640}{slide_e4b.pdf}
+\SlideCTA{Under device noise, Gaussian's advantage grows with depth.}
+\note{[$\sim$1:45] This is my main contribution, something the paper doesn't test: realistic device noise.
+
+I used IBM's FakeManilaV2 noise model, which is calibrated from a real device: gate errors, T1 and T2 decay, readout errors and the real qubit connectivity. Heisenberg model, 5 qubits, and I vary the depth from 1 to 8 blocks.
+
+Dashed lines, no noise: initialization barely matters. At 5 qubits there's no barren plateau from width.
+
+Solid lines, with noise: Gaussian, red, degrades gracefully as the circuit gets deeper. Uniform, blue, collapses. The gap, uniform's final energy minus Gaussian's, grows from zero at 1 block to 2.19 at 8 blocks: minus 3.19 versus minus 1.00.
+
+Why? A circuit that starts near the identity keeps each measured term's light cone small, so fewer noisy gates affect it.
+
+Green, zero init, behaves like Gaussian after a short delay: the noise itself breaks the symmetry.
+
+I repeated this on a 7-qubit noise model. Gaussian is better there too. That's in Appendix A2.}
+\end{frame}
+
+% ============================================================================
+% 13  E4 shots
+% ============================================================================
+\begin{frame}
+\AccentBar
+\SlideTitle{Q3\hspace{0.12em}\textperiodcentered\hspace{0.4em}What does it cost in measurements?}
+\begin{VBullets}{110}{202}{680}{34}{51}{637}
+  \item Now every gradient comes from 1,000 shots per circuit, on 8 qubits and 4 blocks. That's 387 circuit runs per step
+  \item To get 70\% of the way to $E_0$, Gaussian needs 6.3M shots and uniform 24M
+  \item That's the setting of Corollary 4.3 [2]
+\end{VBullets}
+\Img{840}{202}{980}{637}{slide_e4.pdf}
+\SlideCTA{Gaussian needs about 3.8\texttimes{} fewer shots.}
+\Refs{[2] Zhang et al., NeurIPS 2022}
+\note{[$\sim$0:50] The second half of Q3: the hardware cost. Gradients here come from a finite number of shots, which is the setting of Corollary 4.3. The corollary says a finite budget is enough, and this measures how big that budget is. On a real device gradients come from repeated measurements, called shots.
+
+At 8 qubits and 4 blocks, every training step costs 387 circuit runs.
+
+To reach 70\% of the ground energy at 1,000 shots per circuit: Gaussian needs 6.3 million shots, zero init 9.8 million, and uniform 24 million.
+
+That's 3.8 times fewer shots with Gaussian initialization, about 18 million shots saved.}
+\end{frame}
+
+% ============================================================================
+% 14  Adam under noise
+% ============================================================================
+\begin{frame}
+\AccentBar
+\SlideTitle{Q4\hspace{0.12em}\textperiodcentered\hspace{0.4em}Does Adam make the initialization irrelevant?}
+\begin{VBullets}{110}{200}{680}{34}{51}{640}
+  \item Without noise, Adam [4] lets uniform catch up, on Heisenberg (as the paper found [2]) and on MNIST
+  \item With noise (right), Adam shrinks Gaussian's lead from 2.19 to 1.66, but doesn't close it
+  \item Uniform's angles work without noise but fall apart once noise is added
+\end{VBullets}
+\Img{860}{200}{941}{640}{slide_e4b_adam.pdf}
+\SlideCTA{Adam closes the gap without noise, but not with it.}
+\Refs{[2] Zhang et al., NeurIPS 2022 \quad\textperiodcentered\quad [4] Kingma \& Ba, ICLR 2015}
+\note{[$\sim$1:15] Q4: the question every ML person asks. Doesn't Adam just fix this? Adam rescales each gradient component, so tiny gradients still give full-size steps.
+
+Without noise, mostly yes. On Heisenberg, uniform with Adam catches up and even ends slightly lower. The paper's own Figure 2 shows the same crossover. On MNIST all three initializations end at 87 to 88\% with Adam, although Gaussian still has the lower MSE in all 5 seeds.
+
+With device noise, no. This plot is the gap between uniform and Gaussian energy under noise, against depth. Black is gradient descent, purple is Adam. Adam narrows the gap, from 2.19 to 1.66 at 8 blocks, but doesn't close it.
+
+And with Adam, uniform finds parameters that are actually better without noise, minus 7.37, but fall apart with noise, minus 1.73. Its solutions are fragile. So on realistic hardware the starting point still matters, even with a good optimizer.}
+\end{frame}
+
+% ============================================================================
+% 15  Q5: the six circuits
+% ============================================================================
+\begin{frame}
+\AccentBar
+\SlideTitle{Q5\hspace{0.12em}\textperiodcentered\hspace{0.4em}Circuit variants}
+% CAPTION TEXT (moved out of the subtitle, for peer item #11): Only the circuit changes. We draw 3 of the 10 qubits, and red marks what differs from circuit 1.
+\CircPanel{110}{246}{1. Paper circuit (used everywhere else)}{Link neighbours, rotate twice, then read qubit 1}{%
+  \Enc{16}
+  \CZ{192}{1}{2} \CZ{217}{2}{3} \Rot{268}{$R_X$} \Rot{320}{$R_Y$}
+  \Rep{176}{348} \Meter{500}{1} \node[font=\fontsize{19bp}{20bp}\selectfont,text=ink] at (500,92) {$\langle Z\rangle$};}
+\CircPanel{690}{246}{2. Strongly entangling [9]}{Three rotations, and CNOT links whose reach varies}{%
+  \Enc{16}
+  \HRot{204}{$R_Z$} \HRot{254}{$R_Y$} \HRot{304}{$R_Z$} \CNOT[hl]{352}{1}{2} \CNOT[hl]{384}{2}{3}
+  \Rep{176}{404} \Meter{500}{1} \node[font=\fontsize{19bp}{20bp}\selectfont,text=ink] at (500,92) {$\langle Z\rangle$};}
+\CircPanel{1270}{246}{3. Paper + all-qubit readout}{Same circuit, but average the readout of every qubit}{%
+  \Enc{16}
+  \CZ{192}{1}{2} \CZ{217}{2}{3} \Rot{268}{$R_X$} \Rot{320}{$R_Y$}
+  \Rep{176}{348} \Meter[hl]{440}{1} \Meter[hl]{440}{2} \Meter[hl]{440}{3}
+  \draw[hl,line width=2.5bp,rounded corners=6bp] (470,118)--(490,118)--(490,222)--(470,222);
+  \node[hg,minimum width=46bp] at (515,170) {avg};}
+\CircPanel{110}{586}{4. Re-uploading, scaled}{Encode the image again in every block, at 1/10 strength}{%
+  \HEncS{16}
+  \CZ{192}{1}{2} \CZ{217}{2}{3} \Rot{268}{$R_X$} \Rot{320}{$R_Y$}
+  \Rep{16}{348} \Meter{500}{1} \node[font=\fontsize{19bp}{20bp}\selectfont,text=ink] at (500,92) {$\langle Z\rangle$};}
+\CircPanel{690}{586}{5. No entanglement}{Remove all links: the qubits never interact}{%
+  \Enc{16}
+  \node[hl,font=\fontsize{18bp}{20bp}\selectfont,align=center] at (205,170) {no\\links};
+  \draw[hl,line width=2bp,dashed,rounded corners=4bp] (180,110) rectangle (230,230);
+  \Rot{268}{$R_X$} \Rot{320}{$R_Y$}
+  \Rep{176}{348} \Meter[hl]{440}{1} \Meter[hl]{440}{2} \Meter[hl]{440}{3}
+  \draw[hl,line width=2.5bp,rounded corners=6bp] (470,118)--(490,118)--(490,222)--(470,222);
+  \node[hg,minimum width=46bp] at (515,170) {avg};}
+\CircPanel{1270}{586}{6. Re-uploading, plain}{Encode the full image again in every block}{%
+  \HEnc{16}
+  \CZ{192}{1}{2} \CZ{217}{2}{3} \Rot{268}{$R_X$} \Rot{320}{$R_Y$}
+  \Rep{16}{348} \Meter{500}{1} \node[font=\fontsize{19bp}{20bp}\selectfont,text=ink] at (500,92) {$\langle Z\rangle$};}
+% legend
+\begin{textblock}{1700}(110,900)\noindent
+\begin{tikzpicture}[x=1bp,y=-1bp]
+  \node[g] at (25,25) {$R$}; \node[anchor=west,font=\fontsize{22bp}{24bp}\selectfont,text=ink] at (52,25) {trained angle (a weight)};
+  \node[eg] at (365,25) {$R(x)$}; \node[anchor=west,font=\fontsize{22bp}{24bp}\selectfont,text=ink] at (405,25) {angle = image value};
+  \draw[ink,line width=2.5bp] (690,10)--(690,40); \fill[ink] (690,10) circle (6bp); \fill[ink] (690,40) circle (6bp);
+  \node[anchor=west,font=\fontsize{22bp}{24bp}\selectfont,text=ink] at (708,25) {CZ link: two qubits interact};
+  \draw[ink,line width=2.5bp] (1080,10)--(1080,40); \fill[ink] (1080,10) circle (6bp);
+  \draw[ink,line width=2.5bp,fill=white] (1080,40) circle (10bp); \draw[ink,line width=2.5bp] (1070,40)--(1090,40) (1080,30)--(1080,50);
+  \node[anchor=west,font=\fontsize{22bp}{24bp}\selectfont,text=ink] at (1100,25) {CNOT link};
+  \begin{scope}[shift={(1260,25)}]
+    \draw[boxline,line width=2bp,fill=white,rounded corners=3bp] (-20,-15) rectangle (20,15);
+    \draw[ink,line width=1.6bp] (-12,8) .. controls (-12,-8) and (12,-8) .. (12,8); \draw[ink,line width=1.6bp] (0,8)--(9,-8);\end{scope}
+  \node[anchor=west,font=\fontsize{22bp}{24bp}\selectfont,text=ink] at (1287,25) {measure: average of $\pm1$ $= \langle Z\rangle$};
+\end{tikzpicture}
+\end{textblock}
+\Refs[1005]{[9] Schuld et al., Phys.\ Rev.\ A 2020}
+\note{[$\sim$0:45] Q5 asks whether this is a general fix or specific to the paper's circuit. I trained six circuits on MNIST at 10 qubits. Only the circuit changes. Each sketch shows 3 of the 10 qubits as horizontal lines, time runs left to right, and red marks what differs from circuit 1. The blue box on the left is the encoding: the image's PCA features become the angles of an R Y and an R X gate on each qubit, so qubit 1 gets x 1 and x 11. The legend at the bottom: a box is a rotation with a trained angle, a vertical link makes two qubits interact, and the meter is the measurement.
+
+One, the paper's circuit: encode the data once, then 10 blocks of a CZ ring and RX, RY rotations, and read Z on qubit 0.
+
+Two, strongly entangling layers, a standard design from Schuld et al.: three rotations per qubit, R Z, R Y, R Z, so three trained angles instead of two, and CNOT links instead of CZ. A CNOT flips one qubit depending on another, and the distance between the linked qubits changes from block to block.
+
+Three, the paper's circuit, but averaging Z over all qubits instead of reading one.
+
+Four and six, data re-uploading: the input is fed in again before every block. In plain re-uploading the input angles add up 10 times. In the scaled version each upload is divided by 10.
+
+Five, no entanglement at all: the CZ ring is removed, so the qubits never interact.}
+\end{frame}
+
+% ============================================================================
+% 16  Q5: results
+% ============================================================================
+\begin{frame}
+\AccentBar
+\SlideTitle{Q5\hspace{0.12em}\textperiodcentered\hspace{0.4em}Does it work for any circuit?}
+\begin{VBullets}{110}{200}{690}{30}{45}{637}
+  \item Strongly entangling layers score best (92.8\%), but get no gradient boost (0.73\texttimes{})
+  \item The paper's circuit gets 89.4\% and the lowest MSE, with a 55\texttimes{} larger starting gradient
+  \item Without entanglement it drops to 73\%, and plain re-uploading fails at 59\%
+\end{VBullets}
+\Img{840}{200}{980}{637}{slide_ansatz_screen.pdf}
+\SlideCTA{The gradient boost holds only for the paper's circuit.}
+\note{[$\sim$1:00] Q5: is this a general fix, or specific to the paper's circuit?
+
+Here are the results for the six circuits.
+
+Strongly entangling layers reach the best accuracy, 92.8\%, but for them Gaussian initialization gives no larger gradient than uniform: 0.73 times. The paper's circuit reaches 89.4\%, has the best MSE, and a 55 times gradient advantage. Without entanglement accuracy drops to 73\%, and plain data re-uploading fails at 59\%.
+
+So the answer is no: the variance rule was derived for one circuit family, and the benefit doesn't transfer automatically. That's why I keep the paper's circuit everywhere else: this is a reproduction.}
+\end{frame}
+
+% ============================================================================
+% 17  Limitations
+% ============================================================================
+\begin{frame}
+\AccentBar
+\SlideTitle[78]{Limitations and what didn't match}
+\begin{Bullets}{110}{290}{1650}{34}{54.4}
+  \item Our classifier trails logistic regression (88\% vs 96.5\%), but we're testing trainability, not accuracy
+  \item Device noise is simulated with IBM's calibrated models, only up to 7 qubits and without shot noise
+  \item The zero start only gets stuck on Heisenberg. On the classifier, the data breaks its symmetry
+  \item We skipped Theorem 4.2 and the paper's chemistry experiment (LiH)
+  \item Circuits that start near the identity might be easy to simulate classically [5]. That's still open
+\end{Bullets}
+\Refs{[5] Cerezo et al., Nat.\ Commun.\ 2025}
+\note{[$\sim$0:50] Some honest limitations.
+
+The classifier is small: 87 to 88\% versus 96.5\% for logistic regression. This project studies trainability, not quantum advantage.
+
+The device noise is simulated, with IBM's calibrated noise models, and limited to 5 to 7 qubits without shot noise. A real-hardware run is the obvious next step.
+
+Zero init trains on the classifier, because the data breaks its symmetry. It's only stuck on Heisenberg.
+
+I didn't reproduce Theorem 4.2 or the paper's chemistry experiment.
+
+And Cerezo et al.\ point out that circuits that provably avoid barren plateaus may be classically simulable, which is an open question for this whole line of work.}
+\end{frame}
+
+% ============================================================================
+% 18  Conclusion
+% ============================================================================
+\begin{frame}
+\AccentBar
+\SlideTitle[78]{Conclusion and future work}
+\begin{textblock}{1700}(110,265)\noindent
+  \fontsize{30bp}{39bp}\selectfont\color{ink}
+  \renewcommand{\arraystretch}{1.65}\setlength{\tabcolsep}{16bp}\arrayrulecolor{boxline}
+  \begin{tabular}{>{\raggedright\arraybackslash}p{60bp}>{\raggedright\arraybackslash}p{560bp}>{\raggedright\arraybackslash}p{920bp}}
+    \rowcolor{dlfill} & \textbf{Question} & \textbf{Answer}\\
+    \textcolor{accent}{\textbf{Q1}} & Does Gaussian init stop gradients from vanishing? & \textbf{Yes.} The gradient stays flat as qubits are added, about 590\texttimes{} larger than uniform at 14 qubits.\\\hline
+    \textcolor{accent}{\textbf{Q2}} & Does a bigger gradient mean better training? & \textbf{Yes, with gradient descent.} It trains about 4\texttimes{} faster on Heisenberg and reaches 82.5\% vs 59\% on MNIST.\\\hline
+    \textcolor{accent}{\textbf{Q3}} & Does it survive device noise and finite shots? & \textbf{Yes.} Under device noise the advantage grows with depth, and it needs about 3.8\texttimes{} fewer shots.\\\hline
+    \textcolor{accent}{\textbf{Q4}} & Does Adam make the initialization irrelevant? & \textbf{Not under noise.} Adam lets uniform catch up without noise, but with noise Gaussian stays ahead.\\\hline
+    \textcolor{accent}{\textbf{Q5}} & Does it work for any circuit? & \textbf{No.} Strongly entangling layers get no gradient boost from it.\\
+  \end{tabular}
+\end{textblock}
+\begin{textblock}{1700}(110,890)\raggedright
+  \fontsize{30bp}{40bp}\selectfont\color{ink}
+  \textbf{Next steps:} running on real hardware, trying richer data encodings and readouts, and finding initialization rules for other circuits.
+\end{textblock}
+\note{[$\sim$1:00] To wrap up, one answer per question.
+
+Q1: yes, Gaussian initialization stops gradients from vanishing. They stay flat in the number of qubits, well above the paper's floor.
+
+Q2: that turns into better training with plain gradient descent, on the paper's physics task and on MNIST, where every initialization starts at chance.
+
+Q3, my main new result: under realistic device noise the advantage survives and grows with depth, and it saves measurements.
+
+Q4: Adam closes the gap without noise, but not with noise, so the starting point still matters on hardware.
+
+Q5: the benefit is tied to the paper's circuit. It doesn't carry over to strongly entangling layers.
+
+Next steps would be a run on real hardware, better encodings and readout to raise accuracy, and initialization rules for other circuit designs.
+
+Thank you. I'm happy to take questions.}
+\end{frame}
+
+% ============================================================================
+% 19  References
+% ============================================================================
+\begin{frame}
+\AccentBar
+\SlideTitle{References}
+\begin{textblock}{1700}(110,180)\raggedright
+  \fontsize{25bp}{36.25bp}\selectfont\color{ink}
+  [1] J. R. McClean, S. Boixo, V. N. Smelyanskiy, R. Babbush, H. Neven, ``Barren plateaus in quantum neural network training landscapes,'' Nature Communications 9, 4812 (2018).\par
+  [2] K. Zhang, L. Liu, M.-H. Hsieh, D. Tao, ``Escaping from the barren plateau via Gaussian initializations in deep variational quantum circuits,'' Advances in Neural Information Processing Systems 35, 18612--18627 (2022).\par
+  [3] M. Schuld, V. Bergholm, C. Gogolin, J. Izaac, N. Killoran, ``Evaluating analytic gradients on quantum hardware,'' Physical Review A 99, 032331 (2019).\par
+  [4] D. P. Kingma, J. Ba, ``Adam: A method for stochastic optimization,'' ICLR (2015).\par
+  [5] M. Cerezo et al., ``Does provable absence of barren plateaus imply classical simulability?'' Nature Communications 16, 7907 (2025).\par
+  [6] X. Glorot, Y. Bengio, ``Understanding the difficulty of training deep feedforward neural networks,'' AISTATS (2010).\par
+  [7] K. He, X. Zhang, S. Ren, J. Sun, ``Delving deep into rectifiers: Surpassing human-level performance on ImageNet classification,'' ICCV (2015).\par
+  [8] Y. LeCun, L. Bottou, Y. Bengio, P. Haffner, ``Gradient-based learning applied to document recognition,'' Proceedings of the IEEE 86, 2278--2324 (1998).\par
+  [9] M. Schuld, A. Bocharov, K. M. Svore, N. Wiebe, ``Circuit-centric quantum classifiers,'' Physical Review A 101, 032308 (2020).
+\end{textblock}
+\note{[Not presented: skip straight to the Thank-you slide. Leave this up only if someone asks for a source.]}
+\end{frame}
+
+% ============================================================================
+% 20  Thank you
+% ============================================================================
+\begin{frame}
+\AccentBar[24]
+\begin{textblock}{1500}(150,390)
+  \fontsize{58bp}{62.6bp}\selectfont\bfseries\color{ink}
+  Thank you\hspace{0.12em}\textperiodcentered\hspace{0.4em}Questions?
+\end{textblock}
+\note{[Q\&A] Thank you. I'm happy to take questions.
+
+Quick answers to have ready:
+
+- Why does Gaussian help? It starts near the identity, so each gradient depends on only a few gates and stays large.
+
+- Why not zero init? Exactly zero is a symmetric saddle on Heisenberg: the gradient is exactly zero.
+
+- Is the noise real hardware? No: IBM's calibrated fake-backend noise models, exact density matrices, no shot noise.
+
+- Why is the classifier worse than logistic regression? It's a small model with one encoding and one-qubit readout. The question is trainability, not beating classical models.
+
+- What's new versus the paper? The device-noise study (Q3), the Adam question (Q4) and the ML task where every init starts at chance.}
+\end{frame}
+
+% ============================================================================
+% 21  Appendix A1: Theorem 4.1
+% ============================================================================
+\begin{frame}
+\AccentBar
+\SlideTitle{Appendix A1\hspace{0.12em}\textperiodcentered\hspace{0.4em}Theorem 4.1 bound check}
+% CAPTION TEXT (moved out of the subtitle, for peer item #11): For one $Z_1Z_2$ term the gradient stays far above the floor, and no single draw falls below it.
+\Img{460}{262}{1000}{707}{thm41_check.pdf}
+\note{[Appendix A1: use if asked whether Theorem 4.1 actually holds.]
+
+Theorem 4.1 gives a lower bound on the gradient norm under Gaussian initialization. I checked it for a single Z1 Z2 term across 4 to 14 qubits and 2 to 20 blocks, 100 random draws each. The red line is the measured average, the squares the smallest single draw, the dashed line the theorem's floor. The average is 437 times the floor at L = 2 and about 223,000 times at L = 38. At our depth, L = 18, it's about 31,000 times. Even the smallest draw stays above the floor. So the bound holds but is loose: the floor shrinks with depth, while the measured gradient grows.}
+\end{frame}
+
+% ============================================================================
+% 22  Appendix A2: 7 qubits
+% ============================================================================
+\begin{frame}
+\AccentBar
+\SlideTitle{Appendix A2\hspace{0.12em}\textperiodcentered\hspace{0.4em}Heisenberg chain with noise, 7 qubits}
+\Img{110}{150}{1700}{780}{e4b_noise_FakeNairobiV2_7q.pdf}
+\FigCaption[945]{Heisenberg chain, 7 qubits, FakeNairobiV2 noise model, gradient descent (mean $\pm$ std over seeds).\\ (a) Training loss at 3 blocks. (b) Final training loss vs depth. (c) Noiseless energy of the learned weights vs depth. (d) $\|\nabla f\|^2$ at the start vs depth.}
+\note{[Appendix A2: use if asked whether the device-noise result holds beyond 5 qubits.]
+
+Same experiment on a 7-qubit IBM noise model, FakeNairobiV2, at 2 and 3 blocks. Gaussian beats uniform both with and without noise. Under noise the gap is larger than at 5 qubits, 0.62 and 0.80, Gaussian's spread across seeds is about 10 times smaller, and the noise penalty on the learned parameters is about half. Larger noisy simulations aren't feasible on a laptop: a density matrix grows as 4 to the N.}
+\end{frame}
+
+% ============================================================================
+% 23  Appendix A3: classifier under noise
+% ============================================================================
+\begin{frame}
+\AccentBar
+\SlideTitle{Appendix A3\hspace{0.12em}\textperiodcentered\hspace{0.4em}The classifier under device noise}
+\Img{110}{150}{1700}{780}{slide_s3c.pdf}
+\FigCaption[945]{MNIST 3 vs 8 classifier, 5 qubits, 4 blocks, FakeManilaV2 noise model, test MSE (mean $\pm$ std over 3 seeds).\\ (a) Gradient descent, no noise. (b) Adam, no noise. (c) Gradient descent, with noise. (d) Adam, with noise.}
+\note{[Appendix A3: use if asked whether the classifier was tested under device noise.]
+
+Yes, on 5 qubits. A 15-qubit noisy simulation would need a 17-gigabyte density matrix and 601 circuits per image per step. MNIST 3 versus 8, 10 PCA features, 4 blocks, IBM FakeManilaV2 noise, 3 seeds. With gradient descent and noise, Gaussian reaches 76.9\% and uniform 66.5\%, better in all 3 seeds, and noise cuts uniform's gradient about three times. Being honest: at 5 qubits noise barely widens the gap, Gaussian starts below chance, and zero init does best here. I also checked that the Qiskit circuit matches PennyLane to 10 to the minus 14.}
+\end{frame}
+
+\end{document}

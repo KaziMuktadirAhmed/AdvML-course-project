@@ -6,6 +6,11 @@ Model: angle encoding RY(x_q) on qubit q (fixed, raw PennyLane angle), then the 
        (blocks x (CZ ring -> RX -> RY), paper angle convention), output <Z_0>.
 Loss : mean squared error to the +-1 labels; prediction = sign(<Z_0>).
 Init : the observable is Z on ONE qubit, so S = 1 and gamma^2 = 1/(4 (L+2)) = 1/80 at 10 blocks (L = 18).
+
+S2b (Nov 19, claude/s2b-dense-encoding-plan.md): encoding="dense" puts TWO features on each qubit:
+RY(x_q) then RX(x_{n+q}), with PCA to 2n components. The "split" assignment puts PCs 1..n in the RY slots and
+PCs n+1..2n in the RX slots. On one qubit <Z> = cos(a) cos(b), so both features reach the readout.
+encoding="angle" (default) is unchanged S2 behaviour.
 """
 import numpy as np
 import pennylane as qml
@@ -20,12 +25,16 @@ CLASSES = (3, 8)
 S = 1
 
 
-def load_data(n_qubits, seed=0):
+def n_features(n_qubits, encoding="angle"):
+    return {"angle": 1, "dense": 2}[encoding] * n_qubits
+
+
+def load_data(n_qubits, seed=0, encoding="angle"):
     X, y = load_digits(return_X_y=True)
     m = np.isin(y, CLASSES)
     X, y = X[m], np.where(y[m] == CLASSES[0], 1.0, -1.0)
     Xtr, Xte, ytr, yte = train_test_split(X, y, test_size=0.3, random_state=seed, stratify=y)
-    pca = PCA(n_components=n_qubits, random_state=seed).fit(Xtr)
+    pca = PCA(n_components=n_features(n_qubits, encoding), random_state=seed).fit(Xtr)
     Ztr, Zte = pca.transform(Xtr), pca.transform(Xte)
     lo, hi = Ztr.min(0), Ztr.max(0)
 
@@ -35,7 +44,7 @@ def load_data(n_qubits, seed=0):
     return scale(Ztr), ytr, scale(Zte), yte
 
 
-def make_model(n, blocks, angle_scale=2.0, dev=None):
+def make_model(n, blocks, angle_scale=2.0, dev=None, encoding="angle"):
     """Returns circuit(params, X) -> <Z_0> for every row of X (parameter broadcasting over the batch)."""
     dev = dev if dev is not None else make_device(n)
     diff = "adjoint" if dev.name.startswith("lightning") else "backprop"
@@ -44,6 +53,8 @@ def make_model(n, blocks, angle_scale=2.0, dev=None):
     def circuit(params, X):
         for q in range(n):
             qml.RY(X[..., q], wires=q)          # data encoding, not trainable
+            if encoding == "dense":
+                qml.RX(X[..., n + q], wires=q)  # second feature on the same qubit (S2b)
         apply_blocks(params, n, blocks, angle_scale)
         return qml.expval(qml.PauliZ(0))
 

@@ -1,0 +1,68 @@
+=== run_s2d  [sleep blocked: True] started 2026-11-21 19:49:26, stages ['check', 'gradinit', 'train', 'baseline', 'report']
+S2d check  (2026-11-21 19:49, PennyLane 0.45.1, device lightning.qubit)
+data: train (11982, 30), test (1984, 30), angles in [0.00, 3.14], class-3 share train 0.512, test 0.509
+PCA 784 -> 30: 0.731 of the pixel variance kept
+zero-init output = cos(x_PC1) cos(x_PC16): max error 2.1e-15
+feature reach: 30/30 features change the output at random parameters
+gaussian: |grad|^2 = 1.174e+01 (finite: True), untrained full-test acc 0.398, test MSE 1.105
+uniform : |grad|^2 = 1.019e-02 (finite: True), untrained full-test acc 0.448, test MSE 1.004
+zero    : |grad|^2 = 2.986e+01 (finite: True), untrained full-test acc 0.451, test MSE 1.078
+time per batch-16 gradient 0.69 s, per forward pass 11.9 ms/image -> ~3.6 min per run, ~1.8 h for 30 runs (+ gradinit ~ 2 min)
+CHECK PASSED
+gradinit gaussian: E||grad||^2 = 5.9244e+00 over draws 0-99
+gradinit uniform : E||grad||^2 = 3.1273e-02 over draws 0-99
+gradinit zero    : E||grad||^2 = 1.0795e+01 over draws 0-9
+train: 30 runs to do (0 already on disk)
+[ 1/30] gd   seed 0 gaussian: full-test acc 0.398 -> 0.830, test MSE 1.105 -> 0.564 (3.6 min)
+[ 2/30] gd   seed 0 uniform : full-test acc 0.448 -> 0.533, test MSE 1.004 -> 1.000 (3.7 min)
+[ 3/30] gd   seed 0 zero    : full-test acc 0.451 -> 0.798, test MSE 1.078 -> 0.593 (3.6 min)
+[ 4/30] gd   seed 1 gaussian: full-test acc 0.265 -> 0.840, test MSE 1.504 -> 0.539 (3.6 min)
+[ 5/30] gd   seed 1 uniform : full-test acc 0.498 -> 0.617, test MSE 1.000 -> 0.980 (3.6 min)
+[ 6/30] gd   seed 1 zero    : full-test acc 0.451 -> 0.801, test MSE 1.078 -> 0.592 (3.6 min)
+[ 7/30] gd   seed 2 gaussian: full-test acc 0.498 -> 0.829, test MSE 1.200 -> 0.539 (3.6 min)
+[ 8/30] gd   seed 2 uniform : full-test acc 0.371 -> 0.517, test MSE 1.024 -> 0.996 (3.5 min)
+[ 9/30] gd   seed 2 zero    : full-test acc 0.451 -> 0.791, test MSE 1.078 -> 0.603 (3.6 min)
+[10/30] gd   seed 3 gaussian: full-test acc 0.464 -> 0.810, test MSE 1.076 -> 0.584 (3.6 min)
+[11/30] gd   seed 3 uniform : full-test acc 0.642 -> 0.774, test MSE 0.978 -> 0.944 (3.6 min)
+[12/30] gd   seed 3 zero    : full-test acc 0.451 -> 0.797, test MSE 1.078 -> 0.591 (3.6 min)
+[13/30] gd   seed 4 gaussian: full-test acc 0.576 -> 0.817, test MSE 0.996 -> 0.570 (3.6 min)
+[14/30] gd   seed 4 uniform : full-test acc 0.371 -> 0.497, test MSE 1.011 -> 1.002 (3.6 min)
+[15/30] gd   seed 4 zero    : full-test acc 0.451 -> 0.793, test MSE 1.078 -> 0.600 (3.6 min)
+[16/30] adam seed 0 gaussian: full-test acc 0.398 -> 0.863, test MSE 1.105 -> 0.480 (3.6 min)
+[17/30] adam seed 0 uniform : full-test acc 0.448 -> 0.866, test MSE 1.004 -> 0.494 (3.6 min)
+[18/30] adam seed 0 zero    : full-test acc 0.451 -> 0.885, test MSE 1.078 -> 0.450 (3.6 min)
+[19/30] adam seed 1 gaussian: full-test acc 0.265 -> 0.878, test MSE 1.504 -> 0.484 (3.6 min)
+[20/30] adam seed 1 uniform : full-test acc 0.498 -> 0.871, test MSE 1.000 -> 0.521 (3.5 min)
+[21/30] adam seed 1 zero    : full-test acc 0.451 -> 0.892, test MSE 1.078 -> 0.470 (3.5 min)
+[22/30] adam seed 2 gaussian: full-test acc 0.498 -> 0.856, test MSE 1.200 -> 0.495 (3.6 min)
+[23/30] adam seed 2 uniform : full-test acc 0.371 -> 0.875, test MSE 1.024 -> 0.539 (3.6 min)
+[24/30] adam seed 2 zero    : full-test acc 0.451 -> 0.859, test MSE 1.078 -> 0.488 (3.5 min)
+[25/30] adam seed 3 gaussian: full-test acc 0.464 -> 0.872, test MSE 1.076 -> 0.483 (3.5 min)
+[26/30] adam seed 3 uniform : full-test acc 0.642 -> 0.872, test MSE 0.978 -> 0.492 (3.5 min)
+[27/30] adam seed 3 zero    : full-test acc 0.451 -> 0.893, test MSE 1.078 -> 0.450 (3.5 min)
+[28/30] adam seed 4 gaussian: full-test acc 0.576 -> 0.869, test MSE 0.996 -> 0.476 (3.6 min)
+[29/30] adam seed 4 uniform : full-test acc 0.371 -> 0.892, test MSE 1.011 -> 0.525 (3.6 min)
+[30/30] adam seed 4 zero    : full-test acc 0.451 -> 0.866, test MSE 1.078 -> 0.474 (3.6 min)
+baseline logistic regression, 30 PCA features (QNN input): test acc 0.965, test MSE 0.117
+baseline logistic regression, 784 raw pixels: test acc 0.966, test MSE 0.103
+baseline majority class: test acc 0.509, test MSE 1.000
+baseline rule cos(x_PC1) cos(x_PC16) = untrained zero-init QNN: test acc 0.451, test MSE 1.078
+
+final numbers on the FULL test set (1,984 images); steps_to_mse_0p35 on the 500-image test subset
+ opt     init  seeds  test_acc0  test_mse0  test_acc_mean  test_acc_std  test_mse_mean  test_mse_std  train_mse_mean  steps_to_mse_0p35  runs_reaching_0p35  grad_sq_init_mean
+adam gaussian      5      0.440      1.176          0.868         0.009          0.483         0.007           0.527                NaN                   0              5.924
+adam  uniform      5      0.466      1.004          0.875         0.010          0.514         0.021           0.562                NaN                   0              0.031
+adam     zero      5      0.451      1.078          0.879         0.016          0.467         0.016           0.512                NaN                   0             10.795
+  gd gaussian      5      0.440      1.176          0.825         0.012          0.559         0.020           0.572                NaN                   0              5.924
+  gd  uniform      5      0.466      1.004          0.588         0.114          0.985         0.024           0.986                NaN                   0              0.031
+  gd     zero      5      0.451      1.078          0.796         0.004          0.596         0.005           0.595                NaN                   0             10.795
+gradient gap at init (Gaussian / uniform): 189x
+
+paired final full-test MSE, Gaussian minus other init (negative = Gaussian better)
+ opt      vs  mean_diff  std_diff  gaussian_better  seeds
+adam uniform     -0.031     0.018                5      5
+adam    zero      0.017     0.014                0      5
+  gd uniform     -0.425     0.037                5      5
+  gd    zero     -0.037     0.022                5      5
+figures: C:\Users\User\Documents\ENGI-9882 Advanced Machine Learning\Project\figures\s2d_training.png, C:\Users\User\Documents\ENGI-9882 Advanced Machine Learning\Project\figures\slides\slide_s2d.png
+=== run_s2d finished in 111.0 min

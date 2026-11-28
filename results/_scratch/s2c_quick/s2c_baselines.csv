@@ -1,0 +1,3 @@
+model,test_acc,test_mse,train_acc
+"logistic regression, 64 raw pixels",0.9907407407407407,0.04332112647690651,1.0
+majority class,0.5092592592592593,1.0,0.5140562248995983

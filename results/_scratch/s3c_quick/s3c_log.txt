@@ -1,0 +1,34 @@
+=== run_s3c (quick) [sleep blocked: True] started 2026-11-21 22:42:08, stages ['check', 'train', 'baseline', 'report'], blocks 4, noise ['off', 'on']
+S3c check  (2026-11-21 22:42, FakeManilaV2, 5 qubits, 4 blocks)
+data: train (11982, 10), test (1984, 10); PCA 784 -> 10 keeps 0.492 of the pixel variance
+transpiled circuit: 74 two-qubit gates, depth 188, 40 weights + 10 data angles
+Qiskit (noise off) vs PennyLane: output max error 7.8e-15, MSE-gradient max error 9.8e-15
+time per training step (batch 16, 1296 circuits): noise off 0.63 s, noise on 3.75 s -> per run ~0.1 / ~0.3 min; this grid (3 runs per noise setting, noise ['off', 'on']) ~0.0 h
+CHECK PASSED
+train: 6 runs to do (0 already on disk)
+[ 1/6] noise off adam seed 0 gaussian: full-test acc 0.205 -> 0.215, MSE 1.504 -> 1.406 (0.1 min)
+[ 2/6] noise off adam seed 0 uniform : full-test acc 0.509 -> 0.486, MSE 1.014 -> 1.003 (0.1 min)
+[ 3/6] noise off adam seed 0 zero    : full-test acc 0.465 -> 0.473, MSE 1.114 -> 1.072 (0.1 min)
+[ 4/6] noise on  adam seed 0 gaussian: full-test acc 0.207 -> 0.220, MSE 1.325 -> 1.264, noiseless test MSE of the learned weights 1.491 (0.3 min)
+[ 5/6] noise on  adam seed 0 uniform : full-test acc 0.524 -> 0.509, MSE 1.004 -> 0.999, noiseless test MSE of the learned weights 1.003 (0.3 min)
+[ 6/6] noise on  adam seed 0 zero    : full-test acc 0.444 -> 0.470, MSE 1.090 -> 1.063, noiseless test MSE of the learned weights 1.069 (0.3 min)
+baseline logistic regression, 10 PCA features (QNN input): test acc 0.946, test MSE 0.158
+baseline majority class: test acc 0.509, test MSE 1.000
+
+final numbers on the FULL test set (1,984 images), under each run's own noise setting
+ blocks noise  opt     init  seeds  test_acc0  test_mse0  test_acc_mean  test_acc_std  test_mse_mean  test_mse_std  test_mse_noiseless_of_learned  grad_sq_step0
+      4   off adam gaussian      1      0.205      1.504          0.215           NaN          1.406           NaN                            NaN          0.812
+      4   off adam  uniform      1      0.509      1.014          0.486           NaN          1.003           NaN                            NaN          0.372
+      4   off adam     zero      1      0.465      1.114          0.473           NaN          1.072           NaN                            NaN          1.012
+      4    on adam gaussian      1      0.207      1.325          0.220           NaN          1.264           NaN                          1.491          0.257
+      4    on adam  uniform      1      0.524      1.004          0.509           NaN          0.999           NaN                          1.003          0.066
+      4    on adam     zero      1      0.444      1.090          0.470           NaN          1.063           NaN                          1.069          0.416
+
+paired final full-test MSE, Gaussian minus other init (negative = Gaussian better)
+ blocks noise  opt      vs  mean_diff  std_diff  gaussian_better  seeds
+      4   off adam uniform      0.403       NaN                0      1
+      4   off adam    zero      0.334       NaN                0      1
+      4    on adam uniform      0.265       NaN                0      1
+      4    on adam    zero      0.201       NaN                0      1
+figures: C:\Users\User\Documents\ENGI-9882 Advanced Machine Learning\Project\results\_scratch\s3c_quick\s3c_noisy_classifier.png, C:\Users\User\Documents\ENGI-9882 Advanced Machine Learning\Project\results\_scratch\s3c_quick\slides\slide_s3c.png
+=== run_s3c finished in 1.3 min

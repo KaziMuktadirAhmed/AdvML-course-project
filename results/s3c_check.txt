@@ -1,0 +1,6 @@
+S3c check  (2026-11-21 22:44, FakeManilaV2, 5 qubits, 4 blocks)
+data: train (11982, 10), test (1984, 10); PCA 784 -> 10 keeps 0.492 of the pixel variance
+transpiled circuit: 74 two-qubit gates, depth 188, 40 weights + 10 data angles
+Qiskit (noise off) vs PennyLane: output max error 7.8e-15, MSE-gradient max error 9.8e-15
+time per training step (batch 16, 1296 circuits): noise off 0.63 s, noise on 3.74 s -> per run ~1.1 / ~6.9 min; this grid (18 runs per noise setting, noise ['off', 'on']) ~2.4 h
+CHECK PASSED

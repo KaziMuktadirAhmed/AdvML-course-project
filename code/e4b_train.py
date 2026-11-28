@@ -9,6 +9,7 @@ the learned parameters are once device noise is removed.
 Output: results/e4b_runs.csv. Resumable at step level: an unfinished run is checkpointed to results/e4b_ckpt/.
 
 Zero init is run for seed 0 only (the noise model is deterministic, so all seeds give the same run).
+Adam extension: --opt adam (Adam state is checkpointed too).
 Usage: python e4b_train.py [--backend FakeNairobiV2 --qubits 7 --blocks 2 3] [--max-seconds 160]
 """
 import argparse
@@ -23,6 +24,7 @@ from ansatz import param_shape, theorem_L
 from hamiltonians import heisenberg_open_chain, ground_energy
 from inits import gamma2, init_params
 from noisy import NoisyVQE
+from train import Adam
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RES = os.path.join(HERE, "..", "results")
@@ -43,10 +45,13 @@ def main():
     ap.add_argument("--lr", type=float, default=0.01)
     ap.add_argument("--max-seconds", type=float, default=1e9)
     ap.add_argument("--inits", nargs="+", default=list(INITS), help="subset of inits (to split work across processes)")
+    ap.add_argument("--opt", choices=["gd", "adam"], default="gd",
+                    help="gd (main E4b grid) or adam (extension; output goes to e4b_adam_runs*.csv)")
     ap.add_argument("--tag", default="", help="suffix for the output CSV, so parallel processes never share a file")
     a = ap.parse_args()
     global OUT
-    OUT = os.path.join(RES, f"e4b_runs{a.tag}.csv")
+    OUT = os.path.join(RES, f"e4b_runs{a.tag}.csv" if a.opt == "gd" else f"e4b_adam_runs{a.tag}.csv")
+    fields = FIELDS + (["opt"] if a.opt == "adam" else [])
     t_start = time.perf_counter()
     os.makedirs(CKPT, exist_ok=True)
 
@@ -57,7 +62,7 @@ def main():
                 done.add((r["backend"], int(r["qubits"]), int(r["blocks"]), r["init"], r["noise"], int(r["seed"])))
     new = not os.path.exists(OUT)
     fh = open(OUT, "a", newline="")
-    w = csv.DictWriter(fh, fieldnames=FIELDS)
+    w = csv.DictWriter(fh, fieldnames=fields)
     if new:
         w.writeheader()
 
@@ -80,10 +85,13 @@ def main():
                         return
                     if model is None:
                         model = NoisyVQE(a.backend, n, blocks)
-                    ck = os.path.join(CKPT, "_".join(map(str, key)) + ".json")
+                    ck = os.path.join(CKPT, "_".join(map(str, key)) + ("" if a.opt == "gd" else "_adam") + ".json")
+                    adam = Adam(a.lr) if a.opt == "adam" else None
                     if os.path.exists(ck):
                         st = json.load(open(ck))
                         p, recs, t0_wall = np.array(st["p"]), st["recs"], st["wall"]
+                        if adam is not None and st.get("adam_t", 0) > 0:
+                            adam.m, adam.v, adam.t = np.array(st["adam_m"]), np.array(st["adam_v"]), st["adam_t"]
                     else:
                         p = init_params(init, param_shape(n, blocks),
                                         np.random.default_rng([seed, INITS.index(init), blocks]),
@@ -94,8 +102,10 @@ def main():
                     t = len(recs)
                     while t <= a.steps:
                         if time.perf_counter() - t_start > a.max_seconds:
-                            json.dump({"p": p.tolist(), "recs": recs,
-                                       "wall": t0_wall + time.perf_counter() - t_run}, open(ck, "w"))
+                            st = {"p": p.tolist(), "recs": recs, "wall": t0_wall + time.perf_counter() - t_run}
+                            if adam is not None and adam.t > 0:
+                                st.update(adam_m=adam.m.tolist(), adam_v=adam.v.tolist(), adam_t=adam.t)
+                            json.dump(st, open(ck, "w"))
                             print(f"checkpoint {key} at step {t}; re-run to resume.", flush=True)
                             fh.close()
                             return
@@ -109,16 +119,18 @@ def main():
                         recs.append({"step": t, "energy": e, "energy_noiseless": e_clean, "grad_sq": float(g @ g),
                                      "circuit_evals": evals, "wall_s": t0_wall + time.perf_counter() - t_run})
                         if t < a.steps:
-                            p = p - a.lr * g
+                            p = p - a.lr * g if adam is None else adam.step(p, g)
                         t += 1
                     meta = {"backend": a.backend, "qubits": n, "blocks": blocks, "params": model.P,
                             "two_qubit_gates": model.two_qubit_gates, "depth": model.depth, "init": init,
                             "noise": noise, "seed": seed, "lr": a.lr, "E0": E0}
+                    if a.opt == "adam":
+                        meta["opt"] = "adam"
                     w.writerows({**meta, **r} for r in recs)
                     fh.flush()
                     if os.path.exists(ck):
                         os.replace(ck, ck + ".done")
-                    print(f"{a.backend} N={n} blocks={blocks} seed {seed} {init:8s} noise {noise:3s}: "
+                    print(f"[{a.opt}] {a.backend} N={n} blocks={blocks} seed {seed} {init:8s} noise {noise:3s}: "
                           f"E {recs[0]['energy']:7.3f} -> {recs[-1]['energy']:7.3f} "
                           f"(noiseless {recs[-1]['energy_noiseless']:7.3f}; E0 {E0:.3f})  "
                           f"[{recs[-1]['wall_s']:.0f} s]", flush=True)

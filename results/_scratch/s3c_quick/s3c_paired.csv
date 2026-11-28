@@ -1,0 +1,5 @@
+blocks,noise,opt,vs,mean_diff,std_diff,gaussian_better,seeds
+4,off,adam,uniform,0.4029279719614389,,0,1
+4,off,adam,zero,0.33394198388751617,,0,1
+4,on,adam,uniform,0.2654847939980547,,0,1
+4,on,adam,zero,0.20077003376370994,,0,1

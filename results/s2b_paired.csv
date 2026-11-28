@@ -1,0 +1,9 @@
+study,opt,comparison,n,mean_diff,std_diff,gaussian_better_in
+"S2: 12 q, 12 features",adam,gaussian - uniform (final test MSE),5,-0.022174441661829802,0.008641251361783486,5
+"S2: 12 q, 12 features",adam,gaussian - zero (final test MSE),5,-0.009093139734947247,0.007786912221934864,4
+"S2: 12 q, 12 features",gd,gaussian - uniform (final test MSE),5,-0.6390897757954314,0.05023136704212183,5
+"S2: 12 q, 12 features",gd,gaussian - zero (final test MSE),5,-0.007840136176559875,0.009383391001655668,3
+"S2b: 15 q, 30 features",adam,gaussian - uniform (final test MSE),5,-0.04278848972681363,0.042305904566364745,4
+"S2b: 15 q, 30 features",adam,gaussian - zero (final test MSE),5,0.00010407776225379584,0.006362162716146657,2
+"S2b: 15 q, 30 features",gd,gaussian - uniform (final test MSE),5,-0.6199785089232825,0.06268510435317949,5
+"S2b: 15 q, 30 features",gd,gaussian - zero (final test MSE),5,-0.0056693679357938676,0.01074634773350049,4

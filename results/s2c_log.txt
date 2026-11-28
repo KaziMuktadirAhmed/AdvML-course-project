@@ -1,0 +1,67 @@
+=== run_s2c  [sleep blocked: True] started 2026-11-21 04:32:32, stages ['check', 'gradinit', 'train', 'baseline', 'report']
+S2c check  (2026-11-21 04:32, PennyLane 0.45.1, device lightning.qubit)
+data: train (249, 64), test (108, 64), angles in [0.00, 3.14], class-3 share train 0.514
+pixel reach: 64/64 feature columns change the output at random parameters
+gaussian: |grad|^2 = 8.394e+00 (finite: True), untrained test acc 0.417, test MSE 1.755
+uniform : |grad|^2 = 5.180e-02 (finite: True), untrained test acc 0.454, test MSE 1.003
+zero    : |grad|^2 = 1.053e+00 (finite: True), untrained test acc 0.407, test MSE 1.958
+time per batch-16 gradient: 1.64 s  ->  estimated full training run ~ 1.6 h for 30 runs (+ gradinit ~ 6 min)
+CHECK PASSED
+gradinit gaussian: mean |grad L|^2 over 100 draws = 8.8068e+00
+gradinit uniform : mean |grad L|^2 over 100 draws = 5.8005e-02
+gradinit zero    : mean |grad L|^2 over 10 draws = 2.3698e+00
+[ 1/30] gd   seed 0 gaussian: test acc 0.417 -> 0.731, test MSE 1.755 -> 0.769 (4.4 min)
+[ 2/30] gd   seed 0 uniform : test acc 0.454 -> 0.491, test MSE 1.003 -> 0.996 (4.3 min)
+[ 3/30] gd   seed 0 zero    : test acc 0.407 -> 0.648, test MSE 1.958 -> 0.882 (4.3 min)
+[ 4/30] gd   seed 1 gaussian: test acc 0.454 -> 0.713, test MSE 1.637 -> 0.739 (4.3 min)
+[ 5/30] gd   seed 1 uniform : test acc 0.472 -> 0.546, test MSE 1.003 -> 0.988 (4.3 min)
+[ 6/30] gd   seed 1 zero    : test acc 0.407 -> 0.694, test MSE 1.958 -> 0.850 (4.3 min)
+[ 7/30] gd   seed 2 gaussian: test acc 0.444 -> 0.704, test MSE 1.564 -> 0.774 (4.3 min)
+[ 8/30] gd   seed 2 uniform : test acc 0.426 -> 0.454, test MSE 1.001 -> 0.999 (4.3 min)
+[ 9/30] gd   seed 2 zero    : test acc 0.407 -> 0.704, test MSE 1.958 -> 0.875 (4.1 min)
+[10/30] gd   seed 3 gaussian: test acc 0.389 -> 0.741, test MSE 1.431 -> 0.788 (4.1 min)
+[11/30] gd   seed 3 uniform : test acc 0.491 -> 0.565, test MSE 1.006 -> 0.997 (4.1 min)
+[12/30] gd   seed 3 zero    : test acc 0.407 -> 0.667, test MSE 1.958 -> 0.870 (4.1 min)
+[13/30] gd   seed 4 gaussian: test acc 0.583 -> 0.694, test MSE 1.009 -> 0.828 (4.1 min)
+[14/30] gd   seed 4 uniform : test acc 0.324 -> 0.389, test MSE 1.026 -> 1.013 (4.1 min)
+[15/30] gd   seed 4 zero    : test acc 0.407 -> 0.731, test MSE 1.958 -> 0.814 (4.0 min)
+[16/30] adam seed 0 gaussian: test acc 0.417 -> 0.824, test MSE 1.755 -> 0.650 (4.0 min)
+[17/30] adam seed 0 uniform : test acc 0.454 -> 0.778, test MSE 1.003 -> 0.729 (4.1 min)
+[18/30] adam seed 0 zero    : test acc 0.407 -> 0.741, test MSE 1.958 -> 0.758 (4.1 min)
+[19/30] adam seed 1 gaussian: test acc 0.454 -> 0.778, test MSE 1.637 -> 0.668 (4.1 min)
+[20/30] adam seed 1 uniform : test acc 0.472 -> 0.769, test MSE 1.003 -> 0.743 (4.0 min)
+[21/30] adam seed 1 zero    : test acc 0.407 -> 0.722, test MSE 1.958 -> 0.779 (4.0 min)
+[22/30] adam seed 2 gaussian: test acc 0.444 -> 0.778, test MSE 1.564 -> 0.646 (4.1 min)
+[23/30] adam seed 2 uniform : test acc 0.426 -> 0.741, test MSE 1.001 -> 0.718 (4.1 min)
+[24/30] adam seed 2 zero    : test acc 0.407 -> 0.713, test MSE 1.958 -> 0.795 (4.1 min)
+[25/30] adam seed 3 gaussian: test acc 0.389 -> 0.750, test MSE 1.431 -> 0.693 (4.1 min)
+[26/30] adam seed 3 uniform : test acc 0.491 -> 0.787, test MSE 1.006 -> 0.671 (4.1 min)
+[27/30] adam seed 3 zero    : test acc 0.407 -> 0.759, test MSE 1.958 -> 0.710 (4.0 min)
+[28/30] adam seed 4 gaussian: test acc 0.583 -> 0.722, test MSE 1.009 -> 0.749 (4.0 min)
+[29/30] adam seed 4 uniform : test acc 0.324 -> 0.778, test MSE 1.026 -> 0.724 (4.0 min)
+[30/30] adam seed 4 zero    : test acc 0.407 -> 0.657, test MSE 1.958 -> 0.759 (4.0 min)
+baseline logistic regression, 64 raw pixels: test acc 0.991, test MSE 0.043
+baseline majority class: test acc 0.509, test MSE 1.000
+
+ opt     init  seeds  test_acc0  test_mse0  test_acc_mean  test_acc_std  test_mse_mean  test_mse_std  steps_to_mse_0p35  runs_reaching_0p35  grad_sq_init_mean
+adam gaussian      5      0.457      1.479          0.770         0.038          0.681         0.042                NaN                   0              8.807
+adam  uniform      5      0.433      1.008          0.770         0.018          0.717         0.027                NaN                   0              0.058
+adam     zero      5      0.407      1.958          0.719         0.039          0.760         0.032                NaN                   0              2.370
+  gd gaussian      5      0.457      1.479          0.717         0.019          0.779         0.033                NaN                   0              8.807
+  gd  uniform      5      0.433      1.008          0.489         0.071          0.999         0.009                NaN                   0              0.058
+  gd     zero      5      0.407      1.958          0.689         0.032          0.858         0.027                NaN                   0              2.370
+gradient gap at init (Gaussian / uniform): 152x
+figures: C:\Users\User\Documents\ENGI-9882 Advanced Machine Learning\Project\figures\s2c_training.png, C:\Users\User\Documents\ENGI-9882 Advanced Machine Learning\Project\figures\slides\slide_s2c.png
+=== run_s2c finished in 129.7 min
+=== run_s2c  [sleep blocked: True] started 2026-11-21 19:38:06, stages ['report']
+
+ opt     init  seeds  test_acc0  test_mse0  test_acc_mean  test_acc_std  test_mse_mean  test_mse_std  steps_to_mse_0p35  runs_reaching_0p35  grad_sq_init_mean
+adam gaussian      5      0.457      1.479          0.770         0.038          0.681         0.042                NaN                   0              8.807
+adam  uniform      5      0.433      1.008          0.770         0.018          0.717         0.027                NaN                   0              0.058
+adam     zero      5      0.407      1.958          0.719         0.039          0.760         0.032                NaN                   0              2.370
+  gd gaussian      5      0.457      1.479          0.717         0.019          0.779         0.033                NaN                   0              8.807
+  gd  uniform      5      0.433      1.008          0.489         0.071          0.999         0.009                NaN                   0              0.058
+  gd     zero      5      0.407      1.958          0.689         0.032          0.858         0.027                NaN                   0              2.370
+gradient gap at init (Gaussian / uniform): 152x
+figures: C:\Users\User\Documents\ENGI-9882 Advanced Machine Learning\Project\figures\s2c_training.png, C:\Users\User\Documents\ENGI-9882 Advanced Machine Learning\Project\figures\slides\slide_s2c.png
+=== run_s2c finished in 0.0 min

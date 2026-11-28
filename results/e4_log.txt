@@ -1,0 +1,41 @@
+N=8 blocks=4 shots  1000 seed 0 gaussian: E   4.931 -> -11.637 (target -9.45: step 17)  [28 s]
+N=8 blocks=4 shots  1000 seed 0 uniform : E  -1.084 -> -10.909 (target -9.45: step 46)  [28 s]
+N=8 blocks=4 shots  1000 seed 0 zero    : E   7.000 -> -11.212 (target -9.45: step 27)  [28 s]
+N=8 blocks=4 shots  1000 seed 1 gaussian: E   4.375 -> -11.577 (target -9.45: step 18)  [28 s]
+N=8 blocks=4 shots  1000 seed 1 uniform : E   0.936 -> -11.176 (target -9.45: step 72)  [28 s]
+Stopping before the time limit; re-run to resume.
+N=8 blocks=4 shots     0 seed 0 gaussian: E   4.931 -> -11.676 (target -9.45: step 18)  [28 s]
+N=8 blocks=4 shots     0 seed 0 uniform : E  -1.084 -> -10.862 (target -9.45: step 46)  [27 s]
+N=8 blocks=4 shots     0 seed 0 zero    : E   7.000 ->   7.000 (target -9.45: not reached)  [27 s]
+N=8 blocks=4 shots     0 seed 1 gaussian: E   4.375 -> -11.574 (target -9.45: step 17)  [27 s]
+N=8 blocks=4 shots     0 seed 1 uniform : E   0.936 -> -11.219 (target -9.45: step 68)  [27 s]
+N=8 blocks=4 shots     0 seed 2 gaussian: E   5.173 -> -11.563 (target -9.45: step 11)  [27 s]
+Stopping before the time limit; re-run to resume.
+N=8 blocks=4 shots  1000 seed 1 zero    : E   7.000 -> -11.407 (target -9.45: step 27)  [28 s]
+N=8 blocks=4 shots  1000 seed 2 gaussian: E   5.173 -> -11.569 (target -9.45: step 11)  [28 s]
+N=8 blocks=4 shots  1000 seed 2 uniform : E  -0.047 -> -11.135 (target -9.45: step 65)  [28 s]
+N=8 blocks=4 shots  1000 seed 2 zero    : E   7.000 -> -11.269 (target -9.45: step 19)  [27 s]
+N=8 blocks=4 shots 10000 seed 0 gaussian: E   4.931 -> -11.676 (target -9.45: step 18)  [28 s]
+Stopping before the time limit; re-run to resume.
+N=8 blocks=4 shots     0 seed 2 uniform : E  -0.047 -> -11.029 (target -9.45: step 61)  [27 s]
+N=8 blocks=4 shots   100 seed 0 gaussian: E   4.931 -> -11.610 (target -9.45: step 17)  [27 s]
+N=8 blocks=4 shots   100 seed 0 uniform : E  -1.084 -> -10.927 (target -9.45: step 50)  [27 s]
+N=8 blocks=4 shots   100 seed 0 zero    : E   7.000 -> -11.542 (target -9.45: step 19)  [27 s]
+N=8 blocks=4 shots   100 seed 1 gaussian: E   4.375 -> -11.582 (target -9.45: step 18)  [27 s]
+Stopping before the time limit; re-run to resume.
+N=8 blocks=4 shots 10000 seed 0 uniform : E  -1.084 -> -10.868 (target -9.45: step 46)  [28 s]
+N=8 blocks=4 shots 10000 seed 0 zero    : E   7.000 -> -11.318 (target -9.45: step 19)  [28 s]
+N=8 blocks=4 shots 10000 seed 1 gaussian: E   4.375 -> -11.569 (target -9.45: step 17)  [28 s]
+N=8 blocks=4 shots 10000 seed 1 uniform : E   0.936 -> -11.216 (target -9.45: step 69)  [28 s]
+N=8 blocks=4 shots 10000 seed 1 zero    : E   7.000 -> -11.350 (target -9.45: step 33)  [28 s]
+Stopping before the time limit; re-run to resume.
+N=8 blocks=4 shots   100 seed 1 uniform : E   0.936 -> -11.284 (target -9.45: step 59)  [27 s]
+N=8 blocks=4 shots   100 seed 1 zero    : E   7.000 -> -11.323 (target -9.45: step 18)  [27 s]
+N=8 blocks=4 shots   100 seed 2 gaussian: E   5.173 -> -11.444 (target -9.45: step 10)  [27 s]
+N=8 blocks=4 shots   100 seed 2 uniform : E  -0.047 -> -11.093 (target -9.45: step 57)  [27 s]
+N=8 blocks=4 shots   100 seed 2 zero    : E   7.000 -> -11.285 (target -9.45: step 28)  [27 s]
+E4 done.
+N=8 blocks=4 shots 10000 seed 2 gaussian: E   5.173 -> -11.566 (target -9.45: step 10)  [28 s]
+N=8 blocks=4 shots 10000 seed 2 uniform : E  -0.047 -> -11.027 (target -9.45: step 61)  [28 s]
+N=8 blocks=4 shots 10000 seed 2 zero    : E   7.000 -> -11.231 (target -9.45: step 20)  [28 s]
+E4 done.

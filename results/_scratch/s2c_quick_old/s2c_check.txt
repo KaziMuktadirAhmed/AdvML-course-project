@@ -1,0 +1,8 @@
+S2c check  (2026-11-21 07:50, PennyLane 0.42.3, device lightning.qubit)
+data: train (249, 64), test (108, 64), angles in [0.00, 3.14], class-3 share train 0.514
+pixel reach: 54/64 feature columns change the output at random parameters (dead: [38, 39, 40, 41, 42, 54, 55, 56, 57, 58])
+gaussian: |grad|^2 = 8.243e+00 (finite: True), untrained test acc 0.435, test MSE 1.648
+uniform : |grad|^2 = 5.508e-02 (finite: True), untrained test acc 0.537, test MSE 1.002
+zero    : |grad|^2 = 7.535e-01 (finite: True), untrained test acc 0.472, test MSE 1.856
+time per batch-16 gradient: 2.30 s  ->  estimated full training run ~ 2.2 h for 30 runs (+ gradinit ~ 8 min)
+CHECK FAILED

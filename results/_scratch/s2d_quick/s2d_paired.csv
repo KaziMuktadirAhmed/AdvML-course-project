@@ -1,0 +1,5 @@
+opt,vs,mean_diff,std_diff,gaussian_better,seeds
+adam,uniform,-0.0862746726268756,,1,1
+adam,zero,-0.03942603549152646,,1,1
+gd,uniform,0.0014545219217314553,,0,1
+gd,zero,0.13332969151745255,,0,1
