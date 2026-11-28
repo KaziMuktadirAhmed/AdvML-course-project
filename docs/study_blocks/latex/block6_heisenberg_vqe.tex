@@ -1,0 +1,207 @@
+\documentclass[11pt]{article}
+\input{common/preamble.tex}
+\usepackage{graphicx}
+
+\title{Study Block 6\\[4pt]\large The Heisenberg model and the variational quantum eigensolver}
+\author{ENGI 9882 project study material}
+\date{Prepared Nov 28, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Most of our experiments train a circuit to find the ground state of the one-dimensional Heisenberg chain. This block explains that model properly: where it comes from physically, its exact two-site solution, its symmetries (and why our 15-qubit ground state is doubly degenerate), why its ground state must be entangled, what is known exactly (Bethe ansatz, the $1-4\ln2$ energy per bond, the closing gap, power-law correlations), how exact diagonalisation works and what it costs, and how VQE attacks it, including what an energy error does and does not tell you about the state. Every number marked as computed comes from exact diagonalisation in \texttt{figs/make\_block6\_figs.py}.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+%=====================================================================
+\section{Where the model comes from}
+In many insulating magnets each atom carries one unpaired electron whose spin acts like a tiny magnet. The spins of neighbouring atoms interact through the \emph{exchange interaction}, a consequence of the Pauli exclusion principle and Coulomb repulsion rather than of magnetic forces~\cite{heisenberg1928,auerbach1994}. With spin operators $\vec S_i = \frac12(X_i,Y_i,Z_i)$, the interaction is
+\begin{equation}
+H_{\rm phys} = J\sum_{\langle i,j\rangle}\vec S_i\cdot\vec S_j,\qquad J>0\ \text{(antiferromagnetic: neighbours prefer to point opposite ways)}.
+\label{eq:hphys}
+\end{equation}
+For a chain with open ends and $J = 4$ this is exactly the paper's Hamiltonian,
+\begin{equation}
+H = \sum_{i=1}^{N-1}\big(X_iX_{i+1} + Y_iY_{i+1} + Z_iZ_{i+1}\big),
+\label{eq:h}
+\end{equation}
+since $4\,\vec S_i\cdot\vec S_j = X_iX_j + Y_iY_j + Z_iZ_j$. Chain-like copper oxides and fluorides are real materials well described by \eqref{eq:hphys}, which is why the model is a standard benchmark: it is physically meaningful, non-trivial, and its exact answer is known.
+
+%=====================================================================
+\section{The two-site problem, solved exactly}
+For two qubits, $XX + YY + ZZ = 2\,\mathrm{SWAP} - \Id$, where SWAP exchanges the two qubits. (Check on $\ket{01}$: $XX\ket{01} = \ket{10}$, $YY\ket{01} = \ket{10}$, $ZZ\ket{01} = -\ket{01}$, so the sum is $2\ket{10} - \ket{01}$, which is $2\,\mathrm{SWAP}\ket{01} - \ket{01}$.) SWAP has eigenvalue $+1$ on symmetric states and $-1$ on the antisymmetric one, so:
+
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}llcl@{}}
+\toprule
+Name & State & Energy & Total spin\\
+\midrule
+triplet & $\ket{00}$, \ $(\ket{01}+\ket{10})/\sqrt2$, \ $\ket{11}$ & $+1$ & 1\\
+singlet & $(\ket{01}-\ket{10})/\sqrt2$ & $-3$ & 0\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The ground state of one bond is the singlet: maximally entangled, with energy $-3$. A product state can do no better than $-1$ per bond, because for product states $\expval{X_1X_2} = \expval{X_1}\expval{X_2}$ (and so on), so $\expval{XX+YY+ZZ} = \vec n_1\cdot\vec n_2\ge-1$ for Bloch vectors of length at most 1. The singlet beats every product state by 2 units on a single bond.
+
+%=====================================================================
+\section{Symmetries}
+\begin{itemize}[leftmargin=*]
+\item \textbf{Spin rotation, SU(2).} $H$ commutes with the total spin $\vec S_{\rm tot} = \sum_i\vec S_i$ in every direction: rotating all spins together changes nothing. Energy levels therefore come in spin multiplets.
+\item \textbf{Magnetisation $S^z_{\rm tot}$.} In particular $H$ conserves $\sum_iZ_i$, i.e.\ the number of 1s in each bit string. $H$ is block diagonal with $N+1$ blocks; for $N = 15$ the largest block has $\binom{15}{7} = 6435$ states instead of $32{,}768$.
+\item \textbf{Reflection} of the chain, $i\mapsto N+1-i$.
+\end{itemize}
+
+\begin{keyidea}[: our 15-qubit ground state is doubly degenerate]
+For an even number of spins the ground state is a unique total-spin-0 singlet (the Lieb--Mattis theorem~\cite{liebmattis1962}). For an \emph{odd} number the total spin cannot be 0; the ground state has spin $\frac12$, which comes as two states, $S^z_{\rm tot} = \pm\frac12$. Computed:
+\begin{center}
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+$N$ & 4 & 5 & 6 & 7 & 8 & 10 & 14 & 15 & 16\\
+\midrule
+ground-state degeneracy & 1 & 2 & 1 & 2 & 1 & 1 & 1 & 2 & 1\\
+\bottomrule
+\end{tabular}
+\end{center}
+So ``the'' 15-qubit ground state is a two-dimensional ground \emph{space}. For VQE this is harmless: any state in it has energy $E_0 = -25.67$.
+\end{keyidea}
+
+\begin{pitfall}[: our circuit breaks the symmetries]
+$R_X$ and $R_Y$ change the number of 1s, so our hardware-efficient circuit does not conserve $S^z_{\rm tot}$: it explores all $2^{15}$ amplitudes, including sectors that cannot contain the ground state. A symmetry-preserving ansatz (for example the Hamiltonian variational ansatz of Block~3) would search a much smaller space; Block~4's Lie-algebraic theory says that smaller spaces also mean larger gradients.
+\end{pitfall}
+
+%=====================================================================
+\section{Why the ground state must be entangled}
+\begin{worked}[: classical versus quantum, in numbers]
+\begin{center}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+$N$ & 5 & 7 & 8 & 10 & 15\\
+\midrule
+best product state (Néel $\ket{1010\cdots}$), $-(N-1)$ & $-4$ & $-6$ & $-7$ & $-9$ & $-14$\\
+exact ground energy $E_0$ (computed) & $-7.71$ & $-11.35$ & $-13.50$ & $-17.03$ & $-25.67$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Every number in the second row is a ground energy we used in the project. The Néel state, the best a product state can do (Section~2), is far above them: at 15 qubits by $11.67$. Our 15-qubit Gaussian GD run reached $-22.85$, so it had to build substantial entanglement. Zero initialisation starts at the opposite end: $\ket{0\cdots0}$ is all-triplet, energy $+(N-1) = +14$, the \emph{highest} level.
+\end{worked}
+
+\paragraph{How much entanglement?} Cut the chain into a left part $A$ and a right part $B$, write the state's amplitudes as a $2^{|A|}\times2^{|B|}$ matrix, and take its singular values $s_k$ (the Schmidt coefficients, Block~1). The entanglement entropy is $S_A = -\sum_ks_k^2\log_2s_k^2$, from 0 bits (product) up to $|A|$ bits. For the 14-site ground state the half-chain entropy is \textbf{1.10 bits} (computed; Figure~\ref{fig:ed}, right): modest, and growing only logarithmically with system size, as conformal field theory predicts for a critical chain~\cite{calabrese2004}. That logarithmic growth is exactly why classical tensor-network methods handle 1D chains so well (Section~6).
+
+%=====================================================================
+\section{What is known exactly}
+\begin{itemize}[leftmargin=*]
+\item \textbf{Bethe ansatz.} Bethe~\cite{bethe1931} solved the chain exactly in 1931; Hulthén~\cite{hulthen1938} evaluated the ground energy of the infinite chain: $\frac14 - \ln2$ per bond in units of $\vec S_i\cdot\vec S_j$, i.e.\ $1 - 4\ln2 = -1.7726$ per bond in our units. Finite open chains approach this from below (the end bonds are stronger): computed $-25.67/14 = -1.833$ per bond at $N = 15$ (Figure~\ref{fig:ed}, left).
+\item \textbf{Gapless.} The lowest excitation energy closes as the chain grows, roughly $\propto1/N$ (des Cloizeaux and Pearson~\cite{descloizeaux1962}; Figure~\ref{fig:ed}, centre). Computed gap above the ground space: $2.88$ at $N=5$, $1.57$ at $N = 8$, $1.16$ at $N = 15$. Gapless systems are critical: correlations decay as a power law (Figure~\ref{fig:corr}).
+\end{itemize}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figs/b6_ed.pdf}
+\caption{Exact diagonalisation, open chains. Left: ground energy per bond approaches $1-4\ln2$, far below the product-state value $-1$ (odd/even zig-zag from the degenerate odd chains). Centre: the gap closes roughly linearly in $1/N$ (odd and even $N$ on two branches). Right: entanglement entropy across each cut of the 14-site ground state; it alternates between odd and even cuts because an open chain prefers to pair spins into singlets starting from the ends, so a cut through a strong bond costs more entanglement than a cut between pairs.}
+\label{fig:ed}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.62\textwidth]{figs/b6_correlations.pdf}
+\caption{Spin correlations from site 4 in the 14-site ground state (computed): $-0.44, +0.24, -0.14, +0.13, \dots$, alternating in sign (antiferromagnetic) and decaying slowly.}
+\label{fig:corr}
+\end{figure}
+
+%=====================================================================
+\section{Solving it classically}
+\subsection{Exact diagonalisation}
+Store $H$ as a sparse $2^N\times2^N$ matrix (each row has at most $N$ non-zeros) and find its lowest eigenvalue with the Lanczos method, which only needs matrix--vector products~\cite{sandvik2010}. Lanczos builds the Krylov space spanned by $\ket v, H\ket v, H^2\ket v,\dots$ and diagonalises $H$ restricted to it; a few dozen iterations give the ground energy to machine precision. Memory is a few vectors of length $2^N$: trivial at $N = 15$ (32{,}768 entries), impossible beyond about 40--45 qubits. Using $S^z_{\rm tot}$ to work in one block (Section~3) saves a factor of several.
+
+\begin{ourwork}
+All our reference energies ($E_0 = -25.668$ at 15 qubits, $-17.032$ at 10, $-13.50$ at 8, $-11.35$ at 7, $-7.71$ at 5) come from exactly this: \texttt{scipy.sparse.linalg.eigsh} on the sparse Hamiltonian.
+\end{ourwork}
+
+\subsection{Tensor networks (DMRG)}
+For one-dimensional chains the density-matrix renormalisation group (White~\cite{white1992}) represents the ground state as a matrix-product state whose cost grows with the entanglement, not with $2^N$. Because 1D ground states obey an entanglement area law (logarithmic for critical chains), DMRG handles Heisenberg chains of thousands of sites. \textbf{So the 1D Heisenberg chain offers no quantum advantage}: it is a test bed, chosen because the right answer is known. The hard cases for classical methods are two-dimensional and frustrated magnets.
+
+%=====================================================================
+\section{The variational quantum eigensolver}
+\subsection{The algorithm}
+\begin{enumerate}[leftmargin=*]
+\item Prepare $\ket{\psi(\theta)} = V(\theta)\ket{0\cdots0}$.
+\item Measure the energy. $H$ has 42 terms (15 qubits), grouped into 3 measurement settings (all $ZZ$, all $XX$, all $YY$; Block~1). Each setting gives 14 terms from the same shots.
+\item Compute the gradient by parameter shift: $2P$ shifted circuits per setting (Block~2): $3\times(2\cdot300+1) = 1{,}803$ circuit runs per step at 15 qubits.
+\item Update $\theta$ (GD or Adam) and repeat.
+\end{enumerate}
+By the variational principle (Block~3), every measured energy is an upper bound on $E_0$, up to shot noise.
+
+\subsection{What an energy error tells you about the state}
+Write the state as $\ket\psi = \sqrt{p_0}\ket{\psi_0} + \sqrt{1-p_0}\ket{\psi_\perp}$, with $\ket{\psi_0}$ in the ground space and $\ket{\psi_\perp}$ orthogonal to it. Then $E - E_0\ge(1-p_0)\,\Delta$, where $\Delta$ is the gap, so
+\begin{equation}
+p_0\ \ge\ 1 - \frac{E - E_0}{\Delta}.
+\label{eq:fidbound}
+\end{equation}
+
+\begin{worked}[: is our state close to the ground state?]
+\begin{itemize}[leftmargin=*]
+\item \textbf{15 qubits, Gaussian GD, 100 steps:} $E = -22.85$, $E_0 = -25.67$, error $2.82$; computed gap $\Delta = 1.16$. Bound: $p_0\ge1 - 2.82/1.16 < 0$. \emph{No guarantee at all}: an 89\% energy can coexist with a state that has small overlap with the ground space. Energy accuracy and state accuracy are different things.
+\item \textbf{5 qubits, noiseless, 8 blocks (E4b control):} Gaussian reached $-7.23$, $E_0 = -7.71$, error $0.48$; $\Delta = 2.88$. Bound: $p_0\ge1 - 0.48/2.88 = 0.83$. At least 83\% of the state is in the ground space.
+\end{itemize}
+The smaller the gap (larger chains), the closer in energy you must get before the state is guaranteed to be right. Gapless models are hard in exactly this sense.
+\end{worked}
+
+\subsection{Our results on this model}
+\begin{center}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+Experiment & Result\\
+\midrule
+E2, 15 qubits, GD (slide 10) & Gaussian $-22.85$ after 100 steps (paper $\approx-22.8$); reaches $-20$ in 17 steps vs 71 for uniform; zero init stuck at $+14$.\\
+E2, Adam (slide 15) & Uniform catches up and ends lower ($-23.50$ vs $-22.97$), as in the paper's Fig.~2(e).\\
+E4b, 5 qubits, device noise (slide 13) & Noise reverses the noiseless ranking; at 8 blocks Gaussian $-3.19$ vs uniform $-1.00$ ($E_0 = -7.71$).\\
+E4, 8 qubits, shots (slide 14) & 70\% of $E_0 = -13.50$ reached with 6.3\,M shots (Gaussian) vs 24.0\,M (uniform).\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+%=====================================================================
+\section{Check your understanding}
+\begin{enumerate}[leftmargin=*]
+\item Verify $XX+YY+ZZ = 2\,\mathrm{SWAP}-\Id$ on $\ket{00}$ and on the singlet.
+\item Why can no product state reach $-25.67$ at $N = 15$? What is the best it can do?
+\item Why is the 15-qubit ground state degenerate but the 14-qubit one not?
+\item Using the $S^z$ symmetry, what is the size of the largest block of $H$ for $N = 10$?
+\item The Gaussian 15-qubit run reached 89\% of $E_0$. Why does that not imply the state is mostly the ground state?
+\item Why is the 1D Heisenberg chain a good benchmark but a poor candidate for quantum advantage?
+\end{enumerate}
+
+\subsection*{Answers}
+\begin{enumerate}[leftmargin=*]
+\item $\ket{00}$: $XX\ket{00} = \ket{11}$, $YY\ket{00} = -\ket{11}$, $ZZ\ket{00} = \ket{00}$; sum $\ket{00}$; and $2\,\mathrm{SWAP}\ket{00}-\ket{00} = \ket{00}$. Singlet: SWAP gives $-1$, so $2(-1)-1 = -3$; directly, each of $XX$, $YY$, $ZZ$ gives $-1$ on the singlet.
+\item For product states each bond contributes $\vec n_i\cdot\vec n_{i+1}\ge-1$, so $E\ge-14$. The Néel state achieves $-14$.
+\item With an odd number of spin-$\frac12$ particles the total spin is a half-integer; the lowest is $\frac12$, a doublet ($S^z = \pm\frac12$). With an even number, the ground state is a unique singlet (Lieb--Mattis).
+\item $\binom{10}{5} = 252$ (out of 1024).
+\item By \eqref{eq:fidbound} the guarantee needs $E - E_0 < \Delta$; here $2.82 > 1.16$, so the energy alone says nothing about the overlap.
+\item The exact answer is known (Bethe ansatz, exact diagonalisation) so results can be checked; but 1D ground states have low entanglement and DMRG solves them classically at sizes far beyond any quantum device.
+\end{enumerate}
+
+%=====================================================================
+\begin{thebibliography}{99}
+\bibitem{heisenberg1928} W.~Heisenberg, ``Zur Theorie des Ferromagnetismus,'' \emph{Zeitschrift für Physik} 49, 619--636 (1928). \href{https://doi.org/10.1007/BF01328601}{doi:10.1007/BF01328601}
+\bibitem{auerbach1994} A.~Auerbach, \emph{Interacting Electrons and Quantum Magnetism}, Springer, 1994. \textbf{Read:} the chapters on the exchange interaction and the Heisenberg model, and on the Lieb--Mattis and Marshall theorems for ground states. \href{https://doi.org/10.1007/978-1-4612-0869-3}{doi:10.1007/978-1-4612-0869-3}
+\bibitem{bethe1931} H.~Bethe, ``Zur Theorie der Metalle. I. Eigenwerte und Eigenfunktionen der linearen Atomkette,'' \emph{Zeitschrift für Physik} 71, 205--226 (1931). \href{https://doi.org/10.1007/BF01341708}{doi:10.1007/BF01341708}
+\bibitem{hulthen1938} L.~Hulthén, ``Über das Austauschproblem eines Kristalles,'' \emph{Arkiv för Matematik, Astronomi och Fysik} 26A, no.~11 (1938).
+\bibitem{liebmattis1962} E.~Lieb and D.~Mattis, ``Ordering energy levels of interacting spin systems,'' \emph{Journal of Mathematical Physics} 3, 749--751 (1962). \href{https://doi.org/10.1063/1.1724276}{doi:10.1063/1.1724276}
+\bibitem{descloizeaux1962} J.~des Cloizeaux and J.~J. Pearson, ``Spin-wave spectrum of the antiferromagnetic linear chain,'' \emph{Physical Review} 128, 2131--2135 (1962). \href{https://doi.org/10.1103/PhysRev.128.2131}{doi:10.1103/PhysRev.128.2131}
+\bibitem{calabrese2004} P.~Calabrese and J.~Cardy, ``Entanglement entropy and quantum field theory,'' \emph{Journal of Statistical Mechanics} P06002 (2004). \href{https://doi.org/10.1088/1742-5468/2004/06/P06002}{doi:10.1088/1742-5468/2004/06/P06002}
+\bibitem{sandvik2010} A.~W. Sandvik, ``Computational studies of quantum spin systems,'' \emph{AIP Conference Proceedings} 1297, 135--338 (2010). \textbf{Read:} the sections on exact diagonalisation, symmetries and the Lanczos method; excellent lecture notes. \href{https://doi.org/10.1063/1.3518900}{doi:10.1063/1.3518900}
+\bibitem{white1992} S.~R. White, ``Density matrix formulation for quantum renormalization groups,'' \emph{Physical Review Letters} 69, 2863--2866 (1992). \href{https://doi.org/10.1103/PhysRevLett.69.2863}{doi:10.1103/PhysRevLett.69.2863}
+\bibitem{peruzzo2014} A.~Peruzzo et al., ``A variational eigenvalue solver on a photonic quantum processor,'' \emph{Nature Communications} 5, 4213 (2014). \href{https://doi.org/10.1038/ncomms5213}{doi:10.1038/ncomms5213}
+\bibitem{tilly2022} J.~Tilly et al., ``The variational quantum eigensolver: a review of methods and best practices,'' \emph{Physics Reports} 986, 1--128 (2022). \textbf{Read:} the sections on measurement strategies, ansätze and optimisers. \href{https://doi.org/10.1016/j.physrep.2022.08.003}{doi:10.1016/j.physrep.2022.08.003}
+\bibitem{zhang2022} K.~Zhang, L.~Liu, M.-H. Hsieh and D.~Tao, ``Escaping from the barren plateau via Gaussian initializations in deep variational quantum circuits,'' \emph{NeurIPS} 35 (2022), \S5 and Eq.~(10). \href{https://arxiv.org/abs/2203.09376}{arXiv:2203.09376}
+\end{thebibliography}
+
+\end{document}
