@@ -1,0 +1,361 @@
+\documentclass[11pt]{article}
+\input{common/preamble.tex}
+
+\title{Study Block 1\\[4pt]\large Quantum computing for a machine-learning person}
+\author{ENGI 9882 project study material}
+\date{Prepared Nov 28, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This block builds the vocabulary every later block uses: what a qubit and an $N$-qubit state are, why the state needs $2^N$ numbers, what gates do, how measurement turns a quantum state into the $\pm1$ numbers we average, what an observable and a Pauli string are, how shot noise behaves, and why noisy simulation needs density matrices. Every idea is paired with a small worked example you can check by hand, and with the machine-learning idea it resembles. Read it with the references at the end open: section numbers are given so you can go to the source for the full treatment.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+%=====================================================================
+\section*{Notation used in every block}
+\addcontentsline{toc}{section}{Notation used in every block}
+\begin{center}
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+Symbol & Meaning \\
+\midrule
+$N$ & number of qubits (15 for our main runs) \\
+$\ket{\psi}$ & a quantum state (a column vector), read ``ket psi'' \\
+$\bra{\psi} = \ket{\psi}\dg$ & its conjugate transpose (a row vector), read ``bra psi'' \\
+$\braket{\phi|\psi}$ & inner product $\sum_k \phi_k^{*}\psi_k$ \\
+$X, Y, Z$ & Pauli matrices (Section~\ref{sec:pauli}) \\
+$Z_i$ & $Z$ acting on qubit $i$, identity on all others \\
+$U$, $U\dg$ & a unitary (a gate or a whole circuit) and its inverse \\
+$R_P(\theta) = e^{-i\theta P/2}$ & rotation about Pauli axis $P$ in the \emph{library} convention (PennyLane, Qiskit, Nielsen \& Chuang) \\
+$\tilde R_P(\theta) = e^{-i\theta P}$ & the same rotation in the \emph{paper's} convention; $\tilde R_P(\theta) = R_P(2\theta)$ \\
+$O$, $H$ & an observable; $H$ is reserved for a Hamiltonian (energy observable) \\
+$\expval{O} = \braket{\psi|O|\psi}$ & expectation value (the ``measured average'') \\
+$\rho$ & density matrix (Section~\ref{sec:density}) \\
+$T$ & number of shots \\
+$\theta$ & the trainable angles (the ``weights'') \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+%=====================================================================
+\section{From bits to qubits}
+
+\subsection{One qubit}
+A classical bit is $0$ or $1$. A qubit's state is a unit vector in $\C^2$:
+\begin{equation}
+\ket{\psi} = \alpha\ket{0} + \beta\ket{1} = \begin{pmatrix}\alpha\\ \beta\end{pmatrix},
+\qquad \alpha,\beta\in\C,\qquad |\alpha|^2 + |\beta|^2 = 1 .
+\label{eq:qubit}
+\end{equation}
+The basis vectors $\ket{0} = (1,0)^\top$ and $\ket{1} = (0,1)^\top$ are the \emph{computational basis}. The complex numbers $\alpha,\beta$ are \emph{amplitudes}. They are not probabilities; their squared magnitudes are (Section~\ref{sec:measure}).
+
+\paragraph{Global phase.} Multiplying the whole state by $e^{i\varphi}$ changes no measurement outcome, so $\ket{\psi}$ and $e^{i\varphi}\ket{\psi}$ describe the same physical state. With that freedom, any qubit state can be written as
+\begin{equation}
+\ket{\psi} = \cos\tfrac{\vartheta}{2}\ket{0} + e^{i\varphi}\sin\tfrac{\vartheta}{2}\ket{1},
+\qquad \vartheta\in[0,\pi],\ \varphi\in[0,2\pi).
+\label{eq:bloch}
+\end{equation}
+The pair $(\vartheta,\varphi)$ is a point on a sphere, the \emph{Bloch sphere}: $\ket{0}$ is the north pole, $\ket{1}$ the south pole, and the equator holds the equal superpositions such as $\ket{\pm} = (\ket{0}\pm\ket{1})/\sqrt2$. The point's Cartesian coordinates are the three Pauli expectation values,
+\begin{equation}
+\big(\expval{X},\expval{Y},\expval{Z}\big) = (\sin\vartheta\cos\varphi,\ \sin\vartheta\sin\varphi,\ \cos\vartheta),
+\label{eq:blochvec}
+\end{equation}
+so ``where the qubit points'' and ``what its measured averages are'' are the same information.
+
+\begin{worked}[: a qubit on the Bloch sphere]
+Take $\vartheta = \pi/3$, $\varphi = 0$:
+\[
+\ket{\psi} = \cos\tfrac{\pi}{6}\ket0 + \sin\tfrac{\pi}{6}\ket1 = 0.866\ket0 + 0.500\ket1 .
+\]
+Check normalisation: $0.866^2 + 0.5^2 = 0.75 + 0.25 = 1$. Bloch vector from \eqref{eq:blochvec}: $(\sin60^\circ, 0, \cos60^\circ) = (0.866, 0, 0.5)$. So $\expval{Z} = 0.5$: the qubit leans towards $\ket0$, and in Section~\ref{sec:measure} we will see this means $75\%$ of measurements give $0$.
+\end{worked}
+
+\subsection{Many qubits: the tensor product and the \texorpdfstring{$2^N$}{2\^{}N} state}
+Two qubits live in $\C^2\otimes\C^2 = \C^4$, with basis $\ket{00},\ket{01},\ket{10},\ket{11}$. In general an $N$-qubit state is
+\begin{equation}
+\ket{\psi} = \sum_{b\in\{0,1\}^N} c_b \ket{b}, \qquad \sum_b |c_b|^2 = 1,
+\label{eq:nqubit}
+\end{equation}
+a unit vector with $2^N$ complex amplitudes, one per bit string $b$. If the qubits are independent the state is a \emph{tensor (Kronecker) product}:
+\begin{equation}
+\begin{pmatrix}a_0\\a_1\end{pmatrix}\otimes\begin{pmatrix}b_0\\b_1\end{pmatrix}
+= \begin{pmatrix}a_0b_0\\a_0b_1\\a_1b_0\\a_1b_1\end{pmatrix}.
+\label{eq:kron}
+\end{equation}
+
+\begin{worked}[: a two-qubit product state]
+Qubit 1 in $0.866\ket0 + 0.5\ket1$ (the example above), qubit 2 in $\ket{+} = 0.7071\ket0 + 0.7071\ket1$. By \eqref{eq:kron}:
+\[
+\ket{\psi} = 0.6124\ket{00} + 0.6124\ket{01} + 0.3536\ket{10} + 0.3536\ket{11}.
+\]
+Four amplitudes, built from $2+2$ numbers. A product state of $N$ qubits needs only $2N$ numbers; it is the \emph{general} (entangled) state that needs all $2^N$.
+\end{worked}
+
+\begin{keyidea}[: why simulation is expensive]
+A state-vector simulator stores all $2^N$ amplitudes, each a complex number of 16 bytes (two 64-bit floats):
+\begin{center}
+\begin{tabular}{@{}rrl@{}}
+\toprule
+$N$ & amplitudes $2^N$ & memory \\
+\midrule
+15 & 32{,}768 & 512 KiB \\
+30 & $1.07\times10^{9}$ & 17.2 GB \\
+43 & $8.8\times10^{12}$ & 141 TB \\
+\bottomrule
+\end{tabular}
+\end{center}
+Each extra qubit doubles memory and the time per gate. This is the reason our experiments stop near 15 qubits, and why 784 MNIST pixels (392 qubits at two features per qubit) had to be compressed by PCA.
+\end{keyidea}
+
+\begin{mlbox}
+A quantum state is like a probability distribution over $2^N$ outcomes, except that it stores complex \emph{amplitudes} (which can cancel) instead of probabilities (which can only add). The circuit manipulates this exponentially large vector; you only ever see samples from it.
+\end{mlbox}
+
+%=====================================================================
+\section{Gates: unitary matrices}\label{sec:gates}
+
+\subsection{Unitarity, and what it means for learning}
+A gate on $N$ qubits is a $2^N\times2^N$ \emph{unitary} matrix: $U\dg U = \Id$. Unitaries preserve the norm, $\|U\ket\psi\| = \|\ket\psi\|$, so a normalised state stays normalised. Three consequences you should keep in mind:
+\begin{enumerate}[leftmargin=*]
+\item \textbf{Linearity.} $U(a\ket\psi + b\ket\phi) = aU\ket\psi + bU\ket\phi$. A circuit has no activation functions; the only nonlinearity in a quantum model is in the measurement (squared amplitudes) and in how the data enter the gate angles.
+\item \textbf{Reversibility.} $U^{-1} = U\dg$ always exists; no information is lost by a gate. (Noise and measurement are what lose information.)
+\item \textbf{Composition.} A circuit $U = U_K\cdots U_2U_1$ is a product of gates, applied right to left.
+\end{enumerate}
+
+\subsection{The Pauli matrices}\label{sec:pauli}
+\begin{equation}
+X = \begin{pmatrix}0&1\\1&0\end{pmatrix},\quad
+Y = \begin{pmatrix}0&-i\\i&0\end{pmatrix},\quad
+Z = \begin{pmatrix}1&0\\0&-1\end{pmatrix}.
+\label{eq:pauli}
+\end{equation}
+They are Hermitian ($P\dg = P$), unitary, square to the identity ($P^2 = \Id$), and anticommute pairwise ($XY = -YX = iZ$, and cyclic). $X$ flips $\ket0\leftrightarrow\ket1$ (the quantum NOT); $Z$ leaves $\ket0$ alone and flips the sign of $\ket1$. Together with $\Id$ they form a basis of all $2\times2$ matrices, and their tensor products (\emph{Pauli strings}, Section~\ref{sec:observables}) form a basis of all $2^N\times2^N$ matrices.
+
+\subsection{Rotation gates, and the two conventions}
+Because $P^2 = \Id$, the matrix exponential of a Pauli has a closed form. Expand the series and group even and odd powers:
+\begin{equation}
+e^{-i\alpha P} = \sum_{k\ge0}\frac{(-i\alpha)^k P^k}{k!}
+= \Big(\sum_{k\ \text{even}}\tfrac{(-i\alpha)^k}{k!}\Big)\Id + \Big(\sum_{k\ \text{odd}}\tfrac{(-i\alpha)^k}{k!}\Big)P
+= \cos\alpha\,\Id - i\sin\alpha\,P .
+\label{eq:paulexp}
+\end{equation}
+The \emph{library} rotation gate uses $\alpha = \theta/2$:
+\begin{equation}
+R_P(\theta) = e^{-i\theta P/2} = \cos\tfrac{\theta}{2}\,\Id - i\sin\tfrac{\theta}{2}\,P,
+\qquad
+R_Y(\theta) = \begin{pmatrix}\cos\frac\theta2 & -\sin\frac\theta2\\ \sin\frac\theta2 & \cos\frac\theta2\end{pmatrix}.
+\label{eq:rot}
+\end{equation}
+The paper (Zhang et al.~\cite{zhang2022}) writes rotations as $e^{-i\theta P}$, i.e.\ $\alpha = \theta$. So one ``paper radian'' is two ``library radians'', and our code applies $R_P(2\theta)$ to keep all parameters in the paper's units (so the variance $1/160$ means what the paper means).
+
+\begin{worked}[: one rotation, step by step]
+Apply $R_Y(\pi/3)$ to $\ket0$ using \eqref{eq:rot}:
+\[
+R_Y(\tfrac\pi3)\ket0 = \begin{pmatrix}\cos\frac\pi6\\ \sin\frac\pi6\end{pmatrix} = \begin{pmatrix}0.866\\0.500\end{pmatrix}.
+\]
+That is exactly the Bloch-sphere state of Section~1: $R_Y(\theta)$ tilts $\ket0$ by the polar angle $\vartheta = \theta$. In general $R_Y(\theta)\ket0$ has $\expval Z = \cos\theta$ in the library convention, and $\cos2\theta$ in the paper's. For $R_X$: $R_X(0.7)\ket0$ has $\expval Z = \cos0.7 = 0.765$ and $\expval Y = -\sin0.7 = -0.644$ (it tilts towards $-Y$ instead of $+X$).
+\end{worked}
+
+\paragraph{Why rotations are natural trainable parameters.} $R_P(\theta)$ is smooth and periodic in $\theta$ (period $4\pi$ for the matrix, $2\pi$ for every measured quantity). At $\theta = 0$ it is the identity. This last fact is the whole idea behind the Gaussian initialisation: small $\theta$ means ``almost do nothing''.
+
+\subsection{Other single-qubit gates}
+The Hadamard $\mathrm{H} = \frac{1}{\sqrt2}\begin{psmallmatrix}1&1\\1&-1\end{psmallmatrix}$ maps $\ket0\mapsto\ket+$ and swaps the $X$ and $Z$ axes: $\mathrm{H}Z\mathrm{H} = X$. We use that identity for measuring in the $X$ basis (Section~\ref{sec:measure}). Any single-qubit unitary can be written as three rotations, e.g.\ $R_Z(\omega)R_Y(\theta)R_Z(\phi)$ up to a global phase~\cite[Thm.~4.1]{nielsen2010}; that is the ``Rot'' gate in strongly entangling layers.
+
+\subsection{Two-qubit gates: CNOT and CZ}
+In the basis $\ket{00},\ket{01},\ket{10},\ket{11}$ (first qubit is the control):
+\begin{equation}
+\mathrm{CNOT} = \begin{pmatrix}1&0&0&0\\0&1&0&0\\0&0&0&1\\0&0&1&0\end{pmatrix},\qquad
+\mathrm{CZ} = \begin{pmatrix}1&0&0&0\\0&1&0&0\\0&0&1&0\\0&0&0&-1\end{pmatrix}.
+\label{eq:cnotcz}
+\end{equation}
+CNOT flips the target when the control is $\ket1$. CZ puts a minus sign on $\ket{11}$ only; it is symmetric in the two qubits and \emph{diagonal}, so it commutes with $Z$ on either qubit. They are related by Hadamards on the target: $\mathrm{CNOT} = (\Id\otimes\mathrm{H})\,\mathrm{CZ}\,(\Id\otimes\mathrm{H})$. Keep the ``CZ commutes with $Z$, CNOT does not'' fact in mind: Blocks~3 and~5 use it to explain why the Gaussian initialisation helps the paper's circuit but not strongly entangling layers.
+
+%=====================================================================
+\section{Entanglement}
+A two-qubit state is a \emph{product state} if it can be written as $\ket a\otimes\ket b$; otherwise it is \emph{entangled}. For two qubits there is a one-line test. Arrange the amplitudes in a $2\times2$ matrix $C = \begin{psmallmatrix}c_{00}&c_{01}\\c_{10}&c_{11}\end{psmallmatrix}$. A product state has $C = a\,b^\top$, a rank-one matrix, so
+\begin{equation}
+\ket\psi \text{ is a product state} \iff \det C = c_{00}c_{11} - c_{01}c_{10} = 0 .
+\label{eq:enttest}
+\end{equation}
+(For more qubits the general tool is the Schmidt decomposition, i.e.\ the SVD of $C$ for a split into two groups~\cite[\S2.5]{nielsen2010}.)
+
+\begin{worked}[: making entanglement]
+\textbf{CNOT on $\ket+\ket0$.} The input $(0.7071, 0, 0.7071, 0)$ becomes $(0.7071,0,0,0.7071)$, the Bell state $(\ket{00}+\ket{11})/\sqrt2$. Test: $\det C = 0.7071\cdot0.7071 - 0 = 0.5 \neq 0$: entangled.
+
+\textbf{CZ on $\ket+\ket+$.} The input $(0.5,0.5,0.5,0.5)$ becomes $(0.5,0.5,0.5,-0.5)$. Test: $\det C = 0.5\cdot(-0.5) - 0.5\cdot0.5 = -0.5\neq0$: also entangled. So a diagonal gate that ``only changes a sign'' still entangles, once the qubits are in superposition.
+
+\textbf{Check on the earlier product state} $(0.6124,0.6124,0.3536,0.3536)$: $\det C = 0.6124\cdot0.3536 - 0.6124\cdot0.3536 = 0$. Product, as built.
+\end{worked}
+
+\begin{keyidea}[: what entanglement buys and costs]
+\begin{itemize}[leftmargin=*]
+\item \textbf{Buys:} correlations no product state can have. For the Bell state, each qubit alone is a fair coin ($\expval{Z_1} = \expval{Z_2} = 0$), yet the two always agree ($\expval{Z_1Z_2} = 1$). Block~6 shows the Heisenberg ground state needs this: the best product state reaches energy $-14$, the entangled ground state $-25.67$.
+\item \textbf{Costs:} it is exactly what makes a state need all $2^N$ amplitudes, and, in deep random circuits, what spreads information over all qubits and flattens the loss landscape (barren plateaus, Block~4).
+\end{itemize}
+\end{keyidea}
+
+%=====================================================================
+\section{Measurement and the Born rule}\label{sec:measure}
+
+\subsection{Measuring in the computational basis}
+Measuring all qubits of $\ket\psi = \sum_b c_b\ket b$ returns the bit string $b$ with probability
+\begin{equation}
+p(b) = |c_b|^2 \qquad\text{(Born rule)}.
+\label{eq:born}
+\end{equation}
+The state is then destroyed (it ``collapses'' to $\ket b$), so to learn more you must prepare the state again and repeat. One preparation-and-measurement is a \textbf{shot}.
+
+We record outcomes as eigenvalues of $Z$: bit $0\mapsto+1$, bit $1\mapsto-1$. Then the average of many single-qubit outcomes estimates
+\begin{equation}
+\expval{Z} = (+1)\,p(0) + (-1)\,p(1) = p(0) - p(1) = \braket{\psi|Z|\psi}.
+\label{eq:expz}
+\end{equation}
+
+\begin{worked}[: from amplitudes to the measured average]
+For $0.866\ket0 + 0.5\ket1$: $p(0) = 0.75$, $p(1) = 0.25$, so $\expval Z = 0.75 - 0.25 = 0.5$. With matrices: $\braket{\psi|Z|\psi} = 0.866^2 - 0.5^2 = 0.5$. In an experiment with $T = 1000$ shots you might see 752 zeros and 248 ones, an estimate $(752-248)/1000 = 0.504$.
+\end{worked}
+
+\subsection{Multi-qubit terms: multiply the outcomes}
+$Z_iZ_j$ has eigenvalue $+1$ when qubits $i,j$ agree and $-1$ when they differ. So in each shot you multiply the two $\pm1$ outcomes, and average:
+\begin{equation}
+\expval{Z_iZ_j} = \E[\,s_i s_j\,],\qquad s_k\in\{+1,-1\}.
+\label{eq:zz}
+\end{equation}
+For the Bell state every shot gives $00$ or $11$, so $s_1s_2 = +1$ always and $\expval{Z_1Z_2} = 1$, while $\expval{Z_1} = 0$. The same rule extends to any number of qubits: a Pauli string on $S$ qubits is measured by multiplying $S$ outcomes. If each factor tends to be ``noisy'' the product averages towards zero quickly; Block~4 makes this the heart of the local-vs-global story.
+
+\subsection{Measuring \texorpdfstring{$X$}{X} or \texorpdfstring{$Y$}{Y}}
+Hardware only measures in the $Z$ basis. To measure $X$, apply $\mathrm H$ first: since $\mathrm HZ\mathrm H = X$,
+\[
+\braket{\psi|X|\psi} = \braket{\psi|\mathrm HZ\mathrm H|\psi} = \big(\mathrm H\ket\psi\big)\dg Z\big(\mathrm H\ket\psi\big),
+\]
+so ``rotate, then measure $Z$'' gives $\expval X$. For $Y$ apply $S\dg$ and then $\mathrm H$ (with $S = \mathrm{diag}(1,i)$) before measuring, since $S\mathrm HZ\mathrm HS\dg = SXS\dg = Y$. Terms that need the same rotations can share shots: all $Z_iZ_{i+1}$ terms of the Heisenberg Hamiltonian come from one setting, all $X_iX_{i+1}$ from another, all $Y_iY_{i+1}$ from a third. That is why one energy evaluation costs 3 circuit settings in our shot-cost experiment.
+
+%=====================================================================
+\section{Observables, Hamiltonians and Pauli strings}\label{sec:observables}
+
+\begin{definition}[Observable]
+A Hermitian matrix $O = O\dg$. Its eigenvalues are the possible measurement outcomes and, with spectral decomposition $O = \sum_k \lambda_k \ket{v_k}\bra{v_k}$,
+\begin{equation}
+\expval{O} = \braket{\psi|O|\psi} = \sum_k \lambda_k\,|\braket{v_k|\psi}|^2,
+\label{eq:obs}
+\end{equation}
+the eigenvalues weighted by their probabilities. In particular $\lambda_{\min}\le\expval O\le\lambda_{\max}$.
+\end{definition}
+
+\begin{definition}[Pauli string and locality]
+A Pauli string is a tensor product $P_1\otimes\cdots\otimes P_N$ with $P_k\in\{\Id,X,Y,Z\}$. Its \emph{weight} or \emph{locality} $S$ is the number of non-identity factors. There are $4^N$ Pauli strings and they form an orthogonal basis (under $\langle A,B\rangle = \Tr A\dg B$) of all $2^N\times2^N$ matrices, so every observable is a weighted sum of them.
+\end{definition}
+
+A \textbf{Hamiltonian} $H$ is the observable whose expectation value is the energy. The Heisenberg chain used in the paper and in our experiments is
+\begin{equation}
+H = \sum_{i=1}^{N-1}\big(X_iX_{i+1} + Y_iY_{i+1} + Z_iZ_{i+1}\big),
+\label{eq:heis}
+\end{equation}
+a sum of $3(N-1)$ Pauli strings, each of weight $S = 2$; for $N = 15$ that is 42 terms. By linearity $\expval H$ is the sum of the 42 measured averages. Our classifier's observable is the single weight-one string $Z_1$ ($Z$ on the first qubit; the slides call it $Z_0$ because they count qubits from 0), so $S = 1$.
+
+\begin{worked}[: the smallest Heisenberg chain]
+For $N = 2$, $H = XX + YY + ZZ$ is a $4\times4$ matrix with eigenvalues $\{-3, 1, 1, 1\}$. The eigenvalue $+1$ belongs to the three \emph{triplet} states (including $\ket{00}$ and $\ket{11}$), and $-3$ to the \emph{singlet} $(\ket{01}-\ket{10})/\sqrt2$, which is entangled. So the ground state of even the smallest chain is entangled, and $\ket{00}$, the state our circuit produces at $\theta = 0$, sits at the \emph{top} of the spectrum: $\braket{00|H|00} = 0 + 0 + 1 = 1$. For $N = 15$ the same reasoning gives $\braket{0\cdots0|H|0\cdots0} = 14$ (fourteen $ZZ$ bonds at $+1$), which is why zero initialisation starts at energy $+14$.
+\end{worked}
+
+\begin{mlbox}[: the loss is an observable]
+In ML the loss is a function you choose. In a variational circuit the model's output is $f(\theta) = \braket{\psi(\theta)|O|\psi(\theta)}$ for a fixed observable $O$; the loss is either $f$ itself (Heisenberg: $\Loss = \expval H$) or a classical function of it (classifier: $\Loss = \frac1B\sum_i(f(x_i;\theta) - y_i)^2$). Choosing $O$ is like choosing the output layer, and its locality $S$ will turn out to control trainability.
+\end{mlbox}
+
+%=====================================================================
+\section{Shot noise: estimating an average from samples}\label{sec:shots}
+A single-qubit $Z$ outcome $s\in\{\pm1\}$ with mean $\mu = \expval Z$ has variance $\E[s^2] - \mu^2 = 1 - \mu^2$. Averaging $T$ independent shots gives the estimator $\hat\mu = \frac1T\sum_t s_t$ with
+\begin{equation}
+\E[\hat\mu] = \mu,\qquad \Var[\hat\mu] = \frac{1-\mu^2}{T},\qquad \mathrm{SE}(\hat\mu) = \sqrt{\frac{1-\mu^2}{T}} \le \frac{1}{\sqrt T}.
+\label{eq:shotvar}
+\end{equation}
+By the central limit theorem $\hat\mu$ is approximately Gaussian for large $T$, and Hoeffding's inequality gives the non-asymptotic bound $\Pr(|\hat\mu-\mu|\ge\epsilon)\le2e^{-T\epsilon^2/2}$.
+
+\begin{worked}[: how many shots do you need?]
+\begin{enumerate}[leftmargin=*]
+\item $\mu = 0.4$, $T = 1000$: $\mathrm{SE} = \sqrt{0.84}/\sqrt{1000} = 0.029$. The estimate is $0.40\pm0.03$; its sign is certain.
+\item You need to resolve a gradient component of size $g = 0.005$ (typical for 15 qubits with uniform initialisation). For $\mathrm{SE}\lesssim g$ you need $T \gtrsim 1/g^2 = 40{,}000$ shots for \emph{each} circuit that enters that gradient component, and every component needs its own circuits (Block~2). This is the practical meaning of a barren plateau: the signal drops below the measurement noise.
+\end{enumerate}
+\end{worked}
+
+\begin{ourwork}
+Most of our noiseless runs used exact expectation values (a simulator can compute $\braket{\psi|O|\psi}$ directly, $T = \infty$). The shot-cost experiment (slide 14) is the one that actually samples: at 8 qubits, gradients estimated with 100 shots per circuit already trained as fast as exact gradients, because there the gradients were much larger than $1/\sqrt{100} = 0.1$.
+\end{ourwork}
+
+%=====================================================================
+\section{Density matrices: states with classical uncertainty}\label{sec:density}
+A state vector describes a system we know perfectly. When there is classical uncertainty (``with probability $p_k$ the state is $\ket{\psi_k}$''), we use the density matrix
+\begin{equation}
+\rho = \sum_k p_k\,\ket{\psi_k}\bra{\psi_k},\qquad \rho\succeq0,\quad \Tr\rho = 1,
+\qquad \expval{O} = \Tr(\rho\,O).
+\label{eq:rho}
+\end{equation}
+A pure state has $\rho = \ket\psi\bra\psi$ and purity $\Tr\rho^2 = 1$; mixed states have $\Tr\rho^2 < 1$. The maximally mixed qubit $\Id/2$ has $\expval X = \expval Y = \expval Z = 0$: the centre of the Bloch \emph{ball}.
+
+Gates act as $\rho\mapsto U\rho U\dg$. Noise acts as a \emph{quantum channel}, a linear map that need not be unitary. The simplest is the depolarising channel,
+\begin{equation}
+\mathcal D_p(\rho) = (1-p)\,\rho + p\,\frac{\Id}{2},
+\qquad\Rightarrow\qquad \expval{Z}\ \mapsto\ (1-p)\expval{Z},
+\label{eq:depol}
+\end{equation}
+which shrinks the Bloch vector by $1-p$ (Block~8 covers $T_1$, $T_2$ and readout errors).
+
+\begin{worked}[: why noise punishes deep circuits]
+Pretend each two-qubit gate on a term's path shrinks it by $1-p$ with $p = 0.01$ (a typical two-qubit error rate; real noise is more structured). After 17 gates (our 5-qubit circuit at 1 block) the factor is $0.99^{17} = 0.84$; after 154 gates (8 blocks) it is $0.99^{154} = 0.21$. Signals and their gradients fade exponentially in depth: the \emph{noise-induced} barren plateau. This is why our device-noise results get worse with depth for every initialisation, and why keeping each term's ``light cone'' small matters (Blocks~3 and~8).
+\end{worked}
+
+\begin{keyidea}[: the cost of noisy simulation]
+$\rho$ is a $2^N\times2^N$ matrix: $4^N$ complex entries. At $N = 5$ that is 16 KB; at $N = 15$ it is 17.2 GB. This is why our noisy (density-matrix) simulations stop at 5--7 qubits while noiseless ones reach 15.
+\end{keyidea}
+
+%=====================================================================
+\section{Putting it together: what a variational circuit computes}
+Every model in this project has the same three stages:
+\begin{equation}
+\ket{0}^{\otimes N}\ \xrightarrow{\ \text{encode } x\ }\ \ket{\phi(x)}\ \xrightarrow{\ U(\theta)\ }\ \ket{\psi(x,\theta)}\ \xrightarrow{\ \text{measure } O\ }\ f(x,\theta) = \braket{\psi(x,\theta)|O|\psi(x,\theta)} .
+\label{eq:pipeline}
+\end{equation}
+(The Heisenberg task has no data, so the first arrow is skipped.) The output $f$ is a deterministic, smooth function of $\theta$ (a trigonometric polynomial, as Block~2 shows), but on hardware we only ever see a noisy estimate of it from $T$ shots. Block~2 explains how to differentiate it; Block~3 what the gates mean physically; Block~4 why its gradient can vanish.
+
+\begin{pitfall}
+Do not confuse three different counts: $N$ (qubits; sets the $2^N$ state size), $S$ (qubits in one measured term; sets trainability), and the number of measured \emph{terms} (42 for Heisenberg; sets measurement cost). Averaging $\expval{Z_q}$ over all 15 qubits is 15 terms of $S=1$, not one term of $S=15$.
+\end{pitfall}
+
+%=====================================================================
+\section{Check your understanding}
+\begin{enumerate}[leftmargin=*]
+\item A 3-qubit state has amplitudes $c_{000} = c_{111} = 1/\sqrt2$, all others zero. What are $\expval{Z_1}$, $\expval{Z_1Z_2}$ and $\expval{Z_1Z_2Z_3}$?
+\item Show that $R_Y(\theta)\ket0$ has $\expval Z = \cos\theta$, and convert to the paper's convention.
+\item Is $(\ket{00}+\ket{01}+\ket{10}+\ket{11})/2$ entangled? Is $(\ket{00}+\ket{01}+\ket{10})/\sqrt3$?
+\item How many shots do you need to estimate $\expval{Z}\approx0$ to a standard error of $0.01$?
+\item How much memory does a 20-qubit state vector need? A 10-qubit density matrix?
+\item Why is the energy of $\ket{0}^{\otimes15}$ under \eqref{eq:heis} equal to $+14$ and not $+42$?
+\end{enumerate}
+
+\subsection*{Answers}
+\begin{enumerate}[leftmargin=*]
+\item Outcomes are $000$ or $111$ with probability $\tfrac12$ each. $Z_1$: $+1$ or $-1$, mean $0$. $Z_1Z_2$: $(+1)(+1)$ or $(-1)(-1)$, always $+1$, mean $1$. $Z_1Z_2Z_3$: $+1$ or $-1$, mean $0$. (This is the GHZ state.)
+\item $R_Y(\theta)\ket0 = (\cos\frac\theta2,\sin\frac\theta2)$, so $\expval Z = \cos^2\frac\theta2 - \sin^2\frac\theta2 = \cos\theta$. Paper: $\tilde R_Y(\theta) = R_Y(2\theta)$, so $\expval Z = \cos2\theta$.
+\item First: $C = \frac12\begin{psmallmatrix}1&1\\1&1\end{psmallmatrix}$, $\det C = 0$: product ($\ket+\ket+$). Second: $\det C = \frac13(0) - \frac13 = -\frac13\neq0$: entangled.
+\item $\mathrm{SE} = \sqrt{1-0}/\sqrt T = 0.01\Rightarrow T = 10{,}000$.
+\item $2^{20}\times16$ B $= 16.8$ MB; $4^{10}\times16$ B $= 16.8$ MB. A 10-qubit density matrix costs as much as a 20-qubit state vector.
+\item In $\ket{0\cdots0}$, each $Z_iZ_{i+1}$ gives $+1$ (14 bonds), but $\expval{X_iX_{i+1}} = \expval{Y_iY_{i+1}} = 0$ because $\ket0$ has $\expval X = \expval Y = 0$ on every qubit.
+\end{enumerate}
+
+%=====================================================================
+\begin{thebibliography}{9}
+\bibitem{nielsen2010} M.~A. Nielsen and I.~L. Chuang, \emph{Quantum Computation and Quantum Information}, 10th anniversary ed., Cambridge University Press, 2010. \textbf{Read:} \S1.2 (qubits), \S1.3 (gates), \S2.1 (linear algebra, tensor products, Pauli matrices), \S2.2 (postulates; \S2.2.3 measurement, \S2.2.5 projective measurement and expectation values), \S2.4 (density operator), \S2.5 (Schmidt decomposition), \S4.2 (single-qubit operations, rotations, Thm.~4.1 Z--Y decomposition), \S4.3 (controlled operations), \S8.3 (noise channels, depolarising channel). \href{https://doi.org/10.1017/CBO9780511976667}{doi:10.1017/CBO9780511976667}
+
+\bibitem{mermin2007} N.~D. Mermin, \emph{Quantum Computer Science: An Introduction}, Cambridge University Press, 2007. \textbf{Read:} Ch.~1 (cbits and qbits, written for computer scientists; the gentlest rigorous introduction). \href{https://doi.org/10.1017/CBO9780511813870}{doi:10.1017/CBO9780511813870}
+
+\bibitem{schuld2021book} M.~Schuld and F.~Petruccione, \emph{Machine Learning with Quantum Computers}, 2nd ed., Springer, 2021. \textbf{Read:} the chapter on quantum information (the same material from an ML viewpoint). \href{https://doi.org/10.1007/978-3-030-83098-4}{doi:10.1007/978-3-030-83098-4}
+
+\bibitem{preskill} J.~Preskill, \emph{Lecture Notes for Physics 219: Quantum Computation}, Caltech. \textbf{Read:} Ch.~2 (foundations: states, measurement, density operators) and Ch.~3 (channels). \url{http://theory.caltech.edu/~preskill/ph219/}
+
+\bibitem{zhang2022} K.~Zhang, L.~Liu, M.-H. Hsieh and D.~Tao, ``Escaping from the barren plateau via Gaussian initializations in deep variational quantum circuits,'' \emph{NeurIPS} 35 (2022). \textbf{Read:} \S2 (notation and the rotation convention $e^{-i\theta P}$), \S5 (the Heisenberg experiment). \href{https://arxiv.org/abs/2203.09376}{arXiv:2203.09376}
+\end{thebibliography}
+
+\end{document}
