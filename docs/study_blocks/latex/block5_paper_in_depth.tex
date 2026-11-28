@@ -1,0 +1,299 @@
+\documentclass[11pt]{article}
+\input{common/preamble.tex}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{quantikz2,arrows.meta,positioning}
+
+\title{Study Block 5\\[4pt]\large The paper in depth: Zhang et al., NeurIPS 2022}
+\author{ENGI 9882 project study material}
+\date{Prepared Nov 28, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This block works through the theory of the paper we reproduced~\cite{zhang2022,zhangsupp}: the circuit family it covers, the exact statement of Theorem~4.1, the two technical lemmas behind it (derived in full), the structure of the proof step by step (with the line that uses CZ), why the resulting bound is valid but loose (with our measurements), Theorem~4.2 and Corollary~4.3 for correlated parameters, global observables and measurement noise, and what the theorems do \emph{not} cover. Equation and lemma numbers refer to the paper and its supplement; read them side by side. Figures: \texttt{figs/make\_block5\_figs.py}.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+%=====================================================================
+\section{The setting of Theorem 4.1}
+
+\subsection{The circuit family (the paper's Figure 1)}
+The paper's convention is $R_P(\theta) = e^{-i\theta P}$ (no $\frac12$; Block~1). The circuit $V(\theta)$ acting on $N$ qubits is:
+\begin{enumerate}[leftmargin=*]
+\item $L$ layers, each consisting of a single-qubit rotation $e^{-i\theta_{\ell,n}G_{\ell,n}}$ on \emph{every} qubit $n$, followed by a layer of CZ gates on any pairs of qubits;
+\item each generator $G_{\ell,n}$ is a Hermitian unitary that \textbf{anticommutes with $Z$} (so $X$, $Y$, or any $\cos\phi\,X + \sin\phi\,Y$; not $Z$);
+\item then a final $R_X$ layer and a final $R_Y$ layer (parameters $\theta_{L+1}$, $\theta_{L+2}$);
+\item the cost is a single Pauli string, $f(\theta) = \Tr[\sigma_{\mathbf i}\,V(\theta)\rho_{\rm in}V(\theta)\dg]$, with $\sigma_{\mathbf i} = \sigma_{i_1}\otimes\cdots\otimes\sigma_{i_N}$, $i_m\in\{0,1,2,3\}$ ($\sigma_0 = \Id$, $\sigma_{1,2,3} = X,Y,Z$), acting non-trivially on $S$ qubits.
+\end{enumerate}
+Our circuit (CZ ring $\to R_X\to R_Y$, 10 blocks) fits: its 20 rotation layers are the $L = 18$ layers plus the final $R_X$, $R_Y$ pair, and a ``CZ layer'' may be empty between the $R_X$ and $R_Y$ layers of one block. $\rho_{\rm in}$ is arbitrary: $\ket{0\cdots0}$ for Heisenberg, the data-encoded state for the classifier.
+
+\subsection{The statement}
+\begin{keyidea}[: Theorem 4.1 (paper, Eq.~(4))]
+If every parameter is drawn independently from $\mathcal N\big(0,\gamma^2\big)$ with $\gamma^2 = \dfrac{1}{4S(L+2)}$, then
+\begin{equation}
+\E_\theta\,\|\nabla_\theta f\|^2\ \ge\ \frac{L}{S^S\,(L+2)^{S+1}}\ \Tr\!\big[\sigma_{\mathbf j}\,\rho_{\rm in}\big]^2,
+\label{eq:thm41}
+\end{equation}
+where $\sigma_{\mathbf j}$ is $\sigma_{\mathbf i}$ with every non-identity factor replaced by $Z$.
+\end{keyidea}
+
+\paragraph{Reading it.} The right side contains $S$ and $L$ but not $N$: the floor does not shrink with the number of qubits. It shrinks polynomially in depth ($\sim L^{-S}$) and super-exponentially in the locality $S$ (the $S^S$ factor). The factor $\Tr[\sigma_{\mathbf j}\rho_{\rm in}]^2$ asks how much the input ``sees'' the $Z$-version of the observable; for $\ket{0\cdots0}$ it is 1.
+
+\begin{worked}[: our two tasks]
+\begin{center}\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}lcccl@{}}
+\toprule
+Task & $S$ & $L$ & $\gamma^2$ & floor $L/(S^S(L+2)^{S+1})$\\
+\midrule
+Heisenberg, one term $X_iX_{i+1}$ etc. & 2 & 18 & $1/(4\cdot2\cdot20) = 1/160$ & $18/(4\cdot20^3) = 5.6\times10^{-4}$\\
+Classifier, $Z_1$ & 1 & 18 & $1/(4\cdot1\cdot20) = 1/80$ & $18/20^2 = 0.045\times\Tr[Z_1\rho_{\rm in}]^2$\\
+\bottomrule
+\end{tabular}
+\end{center}
+For Heisenberg, $\Tr[Z_iZ_{i+1}\ket{0\cdots0}\bra{0\cdots0}] = 1$. For the classifier, $\Tr[Z_1\rho_{\rm in}]$ is the encoded image's $\expval{Z_1}$, so the floor depends on the data point. Note that the theorem is per Pauli term: for $H = \sum_k h_k$ it bounds each $\|\nabla\expval{h_k}\|^2$, not $\|\nabla\expval H\|^2$ (gradients of different terms could partly cancel).
+\end{worked}
+
+%=====================================================================
+\section{The two lemmas (supplement, Appendix B)}
+
+\subsection{The key identity}
+Let $V = e^{-i\theta G}$ with $G$ a Hermitian unitary ($G^2 = \Id$) that anticommutes with $O$. Then $V = \cos\theta\,\Id - i\sin\theta\,G$ and
+\[
+V\dg OV = \cos^2\theta\,O + \sin^2\theta\,GOG + i\sin\theta\cos\theta\,(GO - OG).
+\]
+Anticommutation gives $GOG = -OGG = -O$ and $GO - OG = 2GO$, so
+\begin{equation}
+\Tr[O\,V\rho V\dg] = \cos2\theta\;\Tr[O\rho] + \sin2\theta\;\Tr[iGO\rho].
+\label{eq:keyid}
+\end{equation}
+A rotation whose generator anticommutes with the observable \emph{rotates} the observable between two operators, $O$ and $iGO$ (for $O = Z$, $G = X$: $iXZ = Y$). This is the paper-convention version of the Block~3 conjugation rules.
+
+\subsection{Lemma B.1: the expected square}
+\begin{keyidea}[: Lemma B.1]
+For $\theta\sim\mathcal N(0,\gamma^2)$ and $O$ anticommuting with $G$:
+\begin{equation}
+\E_\theta\,\Tr[OV\rho V\dg]^2\ \ge\ (1-4\gamma^2)\,\Tr[O\rho]^2 + 4\gamma^2(1-4\gamma^2)\,\Tr[iGO\rho]^2.
+\label{eq:lemB1}
+\end{equation}
+\end{keyidea}
+\begin{proof}[Derivation]
+Square \eqref{eq:keyid} and average. The cross term has $\E[\sin2\theta\cos2\theta] = \frac12\E[\sin4\theta] = 0$ (odd function, symmetric distribution). For a Gaussian, $\E[\cos k\theta] = e^{-k^2\gamma^2/2}$, so
+\[
+\E[\cos^22\theta] = \frac{1+\E\cos4\theta}{2} = \frac{1+e^{-8\gamma^2}}{2},\qquad
+\E[\sin^22\theta] = \frac{1-e^{-8\gamma^2}}{2}.
+\]
+Use $e^{-x}\ge1-x$ for the first and $e^{-x}\le1-x+\frac{x^2}{2}$ for the second, with $x = 8\gamma^2$:
+\[
+\E[\cos^22\theta]\ge1-4\gamma^2,\qquad \E[\sin^22\theta]\ge\frac{8\gamma^2 - 32\gamma^4}{2} = 4\gamma^2(1-4\gamma^2). \qedhere
+\]
+\end{proof}
+
+\begin{ourwork}[: we checked Lemma B.1 numerically (E0)]
+With $\gamma^2 = 1/160$ and $\Tr[iGO\rho] = 0$, the exact value is $\E[\cos^22\theta] = (1+e^{-0.05})/2 = 0.97561$. Our sampled check gave $0.97561\pm0.00011$, and using the library convention by mistake gives $0.99379$, clearly different. This is how we confirmed that our code uses the paper's units. Figure~\ref{fig:lemB1} shows how tight the two lower bounds are.
+\end{ourwork}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figs/b5_lemmaB1.pdf}
+\caption{The exact Gaussian averages in Lemma B.1 and the lower bounds the paper uses. For small $\gamma^2$ the bounds are nearly tight; the looseness of Theorem~4.1 comes from elsewhere (Section~4).}
+\label{fig:lemB1}
+\end{figure}
+
+\subsection{Lemma B.2: the expected squared derivative}
+Differentiating \eqref{eq:keyid}: $\partial_\theta\Tr[OV\rho V\dg] = -2\sin2\theta\,\Tr[O\rho] + 2\cos2\theta\,\Tr[iGO\rho]$. The same Gaussian averages give
+\begin{equation}
+\E_\theta\Big(\partial_\theta\Tr[OV\rho V\dg]\Big)^2\ \ge\ (1-4\gamma^2)\Big(\partial_\theta\Tr[OV\rho V\dg]\Big|_{\theta=0}\Big)^2 + 16\gamma^2(1-4\gamma^2)\,\Tr[O\rho]^2.
+\label{eq:lemB2}
+\end{equation}
+The second term is the important one: even if the derivative is zero at $\theta = 0$ (as for zero initialisation on Heisenberg), the Gaussian spread produces an expected squared derivative of order $16\gamma^2\Tr[O\rho]^2$. A little randomness around zero is what creates the gradient.
+
+%=====================================================================
+\section{The proof of Theorem 4.1, step by step (supplement, Appendix C)}
+
+\paragraph{Step 0: keep only some derivatives.} The squared gradient norm is a sum of squared partial derivatives, all non-negative, so dropping terms gives a lower bound. Keep only the parameters in layers $q = 1,\dots,L$ on the $S$ measured qubits $n\in I_S$ (supplement Eq.~(107)):
+\[
+\E\|\nabla f\|^2\ \ge\ \sum_{q=1}^{L}\sum_{n\in I_S}\E\Big(\frac{\partial f}{\partial\theta_{q,n}}\Big)^2 .
+\]
+There are $LS$ such terms. It remains to show each is at least $\big(S(L+2)\big)^{-(S+1)}\Tr[\sigma_{\mathbf j}\rho_{\rm in}]^2$ (Eq.~(108)); then $LS\cdot S^{-(S+1)}(L+2)^{-(S+1)} = L/(S^S(L+2)^{S+1})$.
+
+\paragraph{Steps 1--5: peel the circuit from the end, one layer at a time.} Figure~\ref{fig:proofflow} shows the chain. At each layer, average over that layer's parameters with Lemma B.1 (or B.2 for the differentiated one), keep only one branch of the lower bound, and move to the previous layer.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[node distance=3mm, box/.style={draw,rounded corners,align=left,text width=0.86\textwidth,inner sep=5pt,font=\small}, >={Stealth}]
+\node[box,fill=claret!6] (a) {\textbf{1. Final $R_Y$ and $R_X$ layers} (Eqs.~112--114). Each $X$ or $Y$ factor of $\sigma_{\mathbf i}$ is turned into $Z$ via the $4\gamma^2(1-4\gamma^2)$ branch of Lemma B.1; each factor already $Z$ keeps the $(1-4\gamma^2)$ branch. Result: the observable is now the $Z$-string $\sigma_{\mathbf j}$, at a cost of roughly $(4\gamma^2)^S$.};
+\node[box,fill=green!5,below=of a] (b) {\textbf{2. Each CZ layer} (Eqs.~115--116, 120--121). $\mathrm{CZ}\,(\sigma_j\otimes\sigma_k)\,\mathrm{CZ}\dg = \sigma_j\otimes\sigma_k$ for $j,k\in\{0,3\}$: a $Z$-string passes through \emph{unchanged}. No cost, and the support stays on the same $S$ qubits.};
+\node[box,fill=gray!5,below=of b] (c) {\textbf{3. Rotation layers $L,\dots,q+1$} (Eq.~117--118). Each acts on the $S$ measured qubits with generators anticommuting with $Z$; Lemma B.1, $(1-4\gamma^2)$ branch, so the $Z$-string survives. Cost $(1-4\gamma^2)^S$ per layer.};
+\node[box,fill=blue!5,below=of c] (d) {\textbf{4. Layer $q$} (Eq.~119). The differentiated parameter $\theta_{q,n}$ uses Lemma B.2's $16\gamma^2(1-4\gamma^2)$ branch; the other $S-1$ measured qubits use $(1-4\gamma^2)$.};
+\node[box,fill=gray!5,below=of d] (e) {\textbf{5. Layers $q-1,\dots,1$} (Eqs.~120--123). Same as step 3, down to $\Tr[\sigma_{\mathbf j}\rho_{\rm in}]^2$.};
+\node[box,fill=claret!10,below=of e] (f) {\textbf{Collect} (Eqs.~124--127): $\displaystyle \E\Big(\tfrac{\partial f}{\partial\theta_{q,n}}\Big)^2\ \ge\ 4\,(4\gamma^2)^{S+1}(1-4\gamma^2)^{S(L+2)}\,\Tr[\sigma_{\mathbf j}\rho_{\rm in}]^2$.};
+\foreach \x/\y in {a/b,b/c,c/d,d/e,e/f} \draw[->,thick] (\x.south) -- (\y.north);
+\end{tikzpicture}
+\caption{The structure of the proof of Theorem~4.1.}
+\label{fig:proofflow}
+\end{figure}
+
+\paragraph{Step 6: choose $\gamma^2$.} With $\gamma^2 = 1/(4S(L+2))$, i.e.\ $4\gamma^2 = 1/x$ with $x = S(L+2)$, the collected bound is $4x^{-(S+1)}(1-1/x)^x\,\Tr[\cdot]^2$. The function $g(x) = (1-1/x)^x$ increases for $x\ge2$ towards $e^{-1}$, so $g(x)\ge g(2) = \frac14$, which cancels the 4 and gives Eq.~(108).
+
+\begin{keyidea}[: why this particular variance]
+The proof multiplies $S(L+2)$ factors of $(1-4\gamma^2)$, one for every rotation on the measured qubits. Choosing $4\gamma^2 = 1/(S(L+2))$ makes their product $(1-1/x)^x\approx e^{-1}$, a constant, \emph{however deep the circuit}. A larger variance would let the product decay exponentially in depth; a smaller one would shrink the $(4\gamma^2)^{S+1}$ factor that creates the gradient. The rule balances the two, exactly as Xavier/He initialisation balances signal growth and decay through layers.
+\end{keyidea}
+
+\begin{worked}[: the chain for our Heisenberg terms]
+$S = 2$, $L = 18$, $x = 40$, $4\gamma^2 = 1/40$. Per partial derivative: $4\cdot(1/40)^3\cdot(1-1/40)^{40} = 4\cdot1.5625\times10^{-5}\cdot0.363 = 2.27\times10^{-5}$, which the proof rounds down to $(1/40)^3 = 1.5625\times10^{-5}$. Times $LS = 36$ derivatives: $5.6\times10^{-4}$, the floor in the table above.
+\end{worked}
+
+\subsection{Where the assumptions are used}
+\begin{itemize}[leftmargin=*]
+\item \textbf{CZ only} (step 2). The identity $\mathrm{CZ}(Z\otimes\Id)\mathrm{CZ}\dg = Z\otimes\Id$ keeps the $Z$-string on the same $S$ qubits through every entangling layer. A CNOT maps $Z_{\rm target}\mapsto Z_{\rm control}Z_{\rm target}$, so the string grows, $S$ effectively increases layer by layer, and the $S^S$ in the floor explodes. This is the formal version of the Block~3 explanation for strongly entangling layers.
+\item \textbf{Generators anticommuting with $Z$} (steps 1, 3--5). Needed for \eqref{eq:keyid}. A $Z$ rotation commutes with the $Z$-string, contributes nothing and, next to CZs, is redundant; that is why the ansatz uses $R_X$ and $R_Y$. Strongly entangling layers' Rot gates include $R_Z$ factors.
+\item \textbf{Independent parameters} (Lemma B.1 is applied to one parameter at a time). Shared parameters need Theorem~4.2.
+\item \textbf{A single Pauli string} as observable. Sums are handled term by term.
+\end{itemize}
+
+%=====================================================================
+\section{The bound is valid but loose}
+The proof keeps one branch of each lemma and discards all the others, and it discards every parameter not on the measured qubits. The real gradient collects contributions from all of them. Our E1 experiment measured $\E\|\nabla f\|^2$ for one $Z_1Z_2$ term with Gaussian initialisation (100 draws per setting, 4--14 qubits; it is flat in $N$, as the theorem predicts):
+
+\begin{center}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+depth $L$ (blocks) & 2 (2) & 8 (5) & 18 (10) & 38 (20)\\
+\midrule
+floor $L/(4(L+2)^3)$ & $7.8\times10^{-3}$ & $2.0\times10^{-3}$ & $5.6\times10^{-4}$ & $1.5\times10^{-4}$\\
+measured $\E\|\nabla f\|^2$ & 3.4 & 8.7 & 17 & 33\\
+ratio & $437\times$ & $4{,}341\times$ & $\sim31{,}000\times$ & $\sim223{,}000\times$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Not one of 2{,}400 individual draws fell below the floor. The floor falls with depth while the measured gradient \emph{grows} with depth (more parameters, each contributing), so the gap widens (Figure~\ref{fig:boundmeas}).
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.68\textwidth]{figs/b5_bound_vs_measured.pdf}
+\caption{Theorem~4.1's floor for $S = 1,2,4$ against our measured gradients for $S = 2$. Ratios computed from the rounded values shown; the table uses the unrounded log values.}
+\label{fig:boundmeas}
+\end{figure}
+
+\begin{pitfall}[: what the theorem does not say]
+\begin{itemize}[leftmargin=*]
+\item It is a statement about the \emph{start}. It says nothing about later iterations; the paper argues (\S4.1) that a large gradient is only needed at the start, since later a small gradient just means convergence.
+\item It is an \emph{expectation} over the Gaussian, not a guarantee for every draw (although we saw none fall below).
+\item It is about the gradient \emph{norm}, not about reaching a good minimum. The paper's argument for good minima near the start relies on over-parameterised circuits having benign landscapes~\cite{larocca2023}.
+\item It covers neither device noise nor the optimiser; those are our Q3 and Q4.
+\item The paper's \S4 introduction says the gradient is ``upper bounded'' by $1/\mathrm{poly}$; from the theorem it is clearly a \emph{lower} bound (a slip worth noting in the report).
+\end{itemize}
+\end{pitfall}
+
+%=====================================================================
+\section{Theorem 4.2: correlated parameters and global observables}
+
+\subsection{The setting}
+Chemistry circuits reuse one parameter in several gates (e.g.\ a Givens rotation, which moves an electron between two orbitals and is built from several gates sharing $\theta$). The paper writes the circuit as $\prod_{j}V_j(\theta_j)$ with
+\begin{equation}
+V_j(\theta_j) = \prod_{k=1}^{h_j}W_{jk}\,e^{-i\frac{\theta_j}{a_j}G_{jk}},
+\label{eq:corr}
+\end{equation}
+where $h_j$ is how many gates share $\theta_j$, $a_j$ a scale factor, $W_{jk}$ fixed gates, and the observable $O$ is arbitrary (e.g.\ a molecular Hamiltonian, which is global).
+
+\begin{keyidea}[: Theorem 4.2 (paper, Eq.~(8))]
+For any parameter $\theta_\ell$ and any $\epsilon\in(0,1)$,
+\begin{equation}
+\E_\theta\Big(\frac{\partial f}{\partial\theta_\ell}\Big)^2\ \ge\ (1-\epsilon)\Big(\frac{\partial f}{\partial\theta_\ell}\Big|_{\theta=0}\Big)^2
+\quad\text{if}\quad
+\gamma_j^2\le\frac{a_j^2\,\epsilon}{16h_j^2\big(3h_j(h_j-1)+1\big)L\,\|O\|_2^2}\Big(\frac{\partial f}{\partial\theta_\ell}\Big|_{\theta=0}\Big)^2 .
+\label{eq:thm42}
+\end{equation}
+\end{keyidea}
+
+\paragraph{Reading it.} The Gaussian start keeps at least a fraction $1-\epsilon$ of the squared gradient you would have at exactly $\theta = 0$, provided the variance is small enough. It is a perturbation (smoothness) result: the derivative is a trigonometric polynomial in each parameter (Block~2), so within a small enough ball around $0$ it cannot fall far below its value at $0$. The allowed variance shrinks with depth ($1/L$), with parameter sharing ($h_j^4$ roughly), and with the observable's norm.
+
+\begin{worked}[: the paper's LiH numbers]
+LiH, 10 qubits, 24 Givens rotations, $L = 24$, $h = a = 8$ for the 4-qubit gates, $\epsilon = \frac12$, with $\|O\|$ and the gradient factor treated as 1 and $16h^2(3h(h-1)+1) = 173{,}056$ rounded up to $48h^4 = 196{,}608$:
+\[
+\gamma^2 = \frac{8^2\cdot\frac12}{48\cdot8^4\cdot24} = \frac{1}{147{,}456},\qquad \sigma\approx0.0026\ \text{rad}:
+\]
+in effect ``start at zero, plus a whisper of noise''.
+\end{worked}
+
+\begin{pitfall}[: Theorem 4.2 is empty for our Heisenberg task]
+Its bound is a fraction of $(\partial_\ell f|_{\theta=0})^2$. For Heisenberg from $\ket{0\cdots0}$ that gradient is \emph{exactly zero} (our check: $\|\nabla f\|^2 = 0$ at $\theta = 0$), so the right side is 0. It is useful when $\theta = 0$ already has a slope, as in chemistry where the Hartree--Fock start gives the double excitations a nonzero gradient; that is also why zero initialisation works as well as Gaussian in the paper's LiH experiment.
+\end{pitfall}
+
+%=====================================================================
+\section{Corollary 4.3: how many measurements are enough}
+Gradients on hardware are noisy, so the parameters after a step are $\tilde\theta^{(t)} = \theta^{(t)} + \delta$ with $\delta$ roughly Gaussian (the measurement error times the learning rate). Applying Theorem~4.2 to $g(\delta) = f(\theta^{(t)}+\delta)$ around $\delta = 0$:
+
+\begin{keyidea}[: Corollary 4.3 (paper, Eq.~(9))]
+\begin{equation}
+\E_\delta\Big(\frac{\partial f}{\partial\theta_\ell}\Big|_{\theta^{(t)}+\delta}\Big)^2\ \ge\ (1-\epsilon)\Big(\frac{\partial f}{\partial\theta_\ell}\Big|_{\theta^{(t)}}\Big)^2
+\label{eq:cor43}
+\end{equation}
+when each $\delta_j\sim\mathcal N(0,\gamma_j^2)$ with $\gamma_j^2$ below the same threshold as in \eqref{eq:thm42}, now evaluated at $\theta^{(t)}$.
+\end{keyidea}
+
+\paragraph{From variance to shots.} The noise variance per step scales as $1/T$ for $T$ shots, so the threshold translates into a minimum shot count, $T = O(L/\epsilon)$ in the paper's summary. Because the threshold is proportional to the current squared gradient, the allowed noise \emph{shrinks} as training converges: you need more shots late in training. The paper's LiH experiment implements this as ``adaptive noise'' (Eq.~(12)) and shows it matches noiseless training.
+
+\begin{ourwork}[: Q3, shot cost (slide 14)]
+Our shot-cost experiment is related but not a test of \eqref{eq:cor43}: it measures the total shot budget to reach 70\% of $E_0$ (8 qubits, 387 circuit runs per step). Gaussian needed 6.3 million shots, uniform 24 million. With 100 shots per circuit, training was already as fast as with exact gradients, because at 8 qubits the gradients were far above the noise.
+\end{ourwork}
+
+%=====================================================================
+\section{How our reproduction checked the paper}
+\begin{center}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+Item & Result\\
+\midrule
+Rotation convention & Fig.~2 matches only with $e^{-i\theta P}$: $-19.2$ at step 10 and $-22.8$ at 100 (paper $\approx-19$, $-22.8$); the library-literal reading gives $-8.4$ and $-20.2$.\\
+Shift rule, Eq.~(2) & Our gradient equals $f(\theta+\frac\pi4)-f(\theta-\frac\pi4)$ to $1.8\times10^{-15}$.\\
+Lemma B.1 & $0.97561\pm0.00011$ vs exact $0.97561$.\\
+Theorem 4.1 & Holds at every depth with 2--5 orders of magnitude to spare; flat in $N$ (Section~4).\\
+Fig.~2 training & Reproduced panel by panel, including Adam's crossover where uniform ends slightly lower.\\
+Theorem 4.2, LiH & Not reproduced (optional in our plan).\\
+Gaps in the paper & No code available to us; the meaning of the shaded bands in Fig.~2 is not stated; the gate order ``RY RX CZ'' in \S5 is listed opposite to Fig.~1 (both give the same energies for this $H$).\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+%=====================================================================
+\section{Check your understanding}
+\begin{enumerate}[leftmargin=*]
+\item Derive \eqref{eq:keyid} for $O = Z$, $G = X$ and say what $iGO$ is.
+\item Compute the Theorem~4.1 floor for $S = 2$, $L = 38$, and for $S = 4$, $L = 18$. Which hurts more, doubling the depth or doubling the locality?
+\item In step 0 the proof keeps only $LS$ of the $N(L+2)$ derivatives. Why is that enough, and what does it cost?
+\item Where exactly would the proof break if the CZ gates were replaced by CNOTs?
+\item Why does Lemma B.2 give a nonzero bound even when the derivative at $0$ is zero, while Theorem~4.2 does not?
+\item Explain in words why Corollary 4.3 implies more shots near convergence.
+\item The theorem uses $\gamma^2 = 1/160$ for Heisenberg. Our classifier used $1/80$. Why the difference?
+\end{enumerate}
+
+\subsection*{Answers}
+\begin{enumerate}[leftmargin=*]
+\item $V\dg ZV = \cos2\theta\,Z + \sin2\theta\,iXZ$, and $iXZ = i(-iY) = Y$. So $Z$ rotates into $Y$.
+\item $S=2$, $L=38$: $38/(4\cdot40^3) = 1.5\times10^{-4}$. $S=4$, $L=18$: $18/(256\cdot20^5) = 2.2\times10^{-8}$. Doubling the locality is far worse (four orders of magnitude) than doubling the depth (a factor of 4).
+\item Every squared partial derivative is non-negative, so a partial sum is a lower bound. The cost is looseness: the bound ignores most of the gradient, one reason it is 4--5 orders of magnitude below our measurements.
+\item Step 2: the $Z$-string would not pass through unchanged; $Z_{\rm target}$ becomes $Z_{\rm control}Z_{\rm target}$, so $S$ grows and the later steps would apply Lemma B.1 to a longer string, multiplying more small factors.
+\item Lemma B.2's second term, $16\gamma^2\Tr[O\rho]^2$, comes from the curvature at $0$: the Gaussian moves $\theta$ off zero, where the slope is nonzero. Theorem~4.2's bound is only a fraction of the slope \emph{at} zero and has no such term.
+\item The allowed noise variance is proportional to the current squared gradient. Near a minimum the gradient is small, so the noise must be small, which means many shots.
+\item $\gamma^2 = 1/(4S(L+2))$ with $S = 1$ for a single-qubit readout instead of $S = 2$.
+\end{enumerate}
+
+%=====================================================================
+\begin{thebibliography}{9}
+\bibitem{zhang2022} K.~Zhang, L.~Liu, M.-H. Hsieh and D.~Tao, ``Escaping from the barren plateau via Gaussian initializations in deep variational quantum circuits,'' \emph{NeurIPS} 35 (2022). \textbf{Read:} \S4.1 (Figure~1, Eq.~(3)--(4), Theorem~4.1 and the paragraph after it), \S4.2 (Eqs.~(5)--(9)), \S5. \href{https://arxiv.org/abs/2203.09376}{arXiv:2203.09376}
+\bibitem{zhangsupp} Same authors, supplementary material (in the project folder as \texttt{3600270.3601622\_supp.pdf}). \textbf{Read:} Appendix~B (Lemmas B.1--B.4), Appendix~C (proof of Theorem~4.1, Eqs.~(107)--(127)), Appendix~D (proof of Theorem~4.2).
+\bibitem{mcclean2018} J.~R. McClean et al., ``Barren plateaus in quantum neural network training landscapes,'' \emph{Nature Communications} 9, 4812 (2018). \href{https://doi.org/10.1038/s41467-018-07090-4}{doi:10.1038/s41467-018-07090-4}
+\bibitem{cerezo2021} M.~Cerezo et al., ``Cost function dependent barren plateaus in shallow parametrized quantum circuits,'' \emph{Nature Communications} 12, 1791 (2021). \href{https://doi.org/10.1038/s41467-021-21728-w}{doi:10.1038/s41467-021-21728-w}
+\bibitem{grant2019} E.~Grant et al., ``An initialization strategy for addressing barren plateaus in parametrized quantum circuits,'' \emph{Quantum} 3, 214 (2019). \textbf{Read:} for comparison with the Gaussian rule (identity blocks). \href{https://doi.org/10.22331/q-2019-12-09-214}{doi:10.22331/q-2019-12-09-214}
+\bibitem{larocca2023} M.~Larocca, N.~Ju, D.~García-Martín, P.~J. Coles and M.~Cerezo, ``Theory of overparametrization in quantum neural networks,'' \emph{Nature Computational Science} 3, 542--551 (2023). \href{https://doi.org/10.1038/s43588-023-00467-6}{doi:10.1038/s43588-023-00467-6}
+\end{thebibliography}
+
+\end{document}
