@@ -1,0 +1,279 @@
+\documentclass[11pt]{article}
+\input{common/preamble.tex}
+\usepackage{graphicx}
+
+\title{Study Block 4\\[4pt]\large Barren plateaus: the theory}
+\author{ENGI 9882 project study material}
+\date{Prepared Nov 28, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A barren plateau is a loss landscape whose gradients are exponentially small in the number of qubits almost everywhere. This block explains why that happens, from the bottom up: concentration of measure in high-dimensional state spaces (derived exactly for a random state), unitary 2-designs, McClean et al.'s $2^{-N}$ result, the role of the cost function's locality (with an exactly solvable example), the other known sources (expressibility, entanglement, noise) and the recent Lie-algebraic theory that unifies them. It compares barren plateaus with vanishing gradients in classical deep networks (with a simulation), lists the known ways around them, and ends with the uncomfortable question of whether escaping a barren plateau also makes a model classically simulable. Our own E1 measurements are used as evidence throughout. Figures: \texttt{figs/make\_block4\_figs.py}.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+%=====================================================================
+\section{What a barren plateau is}
+
+\begin{definition}[Barren plateau~\cite{mcclean2018,larocca2025}]
+A parameterised cost $C(\theta)$ on $N$ qubits has a barren plateau if, for parameters drawn from the initialisation distribution, the variance of a gradient component decays exponentially:
+\begin{equation}
+\Var_\theta\big[\partial_kC\big]\in O(b^{-N})\quad\text{for some } b>1 .
+\label{eq:bpdef}
+\end{equation}
+\end{definition}
+
+Usually $\E[\partial_kC] = 0$ by symmetry, so the variance is the typical squared size of the gradient. Chebyshev's inequality turns a small variance into a statement about almost every point:
+\begin{equation}
+\Pr\big(|\partial_kC|\ge c\big)\le\frac{\Var[\partial_kC]}{c^2}.
+\label{eq:chebyshev}
+\end{equation}
+With $\Var = 2^{-15}\approx3\times10^{-5}$ (15 qubits), the chance of a gradient component larger than $0.05$ is at most $1.2\%$. The landscape is not flat everywhere, but you will almost never start on a slope.
+
+\begin{keyidea}[: why this is fatal on hardware, not just slow]
+A small gradient could in principle be followed with a small learning rate, as in classical training. On a quantum device it cannot, because each gradient component is estimated from shots with noise $\approx1/\sqrt{2T}$ (Block~2, Section~5). To resolve a gradient of size $2^{-N/2}$ you need $T\gtrsim2^N$ shots per circuit: the cost of training grows exponentially with the number of qubits. A barren plateau is a statement about \emph{measurement cost}.
+\end{keyidea}
+
+Arrasmith et al.~\cite{arrasmith2022} showed that a vanishing gradient variance is equivalent to the cost itself concentrating, $\Var_\theta[C]\in O(b^{-N})$: the loss is almost the same everywhere, with any minima hidden in exponentially narrow ``gorges''.
+
+%=====================================================================
+\section{Concentration of measure: random states look the same}
+
+\subsection{An exact calculation}
+Draw a state uniformly at random (Haar measure) from the unit sphere in $\C^d$, $d = 2^N$. By symmetry, the probabilities $p_i = |\psi_i|^2$ have moments
+\begin{equation}
+\E[p_i] = \frac1d,\qquad \E[p_i^2] = \frac{2}{d(d+1)},\qquad \E[p_ip_j] = \frac{1}{d(d+1)}\ (i\neq j).
+\label{eq:haarmoments}
+\end{equation}
+Take $O = Z_1$, which is diagonal with entries $z_i = \pm1$ (half of each). Then $\expval{Z_1} = \sum_iz_ip_i$ and
+\begin{align*}
+\Var\expval{Z_1} &= \sum_iz_i^2\,\Var(p_i) + \sum_{i\neq j}z_iz_j\,\mathrm{Cov}(p_i,p_j)\\
+&= d\cdot\frac{d-1}{d^2(d+1)} + \Big[\Big(\sum_iz_i\Big)^2 - d\Big]\cdot\Big(-\frac{1}{d^2(d+1)}\Big)
+= \frac{d-1}{d(d+1)} + \frac{d}{d^2(d+1)} = \frac{1}{d+1}.
+\end{align*}
+So for any Pauli string (by unitary invariance, all have the same answer)
+\begin{equation}
+\Var_{\text{Haar}}\expval{P} = \frac{1}{2^N+1}.
+\label{eq:haarvar}
+\end{equation}
+A random 15-qubit state has $\expval{Z_1}$ within about $\pm0.006$ of zero. Figure~\ref{fig:conc} checks \eqref{eq:haarvar} by sampling.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figs/b4_concentration.pdf}
+\caption{Left: distribution of $\expval{Z_1}$ in random states narrows as $N$ grows. Right: sampled variance against the exact $1/(2^N+1)$, from 1 to 14 qubits.}
+\label{fig:conc}
+\end{figure}
+
+\subsection{The general principle}
+Equation~\eqref{eq:haarvar} is an instance of \emph{Lévy's lemma}: any function on a high-dimensional sphere that does not change too fast (Lipschitz constant $\eta$) is almost constant,
+\begin{equation}
+\Pr\big(|f(\psi) - \E f|\ge\epsilon\big)\le2\exp\!\Big(-\frac{c\,d\,\epsilon^2}{\eta^2}\Big)
+\label{eq:levy}
+\end{equation}
+for a universal constant $c$. Expectation values are such functions, and $d = 2^N$ sits in the exponent. Almost all of the volume of a high-dimensional sphere is near its ``equator'' for any observable.
+
+\begin{mlbox}
+This is the curse of dimensionality in its quantum form. A random unit vector in $\R^d$ has every coordinate of size $\approx1/\sqrt d$; a random quantum state has every measured average near its mean. The state space is exponentially large, and a random point in it carries exponentially little signal about any fixed local question.
+\end{mlbox}
+
+%=====================================================================
+\section{Unitary 2-designs}
+Random circuits are not Haar-random unitaries, but they can match the Haar measure in the moments that matter.
+
+\begin{definition}[Unitary $t$-design]
+An ensemble $\mathcal E$ of unitaries is a $t$-design if $\E_{U\sim\mathcal E}\big[U^{\otimes t}\otimes(U^*)^{\otimes t}\big] = \E_{U\sim\text{Haar}}\big[U^{\otimes t}\otimes(U^*)^{\otimes t}\big]$: averages of all polynomials of degree $t$ in the entries of $U$ and $t$ in $U^*$ agree with Haar.
+\end{definition}
+
+Why $t = 2$ is the relevant case: the cost $C = \Tr[OU\rho U\dg]$ is degree $(1,1)$ in $(U,U^*)$, so its \emph{variance} (and the gradient's variance) is degree $(2,2)$. If the circuit, or a large enough part of it, is a 2-design, these variances equal their Haar values, which are exponentially small by Section~2. Random circuits of local gates become approximate 2-designs after depth growing linearly in $N$ in one dimension~\cite{harrow2009,brandao2016}.
+
+\begin{ourwork}[: depth turns the plateau on (E1, slide 9)]
+\centering
+\includegraphics[width=0.62\textwidth]{figs/our_e1.pdf}
+
+\raggedright
+Uniform initialisation, per-qubit decay factor of the squared gradient (fit over 4--14 qubits):
+\begin{center}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+blocks (L) & 2 (2) & 5 (8) & 10 (18) & 20 (38)\\
+\midrule
+full $H$ & 1.02 & 0.90 & 0.70 & 0.57\\
+one $Z_1Z_2$ term & 0.87 & 0.77 & 0.60 & \textbf{0.50}\\
+\bottomrule
+\end{tabular}
+\end{center}
+At 2 blocks the circuit is far from a 2-design and there is no plateau. At 20 blocks one term's gradient halves with every qubit: the $2^{-N}$ of a 2-design. At 10 blocks the decay levels off between 12 and 14 qubits: the circuit is not yet deep enough to look random at that width. Gaussian initialisation shows a factor of about $1.0$ at every depth.
+\end{ourwork}
+
+%=====================================================================
+\section{McClean et al.: gradients of random circuits}
+Write the circuit around parameter $\theta_k$ as $U = U_-\,e^{-i\theta_kV_k}\,U_+$ ($U_+$ before the gate, $U_-$ after). Differentiating,
+\begin{equation}
+\partial_kC = i\,\Tr\!\Big[\big[V_k,\ U_-\dg OU_-\big]\ \tilde\rho\Big],\qquad \tilde\rho = e^{-i\theta_kV_k}U_+\rho U_+\dg e^{i\theta_kV_k}.
+\label{eq:gradcomm}
+\end{equation}
+McClean et al.~\cite{mcclean2018} showed that if the part of the circuit before or after $\theta_k$ forms a 2-design, then $\E[\partial_kC] = 0$ and $\Var[\partial_kC]$ is exponentially small in $N$. For a Pauli observable and a pure input it scales as $2^{-N}$, up to constant factors that depend on the generator $V_k$. The proof applies the Haar second-moment (Weingarten) formulas to \eqref{eq:gradcomm}, the same kind of calculation as Section~2. Their numerical results show the variance falling exponentially with qubit number once the circuit is deep enough, the same behaviour as our E1.
+
+\begin{pitfall}
+McClean's theorem is about \emph{random} circuits: it averages over the initialisation distribution. It says nothing about a specific good point, and it does not apply when the initialisation is far from a 2-design. That is exactly the gap the Gaussian initialisation exploits: a narrow Gaussian around $\theta = 0$ is nowhere near Haar (Block~5).
+\end{pitfall}
+
+%=====================================================================
+\section{Local versus global costs}
+Cerezo et al.~\cite{cerezo2021} showed that the cost function matters as much as the circuit:
+\begin{itemize}[leftmargin=*]
+\item \textbf{Global costs} (observables acting on all qubits, e.g.\ $C_G = 1 - |\braket{0\cdots0|\psi}|^2$) have barren plateaus \emph{even for shallow circuits}.
+\item \textbf{Local costs} (sums of observables on $O(1)$ qubits) have gradients that vanish at worst polynomially for circuits of depth $O(\log N)$; for depth growing faster the plateau returns.
+\end{itemize}
+
+\begin{worked}[: global vs local on a circuit with no entanglement at all]
+One layer of $R_Y(\theta_i)$ on each qubit, starting from $\ket{0\cdots0}$, uniform angles. The probability that qubit $i$ is still $\ket0$ is $\cos^2(\theta_i/2)$. Compare
+\[
+\begin{aligned}
+C_G &= 1 - \prod_{i=1}^N\cos^2\tfrac{\theta_i}{2} &&\text{(global: ``all qubits are 0'')},\\
+C_L &= 1 - \frac1N\sum_{i=1}^N\cos^2\tfrac{\theta_i}{2} &&\text{(local: average per qubit)}.
+\end{aligned}
+\]
+Both are minimised at $\theta = 0$. Derivatives: $\partial_1C_G = \frac12\sin\theta_1\prod_{i>1}\cos^2\frac{\theta_i}{2}$ and $\partial_1C_L = \frac{1}{2N}\sin\theta_1$. With $\E[\sin^2\theta] = \frac12$ and $\E[\cos^4\frac\theta2] = \frac38$ for uniform $\theta$, and zero means,
+\begin{equation}
+\Var[\partial_1C_G] = \frac18\Big(\frac38\Big)^{N-1},\qquad \Var[\partial_1C_L] = \frac{1}{8N^2}.
+\label{eq:globallocal}
+\end{equation}
+At $N = 20$: $1.0\times10^{-9}$ against $3.1\times10^{-4}$. The circuit has no entanglement and depth one; the global cost alone creates the plateau (Figure~\ref{fig:gl}).
+\end{worked}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.6\textwidth]{figs/b4_global_local.pdf}
+\caption{Gradient variance for the global and local costs of the example: sampled (markers, 200{,}000 draws) against the exact formulas \eqref{eq:globallocal}.}
+\label{fig:gl}
+\end{figure}
+
+\begin{ourwork}
+Both of our tasks use local costs: Heisenberg is a sum of 2-qubit terms, the classifier reads one qubit. Theorem~4.1 of our paper is a statement about local terms, and Block~3 showed that a CNOT network can turn a ``local'' readout into an effectively global one before any rotation acts.
+\end{ourwork}
+
+%=====================================================================
+\section{Other sources, and a unified theory}
+\begin{itemize}[leftmargin=*]
+\item \textbf{Expressibility}~\cite{holmes2022}. The closer the ansatz's ensemble of unitaries is to Haar (the more ``expressive''), the smaller the gradients. Trainability and expressibility trade off.
+\item \textbf{Entanglement}~\cite{ortiz2021}. If the part of the state you measure is highly entangled with the part you don't, the measured qubits look maximally mixed and their averages concentrate.
+\item \textbf{Hardware noise}~\cite{wang2021}. Local Pauli noise after each layer shrinks every signal by a constant factor per layer, so gradients decay exponentially in the \emph{depth} $L$, for any initialisation and any cost. This noise-induced barren plateau is covered in Block~8; it is the theory behind our device-noise results getting worse with depth.
+\item \textbf{Unified Lie-algebraic theory}~\cite{ragone2024,fontana2024}. Take all the circuit's generators and their nested commutators; their span is the \emph{dynamical Lie algebra} $\mathfrak g$, the set of directions the circuit can move the state in. For deep circuits, the loss variance is governed by $1/\dim\mathfrak g$ (more precisely, by how much of $\rho$ and $O$ lies inside $\mathfrak g$). If $\mathfrak g$ is the full $\mathfrak{su}(2^N)$, of dimension $4^N-1$, there is a plateau; small (polynomial-dimension) algebras avoid it. Expressibility, entanglement, locality and certain noise all appear as special cases.
+\end{itemize}
+
+%=====================================================================
+\section{Comparison with classical vanishing gradients}
+
+\subsection{How deep networks lose their gradient}
+In an MLP with $h_{\ell} = \sigma(W_\ell h_{\ell-1})$, backpropagation multiplies one Jacobian per layer:
+\begin{equation}
+\frac{\partial\Loss}{\partial h_1} = \prod_{\ell=2}^{L}\Big(W_\ell^\top\,\mathrm{diag}\,\sigma'(z_\ell)\Big)\frac{\partial\Loss}{\partial h_L}.
+\label{eq:jacprod}
+\end{equation}
+If the typical gain of each factor is below 1, the product shrinks exponentially in the \emph{depth}. Xavier~\cite{glorot2010} and He~\cite{he2015} initialisation choose $\Var(W)$ so the gain is about 1: from $\Var(z_{\ell+1}) = n\,\Var(W)\,\E[h_\ell^2]$, setting $\Var(W) = 1/n$ (Xavier, for tanh; $2/(n_{\text{in}}+n_{\text{out}})$ in the symmetric version) or $2/n$ (He, for ReLU, which zeros half the inputs) keeps the signal's scale constant through the layers.
+
+\begin{worked}[: a deep tanh network, simulated]
+Width 128, random input, mean squared gradient of the first layer's weights (30 random networks), for two choices of $\Var(W)$:
+\begin{center}\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+depth & 1 & 2 & 5 & 10 & 20 & 40\\
+\midrule
+$0.25/n$ (too small) & $5.5\times10^{-3}$ & $1.3\times10^{-3}$ & $2.0\times10^{-5}$ & $1.8\times10^{-8}$ & $1.8\times10^{-14}$ & $1.9\times10^{-26}$\\
+$1/n$ (Xavier) & $3.7\times10^{-3}$ & $2.3\times10^{-3}$ & $9.8\times10^{-4}$ & $5.7\times10^{-4}$ & $3.0\times10^{-4}$ & $1.2\times10^{-4}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+With weights too small the gradient vanishes exponentially in depth; the right variance fixes it. Changing the \emph{width} from 16 to 1024 at depth 10 changes the per-weight gradient only polynomially (roughly as $1/\text{width}$, because there are more weights sharing the signal), never exponentially (Figure~\ref{fig:classical}).
+\end{worked}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figs/b4_classical.pdf}
+\caption{Classical vanishing gradients depend on depth and on the initial variance (left), not exponentially on width (right).}
+\label{fig:classical}
+\end{figure}
+
+\subsection{Side by side}
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{@{}lXX@{}}
+\toprule
+& Classical vanishing gradients & Barren plateaus\\
+\midrule
+Grows worse with & depth & width $N$ (and depth, for noise) \\
+Mechanism & product of Jacobians with gain $<1$ & concentration of measure in a $2^N$-dimensional space \\
+Fixed by init alone? & yes: Xavier/He set the gain to 1 & only partly: the Gaussian start avoids it at the start, for local costs, in suitable circuits \\
+Can you just take tiny steps? & yes: gradients are exact & no: each gradient is estimated from shots, and the noise floor is $\sim1/\sqrt T$ \\
+Closest classical analogue & --- & learning parity functions, whose gradients concentrate exponentially in the input dimension~\cite{shalev2017} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+%=====================================================================
+\section{Ways around a barren plateau}
+\begin{enumerate}[leftmargin=*]
+\item \textbf{Initialisation} so the start is not a 2-design: identity blocks (Grant et al.~\cite{grant2019}), small-variance Gaussians (Zhang et al.~\cite{zhang2022}, our paper).
+\item \textbf{Local costs} and shallow, local circuits~\cite{cerezo2021}.
+\item \textbf{Layer-wise training}: grow the circuit a few layers at a time (Skolik et al.~\cite{skolik2021}).
+\item \textbf{Structure}: problem-inspired or symmetry-respecting ansätze with small dynamical Lie algebras~\cite{ragone2024,fontana2024}.
+\item \textbf{Warm starts} from classical or physical knowledge (Block~3).
+\end{enumerate}
+
+\begin{keyidea}[: the uncomfortable question]
+Cerezo et al.~\cite{cerezo2025} collect evidence that many models with a \emph{provable} absence of barren plateaus are also classically simulable (given some data from the quantum device): avoiding the plateau usually means confining the computation to a small subspace, and a small subspace can often be simulated. Their caveats explicitly include smart initialisations, which only guarantee a good \emph{start}. For our project the honest framing is: the Gaussian start fixes trainability at the start; whether the trained circuit does anything a classical computer could not is a separate, open question.
+\end{keyidea}
+
+%=====================================================================
+\section{Check your understanding}
+\begin{enumerate}[leftmargin=*]
+\item Use \eqref{eq:chebyshev} to bound the probability that a gradient component exceeds $0.01$ when $\Var = 2^{-20}$.
+\item Repeat the derivation of \eqref{eq:haarvar} for $O = \Id$. What do you get, and why?
+\item Why is a 2-design enough for variance statements, but not for, say, the fourth moment of the gradient?
+\item In the global/local example, at which $N$ does $\Var[\partial_1C_G]$ drop below $10^{-6}$?
+\item E1 shows no decay at 2 blocks. Does that contradict McClean et al.?
+\item The Gaussian start is not a 2-design. Explain in one sentence why McClean's theorem then says nothing about it.
+\item Name two differences that make a barren plateau worse than a classical vanishing gradient of the same size.
+\end{enumerate}
+
+\subsection*{Answers}
+\begin{enumerate}[leftmargin=*]
+\item $\Pr\le2^{-20}/10^{-4} = 9.5\times10^{-3}$, under 1\%.
+\item $\expval{\Id} = 1$ for every state, so the variance is 0: concentration is about \emph{traceless} observables; the formula's $\Tr O^2/d - (\Tr O/d)^2$ term vanishes for $O = \Id$.
+\item The variance is a degree-$(2,2)$ polynomial in $U, U^*$; a fourth moment is degree $(4,4)$ and needs a 4-design.
+\item $\frac18(3/8)^{N-1}<10^{-6}\Rightarrow N-1>\log(8\times10^{-6})/\log(3/8)\approx11.9$, so $N\ge13$.
+\item No: a 2-block circuit is far from a 2-design; the theorem's hypothesis fails, and there is no plateau.
+\item The theorem's conclusion relies on averaging over a 2-design; a narrow Gaussian around a fixed point does not average over all unitaries, so the hypothesis is not met.
+\item The gradient cannot be computed exactly, only estimated from shots with a noise floor; and the decay is in the number of qubits (the model's width), which you cannot fix by changing a variance alone.
+\end{enumerate}
+
+%=====================================================================
+\begin{thebibliography}{99}
+\bibitem{mcclean2018} J.~R. McClean, S.~Boixo, V.~N. Smelyanskiy, R.~Babbush and H.~Neven, ``Barren plateaus in quantum neural network training landscapes,'' \emph{Nature Communications} 9, 4812 (2018). \textbf{Read:} the main result and its numerical demonstration; Methods for the Haar-integral calculation. \href{https://doi.org/10.1038/s41467-018-07090-4}{doi:10.1038/s41467-018-07090-4}
+\bibitem{larocca2025} M.~Larocca et al., ``Barren plateaus in variational quantum computing,'' \emph{Nature Reviews Physics} 7, 174--189 (2025). \textbf{Read:} the whole review; its boxes summarise each source of plateaus, and one section compares with classical vanishing gradients. \href{https://doi.org/10.1038/s42254-025-00813-9}{doi:10.1038/s42254-025-00813-9}
+\bibitem{arrasmith2022} A.~Arrasmith, Z.~Holmes, M.~Cerezo and P.~J. Coles, ``Equivalence of quantum barren plateaus to cost concentration and narrow gorges,'' \emph{Quantum Science and Technology} 7, 045015 (2022). \href{https://arxiv.org/abs/2104.05868}{arXiv:2104.05868}
+\bibitem{harrow2009} A.~W. Harrow and R.~A. Low, ``Random quantum circuits are approximate 2-designs,'' \emph{Communications in Mathematical Physics} 291, 257--302 (2009). \href{https://doi.org/10.1007/s00220-009-0873-6}{doi:10.1007/s00220-009-0873-6}
+\bibitem{brandao2016} F.~G.~S.~L. Brandão, A.~W. Harrow and M.~Horodecki, ``Local random quantum circuits are approximate polynomial-designs,'' \emph{Communications in Mathematical Physics} 346, 397--434 (2016). \href{https://doi.org/10.1007/s00220-016-2706-8}{doi:10.1007/s00220-016-2706-8}
+\bibitem{cerezo2021} M.~Cerezo, A.~Sone, T.~Volkoff, L.~Cincio and P.~J. Coles, ``Cost function dependent barren plateaus in shallow parametrized quantum circuits,'' \emph{Nature Communications} 12, 1791 (2021). \textbf{Read:} Theorems~1 and~2 (global vs local) and the worked example. \href{https://doi.org/10.1038/s41467-021-21728-w}{doi:10.1038/s41467-021-21728-w}
+\bibitem{holmes2022} Z.~Holmes, K.~Sharma, M.~Cerezo and P.~J. Coles, ``Connecting ansatz expressibility to gradient magnitudes and barren plateaus,'' \emph{PRX Quantum} 3, 010313 (2022). \href{https://doi.org/10.1103/PRXQuantum.3.010313}{doi:10.1103/PRXQuantum.3.010313}
+\bibitem{ortiz2021} C.~Ortiz Marrero, M.~Kieferová and N.~Wiebe, ``Entanglement-induced barren plateaus,'' \emph{PRX Quantum} 2, 040316 (2021). \href{https://doi.org/10.1103/PRXQuantum.2.040316}{doi:10.1103/PRXQuantum.2.040316}
+\bibitem{wang2021} S.~Wang et al., ``Noise-induced barren plateaus in variational quantum algorithms,'' \emph{Nature Communications} 12, 6961 (2021). \href{https://doi.org/10.1038/s41467-021-27045-6}{doi:10.1038/s41467-021-27045-6}
+\bibitem{ragone2024} M.~Ragone et al., ``A Lie algebraic theory of barren plateaus for deep parameterized quantum circuits,'' \emph{Nature Communications} 15, 7172 (2024). \href{https://doi.org/10.1038/s41467-024-49909-3}{doi:10.1038/s41467-024-49909-3}
+\bibitem{fontana2024} E.~Fontana et al., ``Characterizing barren plateaus in quantum ansätze with the adjoint representation,'' \emph{Nature Communications} 15, 7171 (2024). \href{https://doi.org/10.1038/s41467-024-49910-w}{doi:10.1038/s41467-024-49910-w}
+\bibitem{glorot2010} X.~Glorot and Y.~Bengio, ``Understanding the difficulty of training deep feedforward neural networks,'' \emph{AISTATS} (2010), PMLR 9:249--256. \textbf{Read:} the variance analysis behind the normalised (Xavier) initialisation.
+\bibitem{he2015} K.~He, X.~Zhang, S.~Ren and J.~Sun, ``Delving deep into rectifiers,'' \emph{ICCV} (2015). \textbf{Read:} \S2.2 (He initialisation). \href{https://arxiv.org/abs/1502.01852}{arXiv:1502.01852}
+\bibitem{shalev2017} S.~Shalev-Shwartz, O.~Shamir and S.~Shammah, ``Failures of gradient-based deep learning,'' \emph{ICML} (2017), PMLR 70. \textbf{Read:} \S2 (parity: the classical barren plateau). \href{https://arxiv.org/abs/1703.07950}{arXiv:1703.07950}
+\bibitem{grant2019} E.~Grant, L.~Wossnig, M.~Ostaszewski and M.~Benedetti, ``An initialization strategy for addressing barren plateaus in parametrized quantum circuits,'' \emph{Quantum} 3, 214 (2019). \href{https://doi.org/10.22331/q-2019-12-09-214}{doi:10.22331/q-2019-12-09-214}
+\bibitem{zhang2022} K.~Zhang, L.~Liu, M.-H. Hsieh and D.~Tao, ``Escaping from the barren plateau via Gaussian initializations in deep variational quantum circuits,'' \emph{NeurIPS} 35 (2022). \href{https://arxiv.org/abs/2203.09376}{arXiv:2203.09376}
+\bibitem{skolik2021} A.~Skolik, J.~R. McClean, M.~Mohseni, P.~van der Smagt and M.~Leib, ``Layerwise learning for quantum neural networks,'' \emph{Quantum Machine Intelligence} 3, 5 (2021). \href{https://doi.org/10.1007/s42484-020-00036-4}{doi:10.1007/s42484-020-00036-4}
+\bibitem{cerezo2025} M.~Cerezo et al., ``Does provable absence of barren plateaus imply classical simulability?'' \emph{Nature Communications} 16, 7907 (2025). \href{https://doi.org/10.1038/s41467-025-63099-6}{doi:10.1038/s41467-025-63099-6}
+\end{thebibliography}
+
+\end{document}
