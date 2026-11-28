@@ -1,0 +1,321 @@
+\documentclass[11pt]{article}
+\input{common/preamble.tex}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{quantikz2,arrows.meta,positioning,shapes.geometric}
+
+\title{Study Block 2\\[4pt]\large Variational quantum circuits as machine-learning models}
+\author{ENGI 9882 project study material}
+\date{Prepared Nov 28, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Block~1 explained what a circuit computes: an expectation value $f(\theta) = \braket{\psi(\theta)|O|\psi(\theta)}$. This block treats that function as a trainable model. It covers the anatomy of a variational circuit (encoding, ansatz, readout), the hybrid training loop, why $f$ is a trigonometric polynomial in every parameter, the \textbf{parameter-shift rule} (derived from scratch, generalised, and used in a full numerical update step), its shot-noise behaviour compared with finite differences, adjoint differentiation in simulators, the cost of a training step, and how data encoding fixes which functions the model can represent. Notation follows Block~1.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+%=====================================================================
+\section{Anatomy of a variational quantum circuit}
+
+A variational quantum circuit (VQC), also called a parameterised quantum circuit (PQC) or, loosely, a quantum neural network, has three stages:
+\begin{equation}
+f(x;\theta) = \braket{0^{\otimes N}|\,S(x)\dg\,U(\theta)\dg\; O\; U(\theta)\,S(x)\,|0^{\otimes N}},
+\label{eq:model}
+\end{equation}
+\begin{itemize}[leftmargin=*]
+\item $S(x)$, the \textbf{encoding} (feature map): gates whose angles are the data;
+\item $U(\theta)$, the \textbf{ansatz}: gates whose angles are the trainable parameters;
+\item $O$, the \textbf{observable} measured at the end (the readout).
+\end{itemize}
+A classical computer evaluates the loss from estimates of $f$, computes a gradient, and updates $\theta$: the \emph{hybrid quantum--classical loop} of Figure~\ref{fig:loop}. Reviews: Cerezo et al.~\cite{cerezo2021vqa} (all variational algorithms) and Benedetti et al.~\cite{benedetti2019} (the ML viewpoint).
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[node distance=7mm and 12mm, box/.style={draw,rounded corners,align=center,minimum height=11mm,inner sep=4pt,font=\small}, >={Stealth}]
+\node[box,fill=claret!8] (q) {\textbf{Quantum device}\\prepare $S(x)$, $U(\theta)$\\measure $O$, $T$ shots};
+\node[box,fill=gray!8,right=of q] (est) {estimates\\$\hat f(x_i;\theta)$,\ $\hat f(x_i;\theta\pm s\,e_j)$};
+\node[box,fill=blue!6,right=of est] (cl) {\textbf{Classical computer}\\loss $\Loss$, gradient $\nabla\Loss$\\optimiser step};
+\draw[->,thick] (q) -- (est);
+\draw[->,thick] (est) -- (cl);
+\draw[->,thick] (cl.south) -- ++(0,-8mm) -| node[pos=0.25,below,font=\small]{new parameters $\theta \leftarrow \theta - \eta\,\nabla\Loss$} (q.south);
+\end{tikzpicture}
+\caption{The hybrid training loop. The quantum device is only ever asked for expectation values; everything else is ordinary classical optimisation.}
+\label{fig:loop}
+\end{figure}
+
+\subsection{Our circuit}
+Figure~\ref{fig:ourcircuit} shows the circuit used throughout the project, drawn for 4 qubits. It is the architecture of the paper's Figure~1 and \S5~\cite{zhang2022}: a ring of CZ gates followed by a layer of $R_X$ and a layer of $R_Y$, repeated. With 15 qubits and 10 blocks there are $2\times15\times10 = 300$ parameters. The paper's depth count is $L = 18$: the 20 rotation layers minus the final $R_X$, $R_Y$ pair, which its theorem treats separately (Block~5).
+
+\begin{figure}[h]
+\centering
+\begin{quantikz}[row sep=0.25cm, column sep=0.3cm]
+\lstick{$\ket0$} & \gate{R_Y(x_1)}\gategroup[4,steps=2,style={dashed,rounded corners,fill=blue!6,inner xsep=2pt},background,label style={label position=above,anchor=north,yshift=0.3cm}]{$S(x)$} & \gate{R_X(x_5)} & \ctrl{1}\gategroup[4,steps=6,style={dashed,rounded corners,fill=claret!6,inner xsep=2pt},background,label style={label position=above,anchor=north,yshift=0.3cm}]{one block of $U(\theta)$, $\times 10$} & & & \ctrl{3} & \gate{R_X(\theta_1)} & \gate{R_Y(\theta_5)} & \meter{} \rstick{$Z_1$}\\
+\lstick{$\ket0$} & \gate{R_Y(x_2)} & \gate{R_X(x_6)} & \control{} & \ctrl{1} & & & \gate{R_X(\theta_2)} & \gate{R_Y(\theta_6)} & & \\
+\lstick{$\ket0$} & \gate{R_Y(x_3)} & \gate{R_X(x_7)} & & \control{} & \ctrl{1} & & \gate{R_X(\theta_3)} & \gate{R_Y(\theta_7)} & & \\
+\lstick{$\ket0$} & \gate{R_Y(x_4)} & \gate{R_X(x_8)} & & & \control{} & \control{} & \gate{R_X(\theta_4)} & \gate{R_Y(\theta_8)} & &
+\end{quantikz}
+\caption{Our classifier circuit, drawn for $N = 4$ (the real one has $N = 15$ and 30 features). A vertical line with two dots is a CZ gate; the four CZs form a ring. For the Heisenberg task the encoding is omitted and all 42 Pauli terms of $H$ are measured instead of $Z_1$. All rotations are applied in the paper's convention ($R_P(2\theta)$ in library units, Block~1).}
+\label{fig:ourcircuit}
+\end{figure}
+
+\paragraph{Why $R_X$ and $R_Y$, and not $R_Z$?} CZ is diagonal, and so is $R_Z$, so they commute. An $R_Z$ next to a CZ can slide through it and merge with another $R_Z$, making some parameters redundant. The paper's theorem therefore requires each trainable generator to anticommute with $Z$~\cite[\S4.1]{zhang2022}, i.e.\ to be an $X$- or $Y$-type rotation.
+
+\subsection{Families of ansatz}
+\begin{itemize}[leftmargin=*]
+\item \textbf{Hardware-efficient ansätze} (Kandala et al.~\cite{kandala2017}): layers of native single-qubit rotations and native two-qubit gates, chosen because they are cheap on the device. Ours and strongly entangling layers~\cite{schuld2020circuit} are of this type. They are not modelled on any physical process.
+\item \textbf{Problem-inspired ansätze}: the gates come from the problem itself, e.g.\ UCC (chemistry), the Hamiltonian variational ansatz and QAOA, which are built from time evolution under the problem's own Hamiltonian. Block~3 explains this connection.
+\end{itemize}
+A second axis is \emph{expressibility}: how much of the space of states the ansatz can reach as $\theta$ varies (Sim et al.~\cite{sim2019}). Holmes et al.~\cite{holmes2022} showed that more expressive ansätze have smaller gradients: expressibility and trainability pull in opposite directions (Block~4).
+
+%=====================================================================
+\section{The model is a trigonometric polynomial in each parameter}\label{sec:trig}
+
+Fix every parameter except one, $\theta_j$, and write the circuit as $U = A\,e^{-i\theta_jG}\,B$, where $G$ is the gate's \emph{generator} and $A$, $B$ collect everything after and before the gate. For a library rotation $G = P/2$ with $P$ a Pauli, so $G$ has eigenvalues $\pm\frac12$.
+
+\begin{proposition}\label{prop:trig}
+If $G$ has exactly two eigenvalues $\pm r$, then
+\begin{equation}
+f(\theta_j) = a + b\cos(2r\theta_j) + c\sin(2r\theta_j)
+\label{eq:trig}
+\end{equation}
+for constants $a,b,c$ that depend on the other parameters and the data.
+\end{proposition}
+
+\begin{proof}[Derivation for a Pauli rotation ($r = \frac12$)]
+Let $\ket\beta = B\ket{0^{\otimes N}}$ and $O_A = A\dg OA$ (the observable pulled back through the later gates). By Block~1, eq.~(7), $e^{-i\theta P/2} = c_\theta\Id - is_\theta P$ with $c_\theta = \cos\frac\theta2$, $s_\theta = \sin\frac\theta2$. Then
+\begin{align*}
+f(\theta) &= \braket{\beta|(c_\theta\Id + is_\theta P)\,O_A\,(c_\theta\Id - is_\theta P)|\beta}\\
+&= c_\theta^2\,\braket{O_A} + s_\theta^2\,\braket{PO_AP} + i\,c_\theta s_\theta\,\braket{[P,O_A]},
+\end{align*}
+with all expectations in $\ket\beta$. Using $c_\theta^2 = \frac{1+\cos\theta}{2}$, $s_\theta^2 = \frac{1-\cos\theta}{2}$ and $c_\theta s_\theta = \frac{\sin\theta}{2}$ gives \eqref{eq:trig} with $a = \frac{\braket{O_A}+\braket{PO_AP}}{2}$, $b = \frac{\braket{O_A}-\braket{PO_AP}}{2}$, $c = \frac{i\braket{[P,O_A]}}{2}$. (The general $\pm r$ case is the same calculation with the spectral projectors of $G$.)
+\end{proof}
+
+\begin{keyidea}[: consequences of Proposition~\ref{prop:trig}]
+\begin{enumerate}[leftmargin=*]
+\item Along any single parameter, $f$ is a pure sinusoid of period $2\pi$ (library units) plus a constant. It is smooth, bounded, and its derivative is another sinusoid of the same frequency.
+\item A sinusoid is determined by three numbers, so a few function values determine the derivative \emph{exactly}. That is the parameter-shift rule.
+\item Jointly in all $P$ parameters, $f$ is a multivariate trigonometric polynomial of degree at most 1 in each $\theta_j$. With uniform initialisation on $[0,2\pi)$, each $\theta_j$ samples a full period of every sinusoid; this is what lets random circuits average out (Block~4).
+\end{enumerate}
+\end{keyidea}
+
+%=====================================================================
+\section{The parameter-shift rule}\label{sec:shift}
+
+\subsection{Derivation}
+Write the varying part of \eqref{eq:trig} as $g(\theta) = b\cos\omega\theta + c\sin\omega\theta$ with $\omega = 2r$. For any shift $s$, by the sum-to-product identities,
+\begin{equation}
+g(\theta+s) - g(\theta-s) = 2\sin(\omega s)\,\big(-b\sin\omega\theta + c\cos\omega\theta\big) = \frac{2\sin(\omega s)}{\omega}\,g'(\theta).
+\label{eq:diff}
+\end{equation}
+The constant $a$ cancels in the difference, so the same holds for $f$:
+\begin{equation}
+\boxed{\ \frac{\partial f}{\partial\theta_j} = \frac{\omega}{2\sin(\omega s)}\Big[f(\theta_j+s) - f(\theta_j-s)\Big]\quad\text{for any } s \text{ with } \sin\omega s\neq0.\ }
+\label{eq:generalshift}
+\end{equation}
+The choice $\omega s = \pi/2$ maximises the denominator (and so minimises the noise, Section~\ref{sec:noise}). It gives the two forms you will see:
+\begin{align}
+\text{library, } R_P(\theta) = e^{-i\theta P/2}\ (r = \tfrac12):\quad &\frac{\partial f}{\partial\theta_j} = \frac12\Big[f\big(\theta_j + \tfrac\pi2\big) - f\big(\theta_j - \tfrac\pi2\big)\Big], \label{eq:shiftlib}\\
+\text{paper, } \tilde R_P(\theta) = e^{-i\theta P}\ (r = 1):\quad &\frac{\partial f}{\partial\theta_j} = f\big(\theta_j + \tfrac\pi4\big) - f\big(\theta_j - \tfrac\pi4\big). \label{eq:shiftpaper}
+\end{align}
+Equation~\eqref{eq:shiftpaper} is the paper's Eq.~(2)~\cite{zhang2022}. The rule was introduced by Mitarai et al.~\cite{mitarai2018} and Schuld et al.~\cite{schuld2019}; the arbitrary-shift version \eqref{eq:generalshift} is in Mari et al.~\cite{mari2021}.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.72\textwidth]{figs/b2_shift_rule.pdf}
+\caption{The shift rule on $f(\theta_1,\theta_2) = \cos\theta_1\cos\theta_2$ at $\theta = (0.3,0.5)$. The slope at $\theta_1 = 0.3$ (dashed) is exactly half the difference of the two function values a quarter-period away: $\frac12(-0.259 - 0.259) = -0.259$.}
+\label{fig:shift}
+\end{figure}
+
+\begin{pitfall}[: it is not a finite difference]
+The shift is large ($\pi/2$), and the result is \emph{exact} for every $\theta$, not an $O(h^2)$ approximation. It is exact because $f$ is a sinusoid in $\theta_j$, which is a property of the gate, not of the circuit around it.
+\end{pitfall}
+
+\subsection{When the simple rule does not apply}
+\begin{itemize}[leftmargin=*]
+\item \textbf{Generators with more than two eigenvalues.} A controlled rotation has generator eigenvalues $\{0,0,\pm\frac12\}$, so $f$ contains two frequencies and needs four function values (a four-term rule). In general, a generator with $R$ distinct eigenvalue differences needs $2R$ evaluations; Wierichs et al.~\cite{wierichs2022} derive all such rules by treating $f$ as a finite Fourier series.
+\item \textbf{A parameter used in several gates} (shared weights). By the product rule the derivative is the sum of the shift-rule derivatives for each occurrence: two evaluations per occurrence.
+\item \textbf{Higher derivatives.} Applying the rule twice gives exact second derivatives; for a library rotation it simplifies to $\partial^2_jf = \frac12\big[f(\theta_j+\pi) - f(\theta_j)\big]$ (check: with $f = a + b\cos\theta + c\sin\theta$ both sides equal $a - f$). See~\cite{mari2021} for mixed derivatives and Hessians.
+\end{itemize}
+
+%=====================================================================
+\section{One full training step with numbers}\label{sec:step}
+
+Model: one qubit, two parameters, library convention, $f(\theta) = \braket{0|R_X(\theta_1)\dg R_Y(\theta_2)\dg\,Z\,R_Y(\theta_2)R_X(\theta_1)|0} = \cos\theta_1\cos\theta_2$ (check it with the Bloch vector: $R_X(\theta_1)$ tilts $\ket0$ to $z = \cos\theta_1$, and $R_Y(\theta_2)$ multiplies $z$ by $\cos\theta_2$). One training example with label $y = -1$, squared-error loss $\Loss = (f - y)^2$, learning rate $\eta = 0.1$, start $\theta = (0.3, 0.5)$.
+
+\begin{worked}[: a gradient-descent step using only circuit evaluations]
+\begin{center}\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Step & Calculation & Value\\
+\midrule
+Forward & $f(0.3,0.5)$ & $0.8384$\\
+Loss & $(0.8384 + 1)^2$ & $3.3797$\\
+Shifts for $\theta_1$ & $f(0.3+\frac\pi2,0.5)$, $f(0.3-\frac\pi2,0.5)$ & $-0.2593$, $+0.2593$\\
+$\partial f/\partial\theta_1$ & $\frac12(-0.2593 - 0.2593)$ & $-0.2593$ \ (exact: $-\sin0.3\cos0.5$ \checkmark)\\
+Shifts for $\theta_2$ & $f(0.3,0.5+\frac\pi2)$, $f(0.3,0.5-\frac\pi2)$ & $-0.4580$, $+0.4580$\\
+$\partial f/\partial\theta_2$ & $\frac12(-0.4580 - 0.4580)$ & $-0.4580$ \ (exact: $-\cos0.3\sin0.5$ \checkmark)\\
+Chain rule & $\partial\Loss/\partial\theta_j = 2(f - y)\,\partial f/\partial\theta_j$, with $2(f-y) = 3.677$ & $(-0.954,\ -1.684)$\\
+Update & $\theta \leftarrow \theta - 0.1\,\nabla\Loss$ & $(0.395,\ 0.668)$\\
+New loss & $f = 0.7243$, $\Loss = (1.7243)^2$ & $2.9731$ \ (down from $3.3797$)\\
+\bottomrule
+\end{tabular}
+\end{center}
+Circuits run: $1 + 2\times2 = 5$. Only the factor $\partial f/\partial\theta_j$ is quantum; the factor $2(f-y)$ is ordinary ML.
+\end{worked}
+
+\paragraph{For a batch and many parameters.} With loss $\Loss = \frac1B\sum_{i=1}^B(f(x_i;\theta) - y_i)^2$,
+\begin{equation}
+\frac{\partial\Loss}{\partial\theta_j} = \frac2B\sum_{i=1}^{B}\big(f(x_i;\theta) - y_i\big)\,\frac{\partial f(x_i;\theta)}{\partial\theta_j},
+\label{eq:batchgrad}
+\end{equation}
+and each $\partial f(x_i;\theta)/\partial\theta_j$ needs its own two shifted circuits, because the data $x_i$ change the circuit. For the Heisenberg task there are no data and $\Loss = \expval H$ itself, so $\partial\Loss/\partial\theta_j$ is the shift rule applied to the energy (summing the 42 term derivatives, which share measurement settings).
+
+%=====================================================================
+\section{Gradients from finitely many shots}\label{sec:noise}
+
+On hardware each $f(\cdot)$ in the shift rule is an average of $T$ shots with variance $\sigma^2/T$, $\sigma^2 = 1 - f^2\le1$ for a single Pauli (Block~1, eq.~(16)). The two shifted estimates are independent, so for the library rule \eqref{eq:shiftlib}
+\begin{equation}
+\Var\Big[\widehat{\partial_jf}\Big] = \frac14\cdot\frac{\sigma_+^2 + \sigma_-^2}{T} \le \frac{1}{2T},
+\qquad
+\Var\Big[\widehat{\partial_jf}\Big]_{\text{FD},h} = \frac{\sigma_+^2 + \sigma_-^2}{4h^2\,T}\le\frac{1}{2h^2T}.
+\label{eq:gradvar}
+\end{equation}
+A central finite difference with step $h$ divides the same noise by $2h$ instead of $2$: with $h = 0.01$ its standard deviation is 100 times larger. Making $h$ small to reduce the $O(h^2)$ bias makes the noise worse; the shift rule has neither problem. Figure~\ref{fig:shotnoise} shows this on the example of Section~\ref{sec:step}.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figs/b2_shot_noise.pdf}
+\caption{4{,}000 repeated estimates of $\partial f/\partial\theta_1 = -0.259$ (dashed), each from $T = 1000$ shots per circuit. Parameter shift: spread $0.021$ (theory $0.022$). Finite differences: $0.12$ at $h = 0.1$ and $1.2$ at $h = 0.01$. All are unbiased or nearly so; the difference is the noise.}
+\label{fig:shotnoise}
+\end{figure}
+
+\begin{worked}[: how many shots does a small gradient need?]
+Suppose the true gradient component is $g = 0.005$ (library units) and $f\approx0$, so $\sigma^2\approx1$. From \eqref{eq:gradvar}, the standard error is $1/\sqrt{2T}$. To make it equal to $g$: $T = 1/(2g^2) = 20{,}000$ shots for each of the two shifted circuits, i.e.\ 40{,}000 shots for one component, and $P$ times that for the full gradient. In the paper's units both the gradient and the noise are twice as large (the parameter is rescaled), so the shot count is the same: it is a property of the circuit, not of the convention. For a signal-to-noise ratio of 3 instead of 1, multiply by 9. This is why a barren plateau is a practical dead end on hardware even though the gradient is not exactly zero.
+\end{worked}
+
+%=====================================================================
+\section{Gradients in a simulator: adjoint differentiation}
+A simulator holds the full state vector, so it can do something hardware cannot: run the circuit \emph{backwards}. Write $U = U_K\cdots U_1$, $\ket{\psi_k} = U_k\cdots U_1\ket{0}$, and $f = \braket{\psi_K|O|\psi_K}$. For gate $k$ with $U_k = e^{-i\theta_kP_k/2}$,
+\begin{equation}
+\frac{\partial f}{\partial\theta_k} = 2\,\mathrm{Re}\braket{\lambda_k|\,\partial_{\theta_k}U_k\,|\psi_{k-1}} = \mathrm{Im}\braket{\lambda_k|P_k|\psi_k},
+\qquad \ket{\lambda_k} = U_{k+1}\dg\cdots U_K\dg\,O\ket{\psi_K}.
+\label{eq:adjoint}
+\end{equation}
+The algorithm (Jones and Gacon~\cite{jones2020}):
+\begin{enumerate}[leftmargin=*]
+\item Run forward once to get $\ket{\psi_K}$; set $\ket\lambda = O\ket{\psi_K}$.
+\item For $k = K,\dots,1$: compute $\partial f/\partial\theta_k = \mathrm{Im}\braket{\lambda|P_k|\psi}$ (if gate $k$ is trainable), then undo the gate on both vectors, $\ket\psi\leftarrow U_k\dg\ket\psi$, $\ket\lambda\leftarrow U_k\dg\ket\lambda$.
+\end{enumerate}
+It needs about three state vectors of memory and about $3K$ gate applications for \emph{all} $P$ derivatives, against $2P$ full circuit runs ($\approx2PK$ gate applications) for parameter shift on a simulator. It is reverse-mode automatic differentiation, made memory-cheap by the fact that unitary gates can be inverted instead of stored.
+
+\begin{ourwork}
+All our noiseless PennyLane runs used adjoint differentiation (checked against the shift rule to $2\times10^{-15}$). At 14 qubits one full adjoint gradient took 0.021, 0.047, 0.089 and 0.178~s at 2, 5, 10 and 20 blocks: linear in the number of gates. The noisy Qiskit runs used parameter shift, because a density-matrix simulation of noisy hardware is evaluated like hardware.
+\end{ourwork}
+
+%=====================================================================
+\section{What one training step costs}
+\begin{center}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{}lXr@{}}
+\toprule
+Setting & Circuit evaluations per step & Count\\
+\midrule
+General rule & (measurement settings) $\times$ (data points) $\times\,(2P+1)$ & \\
+Classifier, 15 qubits, $P = 300$ & $1\times1\times601$ per image; $\times16$ for a batch & $601$; $9{,}616$\\
+Heisenberg, 15 qubits, $P = 300$ & $3$ settings ($XX$, $YY$, $ZZ$ groups) $\times\,601$ & $1{,}803$\\
+Shot-cost experiment, 8 qubits, $P = 64$ & $3\times(2\cdot64+1)$ & $387$\\
+Noisy classifier, 5 qubits, $P = 40$ & $1\times(2\cdot40+1)$ per image & $81$\\
+\bottomrule
+\end{tabularx}
+\end{center}
+Each evaluation costs $T$ shots on hardware. For the classifier at $T = 1000$, one batch step is about 9.6 million shots; prediction afterwards costs one circuit per image. The parameter-shift cost grows linearly in $P$, unlike classical backpropagation, whose cost is a small constant multiple of one forward pass. This is a basic reason quantum models are kept small.
+
+%=====================================================================
+\section{Encoding decides what the model can represent}
+
+\subsection{Encoding strategies}
+\begin{itemize}[leftmargin=*]
+\item \textbf{Angle encoding} (ours): each feature becomes a rotation angle, $x_k\mapsto R_Y(x_k)$ or $R_X(x_k)$. $N$ qubits hold $N$ features per rotation layer; we use two layers, so 30 features on 15 qubits.
+\item \textbf{Amplitude encoding}: a normalised vector of $2^N$ features becomes the amplitudes of the state. Exponentially compact, but preparing an arbitrary state generally needs a circuit of exponential size.
+\item \textbf{Basis encoding}: a bit string becomes the basis state $\ket b$; used for discrete data.
+\end{itemize}
+See Schuld and Petruccione~\cite{schuld2021book}, chapter on representing data, for the full comparison.
+
+\subsection{The Fourier view}
+Schuld, Sweke and Meyer~\cite{schuld2021fourier} showed that a model with encoding gates $e^{-ixG}$ is a finite Fourier series in the data:
+\begin{equation}
+f(x;\theta) = \sum_{\omega\in\Omega} c_\omega(\theta)\,e^{i\omega x},
+\label{eq:fourier}
+\end{equation}
+where the frequency spectrum $\Omega$ is the set of differences of eigenvalues of the encoding generators, and the trainable part only controls the coefficients $c_\omega$. For one library rotation ($G = P/2$), $\Omega = \{-1,0,1\}$; encoding the same feature $k$ times gives $\Omega = \{-k,\dots,k\}$.
+
+\begin{keyidea}[: what this means for our classifier]
+Each of our 30 features is encoded exactly once, so $f$ has frequency at most 1 in each feature: it is a sum of products of $1$, $\cos x_k$ and $\sin x_k$ over the features. That is a restricted function class (no $\cos2x_k$, for instance). It is one honest reason a 15-qubit model trails logistic regression (96.5\%) on the same 30 features: the two models represent different function classes, and ours is not a superset of the linear one.
+\end{keyidea}
+
+\subsection{Data re-uploading}
+Pérez-Salinas et al.~\cite{perezsalinas2020} showed that encoding the data again before every layer (\emph{re-uploading}) makes even a single qubit a universal classifier: it enlarges the spectrum. But frequency is a double-edged sword. At $\theta\approx0$, ten uploads of $R_Y(x)$ on one qubit compose to $R_Y(10x)$, so the output starts as $\cos10x$: five full oscillations over the feature range (Figure~\ref{fig:reupload}). Scaling each upload by $1/10$ restores $\cos x$ at the start while keeping the richer spectrum available for training.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.72\textwidth]{figs/b2_reupload_frequency.pdf}
+\caption{Output at $\theta\approx0$ for one encoding, ten plain uploads, and ten uploads of $x/10$.}
+\label{fig:reupload}
+\end{figure}
+
+\begin{ourwork}[: the ansatz screen (slide 17)]
+\centering
+\includegraphics[width=0.85\textwidth]{figs/our_ansatz_screen.pdf}
+
+\raggedright
+Plain re-uploading reached only 59\% test accuracy, and its gradient advantage under Gaussian initialisation was 0.30$\times$: the $\cos10x$ start is a fast-oscillating, hard-to-fit function. Scaling each upload by $1/10$ fixed it (85.4\%, 43$\times$). Strongly entangling layers were the most expressive and most accurate (92.8\%) but gained nothing from the Gaussian start (0.73$\times$); Blocks~3 and~5 explain why in terms of CNOT vs CZ.
+\end{ourwork}
+
+%=====================================================================
+\section{Check your understanding}
+\begin{enumerate}[leftmargin=*]
+\item Using Proposition~\ref{prop:trig}, show that $f(\theta_j)$ is completely determined by its values at $\theta_j\in\{0,\pi/2,-\pi/2\}$ (library convention).
+\item Why does the shift rule need no small step size, while finite differences do?
+\item A gate $e^{-i\theta(Z_1Z_2)/2}$ has generator eigenvalues $\pm\frac12$. Which shift rule applies?
+\item In the worked step, what would the update be with Adam instead of gradient descent on the first step? (Hint: Adam's first step is $\theta_j\leftarrow\theta_j - \eta\,\mathrm{sign}(\partial_j\Loss)$ up to $\epsilon$.)
+\item Our classifier has 300 parameters and a batch of 16. How many circuits per step on hardware? How many shots at $T = 1000$?
+\item Why can't hardware use adjoint differentiation?
+\item With $T = 1000$ shots per circuit and $f\approx0$, what is the smallest gradient component (library units) you can resolve with signal-to-noise ratio 1?
+\end{enumerate}
+
+\subsection*{Answers}
+\begin{enumerate}[leftmargin=*]
+\item $f(0) = a+b$, $f(\pm\frac\pi2) = a\pm c$. So $c = \frac{f(\frac\pi2)-f(-\frac\pi2)}2$, $a = \frac{f(\frac\pi2)+f(-\frac\pi2)}2$, $b = f(0)-a$. Three values, three unknowns. (This is the basis of the Rotosolve optimiser, which jumps straight to the minimum of each sinusoid.)
+\item Because $f$ is exactly a sinusoid in $\theta_j$; the identity \eqref{eq:diff} holds for any $s$. Finite differences assume nothing about $f$ and pay an $O(h^2)$ bias.
+\item Two eigenvalues $\pm\frac12$: the same two-term rule \eqref{eq:shiftlib}.
+\item Adam's first step has size $\eta$ in each coordinate: $\theta\leftarrow(0.3+0.1,\ 0.5+0.1) = (0.4, 0.6)$. Note that it ignores the magnitudes $0.954$ vs $1.684$: this is how Adam rescues tiny gradients (Block~8).
+\item $16\times601 = 9{,}616$ circuits; at $T = 1000$, about $9.6$ million shots per step.
+\item It needs the full state vector and the ability to apply $U_k\dg$ to an intermediate state and take inner products; measurement destroys the state, so hardware can only sample.
+\item $\mathrm{SE} = 1/\sqrt{2T} = 1/\sqrt{2000} = 0.022$. Gradients below about $0.02$ are lost in the noise.
+\end{enumerate}
+
+%=====================================================================
+\begin{thebibliography}{99}
+\bibitem{zhang2022} K.~Zhang, L.~Liu, M.-H. Hsieh and D.~Tao, ``Escaping from the barren plateau via Gaussian initializations in deep variational quantum circuits,'' \emph{NeurIPS} 35 (2022). \textbf{Read:} \S\S2--3 (Eq.~(2), the shift rule), \S4.1 and Fig.~1 (the circuit and the anticommutation condition), \S5 (experiments). \href{https://arxiv.org/abs/2203.09376}{arXiv:2203.09376}
+\bibitem{cerezo2021vqa} M.~Cerezo et al., ``Variational quantum algorithms,'' \emph{Nature Reviews Physics} 3, 625--644 (2021). \textbf{Read:} \S II (cost functions, ansätze, gradients, optimisers). \href{https://doi.org/10.1038/s42254-021-00348-9}{doi:10.1038/s42254-021-00348-9}
+\bibitem{benedetti2019} M.~Benedetti, E.~Lloyd, S.~Sack and M.~Fiorentini, ``Parameterized quantum circuits as machine learning models,'' \emph{Quantum Science and Technology} 4, 043001 (2019). \textbf{Read:} the whole review; it is written for ML readers. \href{https://doi.org/10.1088/2058-9565/ab4eb5}{doi:10.1088/2058-9565/ab4eb5}
+\bibitem{mitarai2018} K.~Mitarai, M.~Negoro, M.~Kitagawa and K.~Fujii, ``Quantum circuit learning,'' \emph{Physical Review A} 98, 032309 (2018). \textbf{Read:} the derivation of the gradient from shifted circuits. \href{https://doi.org/10.1103/PhysRevA.98.032309}{doi:10.1103/PhysRevA.98.032309}
+\bibitem{schuld2019} M.~Schuld, V.~Bergholm, C.~Gogolin, J.~Izaac and N.~Killoran, ``Evaluating analytic gradients on quantum hardware,'' \emph{Physical Review A} 99, 032331 (2019). \textbf{Read:} the parameter-shift rule for gates with two eigenvalues, and the ancilla trick for other gates. \href{https://doi.org/10.1103/PhysRevA.99.032331}{doi:10.1103/PhysRevA.99.032331}
+\bibitem{mari2021} A.~Mari, T.~R. Bromley and N.~Killoran, ``Estimating the gradient and higher-order derivatives on quantum hardware,'' \emph{Physical Review A} 103, 012405 (2021). \textbf{Read:} arbitrary shifts, variance comparison with finite differences, Hessians. \href{https://doi.org/10.1103/PhysRevA.103.012405}{doi:10.1103/PhysRevA.103.012405}
+\bibitem{wierichs2022} D.~Wierichs, J.~Izaac, C.~Wang and C.~Y.-Y. Lin, ``General parameter-shift rules for quantum gradients,'' \emph{Quantum} 6, 677 (2022). \textbf{Read:} \S2 (the Fourier-series view) and the overview figure of which rule applies to which gate. \href{https://doi.org/10.22331/q-2022-03-30-677}{doi:10.22331/q-2022-03-30-677}
+\bibitem{jones2020} T.~Jones and J.~Gacon, ``Efficient calculation of gradients in classical simulations of variational quantum algorithms,'' arXiv:2009.02823 (2020). \textbf{Read:} \S2 (the adjoint algorithm). \href{https://arxiv.org/abs/2009.02823}{arXiv:2009.02823}
+\bibitem{kandala2017} A.~Kandala et al., ``Hardware-efficient variational quantum eigensolver for small molecules and quantum magnets,'' \emph{Nature} 549, 242--246 (2017). \textbf{Read:} the ansatz construction (the origin of ``hardware-efficient''). \href{https://doi.org/10.1038/nature23879}{doi:10.1038/nature23879}
+\bibitem{schuld2020circuit} M.~Schuld, A.~Bocharov, K.~M. Svore and N.~Wiebe, ``Circuit-centric quantum classifiers,'' \emph{Physical Review A} 101, 032308 (2020). \textbf{Read:} the strongly entangling circuit design. \href{https://doi.org/10.1103/PhysRevA.101.032308}{doi:10.1103/PhysRevA.101.032308}
+\bibitem{sim2019} S.~Sim, P.~D. Johnson and A.~Aspuru-Guzik, ``Expressibility and entangling capability of parameterized quantum circuits for hybrid quantum-classical algorithms,'' \emph{Advanced Quantum Technologies} 2, 1900070 (2019). \href{https://doi.org/10.1002/qute.201900070}{doi:10.1002/qute.201900070}
+\bibitem{holmes2022} Z.~Holmes, K.~Sharma, M.~Cerezo and P.~J. Coles, ``Connecting ansatz expressibility to gradient magnitudes and barren plateaus,'' \emph{PRX Quantum} 3, 010313 (2022). \href{https://doi.org/10.1103/PRXQuantum.3.010313}{doi:10.1103/PRXQuantum.3.010313}
+\bibitem{schuld2021fourier} M.~Schuld, R.~Sweke and J.~J. Meyer, ``Effect of data encoding on the expressive power of variational quantum-machine-learning models,'' \emph{Physical Review A} 103, 032430 (2021). \textbf{Read:} the main theorem (models as Fourier series) and the re-uploading examples. \href{https://doi.org/10.1103/PhysRevA.103.032430}{doi:10.1103/PhysRevA.103.032430}
+\bibitem{perezsalinas2020} A.~Pérez-Salinas, A.~Cervera-Lierta, E.~Gil-Fuster and J.~I. Latorre, ``Data re-uploading for a universal quantum classifier,'' \emph{Quantum} 4, 226 (2020). \href{https://doi.org/10.22331/q-2020-02-06-226}{doi:10.22331/q-2020-02-06-226}
+\bibitem{schuld2021book} M.~Schuld and F.~Petruccione, \emph{Machine Learning with Quantum Computers}, 2nd ed., Springer, 2021. \textbf{Read:} the chapters on representing data and on variational circuits as ML models. \href{https://doi.org/10.1007/978-3-030-83098-4}{doi:10.1007/978-3-030-83098-4}
+\end{thebibliography}
+
+\end{document}

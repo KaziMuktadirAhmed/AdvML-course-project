@@ -1,5 +1,8 @@
 \documentclass[11pt]{article}
 \input{common/preamble.tex}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{quantikz2}
 
 \title{Study Block 1\\[4pt]\large Quantum computing for a machine-learning person}
 \author{ENGI 9882 project study material}
@@ -73,6 +76,13 @@ Take $\vartheta = \pi/3$, $\varphi = 0$:
 \]
 Check normalisation: $0.866^2 + 0.5^2 = 0.75 + 0.25 = 1$. Bloch vector from \eqref{eq:blochvec}: $(\sin60^\circ, 0, \cos60^\circ) = (0.866, 0, 0.5)$. So $\expval{Z} = 0.5$: the qubit leans towards $\ket0$, and in Section~\ref{sec:measure} we will see this means $75\%$ of measurements give $0$.
 \end{worked}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.42\textwidth]{figs/b1_bloch.pdf}
+\caption{The Bloch sphere. The example state (claret) is tilted by $\vartheta = \pi/3$ from $\ket0$ towards $+X$; its height on the $Z$ axis is $\expval Z = \cos\vartheta = 0.5$.}
+\label{fig:bloch}
+\end{figure}
 
 \subsection{Many qubits: the tensor product and the \texorpdfstring{$2^N$}{2\^{}N} state}
 Two qubits live in $\C^2\otimes\C^2 = \C^4$, with basis $\ket{00},\ket{01},\ket{10},\ket{11}$. In general an $N$-qubit state is
@@ -184,9 +194,20 @@ A two-qubit state is a \emph{product state} if it can be written as $\ket a\otim
 (For more qubits the general tool is the Schmidt decomposition, i.e.\ the SVD of $C$ for a split into two groups~\cite[\S2.5]{nielsen2010}.)
 
 \begin{worked}[: making entanglement]
-\textbf{CNOT on $\ket+\ket0$.} The input $(0.7071, 0, 0.7071, 0)$ becomes $(0.7071,0,0,0.7071)$, the Bell state $(\ket{00}+\ket{11})/\sqrt2$. Test: $\det C = 0.7071\cdot0.7071 - 0 = 0.5 \neq 0$: entangled.
+\begin{center}
+\begin{quantikz}[row sep=0.3cm]
+\lstick{$\ket0$} & \gate{\mathrm H} & \ctrl{1} & \meter{} \\
+\lstick{$\ket0$} & & \targ{} & \meter{}
+\end{quantikz}
+\qquad
+\begin{quantikz}[row sep=0.3cm]
+\lstick{$\ket0$} & \gate{\mathrm H} & \ctrl{1} & \meter{} \\
+\lstick{$\ket0$} & \gate{\mathrm H} & \control{} & \meter{}
+\end{quantikz}
+\end{center}
+\textbf{CNOT on $\ket+\ket0$ (left circuit).} The input $(0.7071, 0, 0.7071, 0)$ becomes $(0.7071,0,0,0.7071)$, the Bell state $(\ket{00}+\ket{11})/\sqrt2$. Test: $\det C = 0.7071\cdot0.7071 - 0 = 0.5 \neq 0$: entangled.
 
-\textbf{CZ on $\ket+\ket+$.} The input $(0.5,0.5,0.5,0.5)$ becomes $(0.5,0.5,0.5,-0.5)$. Test: $\det C = 0.5\cdot(-0.5) - 0.5\cdot0.5 = -0.5\neq0$: also entangled. So a diagonal gate that ``only changes a sign'' still entangles, once the qubits are in superposition.
+\textbf{CZ on $\ket+\ket+$ (right circuit).} The input $(0.5,0.5,0.5,0.5)$ becomes $(0.5,0.5,0.5,-0.5)$. Test: $\det C = 0.5\cdot(-0.5) - 0.5\cdot0.5 = -0.5\neq0$: also entangled. So a diagonal gate that ``only changes a sign'' still entangles, once the qubits are in superposition.
 
 \textbf{Check on the earlier product state} $(0.6124,0.6124,0.3536,0.3536)$: $\det C = 0.6124\cdot0.3536 - 0.6124\cdot0.3536 = 0$. Product, as built.
 \end{worked}
@@ -218,6 +239,13 @@ We record outcomes as eigenvalues of $Z$: bit $0\mapsto+1$, bit $1\mapsto-1$. Th
 \begin{worked}[: from amplitudes to the measured average]
 For $0.866\ket0 + 0.5\ket1$: $p(0) = 0.75$, $p(1) = 0.25$, so $\expval Z = 0.75 - 0.25 = 0.5$. With matrices: $\braket{\psi|Z|\psi} = 0.866^2 - 0.5^2 = 0.5$. In an experiment with $T = 1000$ shots you might see 752 zeros and 248 ones, an estimate $(752-248)/1000 = 0.504$.
 \end{worked}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.62\textwidth]{figs/b1_shot_histogram.pdf}
+\caption{The same 1000-shot experiment repeated 5000 times (simulated). Each estimate lands near $0.5$ with standard deviation $\sqrt{1-0.5^2}/\sqrt{1000} = 0.027$, as eq.~\eqref{eq:shotvar} predicts.}
+\label{fig:shothist}
+\end{figure}
 
 \subsection{Multi-qubit terms: multiply the outcomes}
 $Z_iZ_j$ has eigenvalue $+1$ when qubits $i,j$ agree and $-1$ when they differ. So in each shot you multiply the two $\pm1$ outcomes, and average:
@@ -277,7 +305,7 @@ By the central limit theorem $\hat\mu$ is approximately Gaussian for large $T$, 
 \begin{worked}[: how many shots do you need?]
 \begin{enumerate}[leftmargin=*]
 \item $\mu = 0.4$, $T = 1000$: $\mathrm{SE} = \sqrt{0.84}/\sqrt{1000} = 0.029$. The estimate is $0.40\pm0.03$; its sign is certain.
-\item You need to resolve a gradient component of size $g = 0.005$ (typical for 15 qubits with uniform initialisation). For $\mathrm{SE}\lesssim g$ you need $T \gtrsim 1/g^2 = 40{,}000$ shots for \emph{each} circuit that enters that gradient component, and every component needs its own circuits (Block~2). This is the practical meaning of a barren plateau: the signal drops below the measurement noise.
+\item You need to resolve a gradient component of size $g = 0.005$ (typical for 15 qubits with uniform initialisation). For $\mathrm{SE}\lesssim g$ you need of order $T\approx1/g^2 = 40{,}000$ shots for that one component, and every component needs its own circuits. Block~2, Section~5, derives the exact count for the parameter-shift rule: $2\times20{,}000$ shots per component. This is the practical meaning of a barren plateau: the signal drops below the measurement noise.
 \end{enumerate}
 \end{worked}
 
