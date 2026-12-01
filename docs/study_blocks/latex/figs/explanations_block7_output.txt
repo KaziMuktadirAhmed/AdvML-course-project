@@ -1,0 +1,10 @@
+Bloch n = [ 0.946  0.208 -0.247]
+rho == (I + nx X + ny Y + nz Z)/2: True
+c_P = {'I': np.float64(0.0), 'X': np.float64(-0.4794), 'Y': np.float64(0.0), 'Z': np.float64(0.8776)}  sum c^2 = 1.0000000000000002
+f expansion = -0.6707  direct = -0.6707
+number of strings, N=2: 16  N=15: 1073741824
+2-qubit: expansion -0.017487  direct -0.017487  sum c^2 1.0
+kernel |0>,|+>: fidelity 0.4999999999999999  (1+n.n')/2 = 0.5
+Tr(A^T B) = 70  elementwise sum = 70
+0.848^15 = 0.08432139519855834
+Haar fidelity density N=2 at F=0: (2^N-1)(1-F)^(2^N-2) = 3  mean F = 1/2^N = 0.25

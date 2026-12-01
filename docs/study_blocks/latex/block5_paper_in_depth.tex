@@ -18,6 +18,10 @@ This block works through the theory of the paper we reproduced~\cite{zhang2022,z
 \tableofcontents
 \newpage
 
+\begin{keyidea}[: how to read this block (added Nov 30)]
+This block follows the paper's proof, which is written for physicists. Each equation now has a \emph{Reading the notation} box (what each symbol is, the statement in words, a number you can check), new ideas get a \emph{New concept} box, and \emph{Software view} boxes give the code version. Blocks~3, 4 and 9 provide the background (time evolution, statistics of gradients, Hamiltonians and matrices). The numbers in the new boxes come from \texttt{figs/explanations\_block5.py} (output in \texttt{figs/explanations\_block5\_output.txt}).
+\end{keyidea}
+
 %=====================================================================
 \section{The setting of Theorem 4.1}
 
@@ -31,6 +35,18 @@ The paper's convention is $R_P(\theta) = e^{-i\theta P}$ (no $\frac12$; Block~1)
 \end{enumerate}
 Our circuit (CZ ring $\to R_X\to R_Y$, 10 blocks) fits: its 20 rotation layers are the $L = 18$ layers plus the final $R_X$, $R_Y$ pair, and a ``CZ layer'' may be empty between the $R_X$ and $R_Y$ layers of one block. $\rho_{\rm in}$ is arbitrary: $\ket{0\cdots0}$ for Heisenberg, the data-encoded state for the classifier.
 
+\begin{newconcept}[: anticommuting matrices]
+$A$ and $B$ \textbf{anticommute} if $AB = -BA$: swapping the order flips the sign (compare \emph{commute}, $AB = BA$, Block~3). Distinct Pauli matrices always anticommute: $XZ = \begin{psmallmatrix}0&-1\\1&0\end{psmallmatrix}$ and $ZX = \begin{psmallmatrix}0&1\\-1&0\end{psmallmatrix} = -XZ$. A Pauli commutes with itself and with $\Id$. A \textbf{Hermitian unitary} is a matrix that is both, which forces $G^2 = \Id$; every Pauli string is one.
+\end{newconcept}
+\begin{notation}[: the setting]
+\begin{itemize}[leftmargin=*]
+\item $e^{-i\theta_{\ell,n}G_{\ell,n}}$: the rotation in layer $\ell$ on qubit $n$, with angle $\theta_{\ell,n}$ and generator $G_{\ell,n}$ (here $X$ or $Y$).
+\item $\sigma_{\mathbf i} = \sigma_{i_1}\otimes\cdots\otimes\sigma_{i_N}$: a Pauli string written with index numbers instead of letters, $0,1,2,3$ for $\Id,X,Y,Z$. For example $\mathbf i = (1,1,0)$ is $X\otimes X\otimes\Id$, i.e.\ \texttt{"XXI"}.
+\item $\rho_{\rm in}$: the input state as a density matrix (for a pure state $\ket{\psi}$, $\rho = \ket\psi\bra\psi$; Block~1, Section~7).
+\item $f(\theta) = \Tr[\sigma_{\mathbf i}V\rho_{\rm in}V\dg]$: the trace form of the familiar $\braket{\psi|V\dg\sigma_{\mathbf i}V|\psi}$, i.e.\ the measured average of the string after the circuit. The trace form is used because it also covers mixed states.
+\end{itemize}
+\end{notation}
+
 \subsection{The statement}
 \begin{keyidea}[: Theorem 4.1 (paper, Eq.~(4))]
 If every parameter is drawn independently from $\mathcal N\big(0,\gamma^2\big)$ with $\gamma^2 = \dfrac{1}{4S(L+2)}$, then
@@ -40,6 +56,16 @@ If every parameter is drawn independently from $\mathcal N\big(0,\gamma^2\big)$ 
 \end{equation}
 where $\sigma_{\mathbf j}$ is $\sigma_{\mathbf i}$ with every non-identity factor replaced by $Z$.
 \end{keyidea}
+\begin{notation}[: equation (1)]
+\begin{itemize}[leftmargin=*]
+\item $\mathcal N(0,\gamma^2)$: a Gaussian (normal) distribution with mean 0 and variance $\gamma^2$, i.e.\ \texttt{rng.normal(0, gamma, size=P)}. $\gamma^2 = 1/160$ gives standard deviation $\gamma = 0.079$ rad.
+\item $\|\nabla_\theta f\|^2 = \sum_k(\partial f/\partial\theta_k)^2$: the squared length of the whole gradient vector (all 300 components).
+\item $\E_\theta$: the average over the random start (Block~4's New concept box).
+\item $\sigma_{\mathbf j}$: replace each letter of the measured string by $Z$. \texttt{"XXI"} becomes \texttt{"ZZI"}.
+\item $\Tr[\sigma_{\mathbf j}\rho_{\rm in}]^2 = \expval{\sigma_{\mathbf j}}^2$ in the input state: for $\ket{0\cdots0}$ every $Z$ gives $+1$, so this factor is 1.
+\end{itemize}
+\textbf{In words:} with this variance, the average squared gradient at the start is at least a number that depends on how many qubits the measured term touches ($S$) and how deep the circuit is ($L$), but \emph{not} on how many qubits there are in total ($N$). Compare Block~4: for uniform starts the same quantity shrinks like $2^{-N}$.
+\end{notation}
 
 \paragraph{Reading it.} The right side contains $S$ and $L$ but not $N$: the floor does not shrink with the number of qubits. It shrinks polynomially in depth ($\sim L^{-S}$) and super-exponentially in the locality $S$ (the $S^S$ factor). The factor $\Tr[\sigma_{\mathbf j}\rho_{\rm in}]^2$ asks how much the input ``sees'' the $Z$-version of the observable; for $\ket{0\cdots0}$ it is 1.
 
@@ -71,6 +97,11 @@ Anticommutation gives $GOG = -OGG = -O$ and $GO - OG = 2GO$, so
 \Tr[O\,V\rho V\dg] = \cos2\theta\;\Tr[O\rho] + \sin2\theta\;\Tr[iGO\rho].
 \label{eq:keyid}
 \end{equation}
+\begin{notation}[: equation (2), the key identity]
+The first display multiplies out $V\dg OV$ with $V = \cos\theta\,\Id - i\sin\theta\,G$ (Block~1, eq.~(7), in the paper's convention). The anticommutation $GO = -OG$ then collapses the four terms to two, and the double-angle formulas $\cos^2\theta - \sin^2\theta = \cos2\theta$ and $2\sin\theta\cos\theta = \sin2\theta$ give (2). \textbf{In words:} the measured average swings between ``what $O$ says about the input'' and ``what a rotated partner observable $iGO$ says'', like the coordinates of a point turning on a circle at angle $2\theta$.
+
+\textbf{Example.} $O = Z$, $G = X$, so $iGO = iXZ = Y$, and $\theta = 0.3$. With input $\ket0$ ($\expval Z = 1$, $\expval Y = 0$): $\cos0.6 = 0.8253$. With input $(\ket0 + i\ket1)/\sqrt2$ ($\expval Z = 0$, $\expval Y = 1$): $\sin0.6 = 0.5646$. Computing $\Tr[ZV\rho V\dg]$ directly gives the same two numbers.
+\end{notation}
 A rotation whose generator anticommutes with the observable \emph{rotates} the observable between two operators, $O$ and $iGO$ (for $O = Z$, $G = X$: $iXZ = Y$). This is the paper-convention version of the Block~3 conjugation rules.
 
 \subsection{Lemma B.1: the expected square}
@@ -92,6 +123,14 @@ Use $e^{-x}\ge1-x$ for the first and $e^{-x}\le1-x+\frac{x^2}{2}$ for the second
 \E[\cos^22\theta]\ge1-4\gamma^2,\qquad \E[\sin^22\theta]\ge\frac{8\gamma^2 - 32\gamma^4}{2} = 4\gamma^2(1-4\gamma^2). \qedhere
 \]
 \end{proof}
+\begin{notation}[: equation (3) and its derivation]
+\begin{itemize}[leftmargin=*]
+\item $\E[\cos k\theta] = e^{-k^2\gamma^2/2}$ for a Gaussian $\theta$ is a standard fact (the Gaussian's ``characteristic function''). Check: $\gamma^2 = 1/160$, $k = 4$ gives $e^{-0.05} = 0.95123$; sampling 2 million draws gives $0.95125$.
+\item $e^{-x}\ge1 - x$ says the curve $e^{-x}$ lies above its tangent line at 0. At $x = 0.05$: $0.95123\ge0.95$. Replacing exact values by such simpler lower bounds is how the proof keeps the algebra manageable; it is also why the final bound is loose.
+\item The two terms on the right are two ``branches'': the part of the squared average that stays on $O$ (weight $\approx1$) and the part that moved to $iGO$ (weight $\approx4\gamma^2$).
+\end{itemize}
+\textbf{Numbers at $\gamma^2 = 1/160$:} $\E[\cos^22\theta] = 0.97561\ge0.975$ and $\E[\sin^22\theta] = 0.024385\ge0.024375$. The bounds are almost exact here, which is the point of Figure~\ref{fig:lemB1}.
+\end{notation}
 
 \begin{ourwork}[: we checked Lemma B.1 numerically (E0)]
 With $\gamma^2 = 1/160$ and $\Tr[iGO\rho] = 0$, the exact value is $\E[\cos^22\theta] = (1+e^{-0.05})/2 = 0.97561$. Our sampled check gave $0.97561\pm0.00011$, and using the library convention by mistake gives $0.99379$, clearly different. This is how we confirmed that our code uses the paper's units. Figure~\ref{fig:lemB1} shows how tight the two lower bounds are.
@@ -112,6 +151,10 @@ Differentiating \eqref{eq:keyid}: $\partial_\theta\Tr[OV\rho V\dg] = -2\sin2\the
 \end{equation}
 The second term is the important one: even if the derivative is zero at $\theta = 0$ (as for zero initialisation on Heisenberg), the Gaussian spread produces an expected squared derivative of order $16\gamma^2\Tr[O\rho]^2$. A little randomness around zero is what creates the gradient.
 
+\begin{notation}[: equation (4), with numbers]
+$\partial_\theta$ is the derivative with respect to this one angle, and ``$\big|_{\theta=0}$'' means ``evaluated at $\theta = 0$''. Take the zero-init situation: $\Tr[O\rho] = 1$ and $\Tr[iGO\rho] = 0$, so the derivative $-2\sin2\theta$ is exactly 0 at $\theta = 0$. With $\gamma^2 = 1/160$ its average square is $4\E[\sin^22\theta] = 0.0975$, and the bound's second term is $16\gamma^2(1-4\gamma^2) = 0.0975$. A start at exactly 0 has slope 0; a start drawn from the Gaussian has slope $\approx\sqrt{0.0975} = 0.31$ on average along this angle.
+\end{notation}
+
 %=====================================================================
 \section{The proof of Theorem 4.1, step by step (supplement, Appendix C)}
 
@@ -120,6 +163,10 @@ The second term is the important one: even if the derivative is zero at $\theta 
 \E\|\nabla f\|^2\ \ge\ \sum_{q=1}^{L}\sum_{n\in I_S}\E\Big(\frac{\partial f}{\partial\theta_{q,n}}\Big)^2 .
 \]
 There are $LS$ such terms. It remains to show each is at least $\big(S(L+2)\big)^{-(S+1)}\Tr[\sigma_{\mathbf j}\rho_{\rm in}]^2$ (Eq.~(108)); then $LS\cdot S^{-(S+1)}(L+2)^{-(S+1)} = L/(S^S(L+2)^{S+1})$.
+
+\begin{notation}[: step 0]
+$\theta_{q,n}$ is the angle in layer $q$ on qubit $n$; $I_S$ is the \emph{set} of the $S$ measured qubits, and $n\in I_S$ reads ``$n$ is one of them''. The double sum runs over $L\times S$ angles: $18\times2 = 36$ for a Heisenberg term. A sum of non-negative numbers is at least any part of it, so throwing the other 264 angles away can only lower the total, which is safe for a lower bound.
+\end{notation}
 
 \paragraph{Steps 1--5: peel the circuit from the end, one layer at a time.} Figure~\ref{fig:proofflow} shows the chain. At each layer, average over that layer's parameters with Lemma B.1 (or B.2 for the differentiated one), keep only one branch of the lower bound, and move to the previous layer.
 
@@ -138,7 +185,12 @@ There are $LS$ such terms. It remains to show each is at least $\big(S(L+2)\big)
 \label{fig:proofflow}
 \end{figure}
 
+\begin{swe}[: the proof as a pipeline]
+Read Figure~\ref{fig:proofflow} like a request travelling backwards through a pipeline of stages, where at each stage you keep only the one code path you can analyse and record the minimum fraction of signal that survives it. The guaranteed signal at the end is the product of those per-stage fractions: $(4\gamma^2)$ for each stage that must convert $X$ or $Y$ into $Z$, $16\gamma^2$ for the differentiated angle, $(1-4\gamma^2)$ for each of the other rotations on the measured qubits, and $1$ for every CZ layer (it passes $Z$-strings through untouched). Ignoring every other path is what makes it a lower bound.
+\end{swe}
+
 \paragraph{Step 6: choose $\gamma^2$.} With $\gamma^2 = 1/(4S(L+2))$, i.e.\ $4\gamma^2 = 1/x$ with $x = S(L+2)$, the collected bound is $4x^{-(S+1)}(1-1/x)^x\,\Tr[\cdot]^2$. The function $g(x) = (1-1/x)^x$ increases for $x\ge2$ towards $e^{-1}$, so $g(x)\ge g(2) = \frac14$, which cancels the 4 and gives Eq.~(108).
+ Computed: $g(2) = 0.25$, $g(4) = 0.316$, $g(10) = 0.349$, $g(40) = 0.363$, $g(1000) = 0.368$, approaching $e^{-1} = 0.368$.
 
 \begin{keyidea}[: why this particular variance]
 The proof multiplies $S(L+2)$ factors of $(1-4\gamma^2)$, one for every rotation on the measured qubits. Choosing $4\gamma^2 = 1/(S(L+2))$ makes their product $(1-1/x)^x\approx e^{-1}$, a constant, \emph{however deep the circuit}. A larger variance would let the product decay exponentially in depth; a smaller one would shrink the $(4\gamma^2)^{S+1}$ factor that creates the gradient. The rule balances the two, exactly as Xavier/He initialisation balances signal growth and decay through layers.
@@ -200,6 +252,9 @@ Chemistry circuits reuse one parameter in several gates (e.g.\ a Givens rotation
 V_j(\theta_j) = \prod_{k=1}^{h_j}W_{jk}\,e^{-i\frac{\theta_j}{a_j}G_{jk}},
 \label{eq:corr}
 \end{equation}
+\begin{notation}[: equation (5)]
+$\prod_{k=1}^{h_j}$ multiplies $h_j$ factors: parameter $\theta_j$ appears in $h_j$ different gates. Each gate is a fixed gate $W_{jk}$ followed by a rotation by $\theta_j/a_j$ about the generator $G_{jk}$. In code terms, $\theta_j$ is a single variable referenced in $h_j$ places, so its gradient is the sum of $h_j$ contributions.
+\end{notation}
 where $h_j$ is how many gates share $\theta_j$, $a_j$ a scale factor, $W_{jk}$ fixed gates, and the observable $O$ is arbitrary (e.g.\ a molecular Hamiltonian, which is global).
 
 \begin{keyidea}[: Theorem 4.2 (paper, Eq.~(8))]
@@ -211,6 +266,13 @@ For any parameter $\theta_\ell$ and any $\epsilon\in(0,1)$,
 \label{eq:thm42}
 \end{equation}
 \end{keyidea}
+\begin{notation}[: equation (6)]
+\begin{itemize}[leftmargin=*]
+\item $\epsilon\in(0,1)$: a tolerance you choose, a number between 0 and 1. $\epsilon = 0.5$ means ``keep at least half''.
+\item $\|O\|_2$: the operator norm of the observable (Block~3's New concept box), which for a Hermitian matrix is its largest eigenvalue in absolute value. $\|Z_1Z_2\|_2 = 1$; the two-qubit $\|XX + YY + ZZ\|_2 = 3$.
+\item The ``if'' clause is a maximum allowed variance. It is proportional to the squared gradient at $\theta = 0$, so a start with no slope gets a zero allowance and nothing is guaranteed.
+\end{itemize}
+\end{notation}
 
 \paragraph{Reading it.} The Gaussian start keeps at least a fraction $1-\epsilon$ of the squared gradient you would have at exactly $\theta = 0$, provided the variance is small enough. It is a perturbation (smoothness) result: the derivative is a trigonometric polynomial in each parameter (Block~2), so within a small enough ball around $0$ it cannot fall far below its value at $0$. The allowed variance shrinks with depth ($1/L$), with parameter sharing ($h_j^4$ roughly), and with the observable's norm.
 
@@ -237,6 +299,9 @@ Gradients on hardware are noisy, so the parameters after a step are $\tilde\thet
 \end{equation}
 when each $\delta_j\sim\mathcal N(0,\gamma_j^2)$ with $\gamma_j^2$ below the same threshold as in \eqref{eq:thm42}, now evaluated at $\theta^{(t)}$.
 \end{keyidea}
+\begin{notation}[: equation (7)]
+$\theta^{(t)}$ is the parameter vector after training step $t$ (a superscript in brackets is a step counter, not a power), and $\delta$ is the random error added to it by noisy gradient estimates. The statement: if that error is small enough, the gradient you land on is, on average, almost as large as the gradient you would have had without noise. It is Theorem~4.2 re-centred at the current point instead of at 0.
+\end{notation}
 
 \paragraph{From variance to shots.} The noise variance per step scales as $1/T$ for $T$ shots, so the threshold translates into a minimum shot count, $T = O(L/\epsilon)$ in the paper's summary. Because the threshold is proportional to the current squared gradient, the allowed noise \emph{shrinks} as training converges: you need more shots late in training. The paper's LiH experiment implements this as ``adaptive noise'' (Eq.~(12)) and shows it matches noiseless training.
 
