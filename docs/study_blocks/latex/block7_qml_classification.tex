@@ -18,6 +18,10 @@ This block treats a variational circuit as a supervised classifier and asks what
 \tableofcontents
 \newpage
 
+\begin{keyidea}[: how to read this block (added Nov 30)]
+The ML parts of this block will be familiar; the quantum notation may not be. Each equation now has a \emph{Reading the notation} box (what each symbol is, the equation in words, a number you can check), new ideas get a \emph{New concept} box, and \emph{Software view} boxes give the code version. The numbers in the new boxes come from \texttt{figs/explanations\_block7.py} (output in \texttt{figs/explanations\_block7\_output.txt}).
+\end{keyidea}
+
 %=====================================================================
 \section{The pipeline, end to end}
 
@@ -50,6 +54,13 @@ Each qubit starts in $\ket0$, whose Bloch vector is $(0,0,1)$. With the library 
 (0,0,1)\ \xrightarrow{R_Y(a)}\ (\sin a,\ 0,\ \cos a)\ \xrightarrow{R_X(b)}\ \vec n(a,b) = \big(\sin a,\ -\cos a\sin b,\ \cos a\cos b\big).
 \label{eq:bloch}
 \end{equation}
+\begin{notation}[: equation (1) and the encoded state]
+\begin{itemize}[leftmargin=*]
+\item $\vec n = (n_x, n_y, n_z) = (\expval X, \expval Y, \expval Z)$ is the qubit's \textbf{Bloch vector}: three measured averages that together describe a one-qubit state completely, an arrow of length 1 for a pure state (Block~6 has a New concept box on it). $\ket0$ is the arrow $(0,0,1)$.
+\item An arrow labelled with a gate, $\xrightarrow{R_Y(a)}$, means ``apply this gate''. A one-qubit gate turns the arrow rigidly: $R_Y(a)$ turns it by angle $a$ about the $y$-axis, $R_X(b)$ by $b$ about the $x$-axis. The formulas are ordinary 3D rotation matrices applied to $(0,0,1)$.
+\item $\rho_q = \frac12(\Id + n_xX + n_yY + n_zZ)$ rebuilds the qubit's density matrix from its arrow (checked numerically for the example below). $\bigotimes_{q=1}^{15}$ is the Kronecker product of the 15 one-qubit matrices, as $\sum$ is to $+$.
+\end{itemize}
+\end{notation}
 The full encoded state is a product state, $\rho(x) = \bigotimes_{q=1}^{15}\rho_q$, with $\rho_q = \tfrac12\big(\Id + n_{q,x}X + n_{q,y}Y + n_{q,z}Z\big)$. No entanglement is created by the encoding; all of it comes from the trainable circuit.
 
 \begin{worked}[: one qubit]
@@ -71,6 +82,31 @@ The circuit output is $f_\theta(x) = \Tr\!\big[M_\theta\,\rho(x)\big]$ with the 
 \label{eq:expansion}
 \end{equation}
 The last identity holds because $M_\theta^2 = U\dg Z_1^2U = \Id$, so $\sum_P c_P^2 = \Tr(M_\theta^2)/2^N = 1$ (Parseval for the Pauli basis).
+
+\begin{notation}[: equation (2), piece by piece]
+\begin{itemize}[leftmargin=*]
+\item $M_\theta = U\dg Z_1U$: the measured observable pulled back through the circuit to the input (the Heisenberg picture, Block~3). It is a $2^N\times2^N$ matrix that depends on the weights $\theta$.
+\item $\{\Id,X,Y,Z\}^N$: the set of all $N$-letter strings over the four letters, like \texttt{itertools.product("IXYZ", repeat=N)}: 16 strings for $N = 2$, $4^{15}\approx1.07\times10^9$ for $N = 15$.
+\item $c_P(\theta) = \Tr(M_\theta P)/2^N$: the \textbf{weight} of string $P$, a real number (Block~9, Proposition~4.1).
+\item $\Phi_P(x) = \prod_{q:\,P_q\neq\Id}n_{q,P_q}(x)$: the \textbf{feature} for string $P$. ``$q: P_q\neq\Id$'' reads ``over the qubits where the string has a letter other than $\Id$''; for each such qubit pick the Bloch component named by the letter. For $P = X\otimes\Id\otimes Z$: $\Phi_P = n_{1,x}\,n_{3,z}$.
+\item The last identity: the weights form a unit vector.
+\end{itemize}
+\textbf{Example (one qubit).} $U = R_Y(0.5)$, so $M = U\dg ZU = \cos0.5\,Z - \sin0.5\,X$: weights $c_Z = 0.8776$, $c_X = -0.4794$, $c_\Id = c_Y = 0$, and $0.8776^2 + 0.4794^2 = 1$. For the input of the worked example below, $\vec n = (0.946, 0.208, -0.247)$:
+\[
+f = c_X\,n_x + c_Z\,n_z = -0.4794\times0.946 + 0.8776\times(-0.247) = -0.671,
+\]
+and simulating the circuit directly gives $-0.6707$. A two-qubit check with a CZ in the circuit also matches to six digits (\texttt{figs/explanations\_block7.py}).
+\end{notation}
+\begin{swe}[: the model as code (small $N$ only)]
+\begin{Verbatim}[fontsize=\small]
+f = 0.0
+for P in itertools.product("IXYZ", repeat=N):                   # 4**N strings
+    c = np.trace(M @ pauli_string(P)).real / 2**N                # weight
+    phi = np.prod([n[q][L] for q, L in enumerate(P) if L != "I"])  # feature
+    f += c * phi
+\end{Verbatim}
+A dot product between a weight vector and a feature vector, like a linear model on hand-crafted polynomial features. The quantum circuit never enumerates the $4^N$ terms; it evaluates the same sum physically in one run.
+\end{swe}
 
 \begin{keyidea}[: the circuit is a linear model with a constrained weight vector]
 The features $\Phi_P(x)$ are fixed by the encoding: products of $\sin a_q$, $\cos a_q\sin b_q$ and $\cos a_q\cos b_q$ over the qubits in the support of $P$. Training changes only the weights $c_P(\theta)$, and those weights always form a unit vector in $\R^{4^N}$. The circuit cannot reach every unit vector: only those of the form $\Tr(U\dg Z_1UP)/2^N$ for some $\theta$. Checked numerically on a random 3-qubit circuit: the expansion reproduces the directly simulated output to 12 digits and $\sum_P c_P^2 = 1.000000000000$ (computed).
@@ -144,7 +180,7 @@ Write $m = y\,f(x)$, the \emph{margin}. A prediction is correct when $m > 0$, an
 \begin{equation}
 (f - y)^2 = f^2 - 2yf + 1 = (1 - m)^2\qquad(\text{using }y^2 = 1),
 \end{equation}
-which is a function of the margin only. Other choices are possible:
+which is a function of the margin only. Other choices are possible: (here $y^2 = 1$ because $y = \pm1$, which is what lets the loss collapse to a function of $m$ alone)
 \begin{itemize}[leftmargin=*]
 \item \textbf{Hinge}, $\max(0, 1-m)$: no penalty once $m\ge1$ (the SVM loss).
 \item \textbf{Cross-entropy.} Measuring $Z_1$ gives outcome 0 with probability $p = (1+f)/2$, which is a natural class probability. The loss $-\big[\tfrac{1+y}{2}\log p + \tfrac{1-y}{2}\log(1-p)\big]$ treats the circuit as a probabilistic classifier. Some papers rescale $f$ by a trainable factor before a sigmoid, because $p$ cannot leave $[0,1]$ fast enough when $|f|$ is small.
@@ -187,11 +223,19 @@ Low-confidence outputs cost more shots at inference time, which accuracy on a si
 %=====================================================================
 \section{The kernel view}\label{sec:kernel}
 \subsection{Every such model is a kernel method}
-Since $f_\theta(x) = \Tr[M_\theta\rho(x)]$ is linear in the density matrix $\rho(x)$, the encoding acts as a feature map $x\mapsto\rho(x)$ into the space of matrices, with the inner product $\Tr(AB)$. The associated \emph{quantum kernel} is
+Since $f_\theta(x) = \Tr[M_\theta\rho(x)]$ is linear in the density matrix $\rho(x)$, the encoding acts as a feature map $x\mapsto\rho(x)$ into the space of matrices, with the inner product $\Tr(AB)$. The associated \emph{quantum kernel} is (a kernel is a similarity score between two inputs, used by SVMs in place of explicit features)
 \begin{equation}
 k(x,x') = \Tr\!\big[\rho(x)\rho(x')\big] = \big|\braket{\psi(x)|\psi(x')}\big|^2,
 \end{equation}
-the fidelity between two encoded states~\cite{havlicek2019,schuldkilloran2019}. Schuld~\cite{schuld2021} showed that, for a loss regularised by $\|M\|$, the best observable is a combination of training states, $M^\star = \sum_i\alpha_i\rho(x_i)$ (the representer theorem), so the optimal model is $f^\star(x) = \sum_i\alpha_i k(x_i,x)$. A kernel SVM on $k$ finds the best measurement over the whole feature space, by convex optimisation. A variational circuit searches a restricted family of observables $U\dg Z_1U$, by non-convex gradient descent. On the training loss the kernel model is never worse.
+the fidelity between two encoded states~\cite{havlicek2019,schuldkilloran2019}.
+
+\begin{notation}[: equation (4)]
+\begin{itemize}[leftmargin=*]
+\item $\Tr(AB)$ for Hermitian matrices is the sum of the elementwise products of $A$ and $B$ (with a conjugate): the matrix version of a dot product. For example, with $A = \begin{psmallmatrix}1&2\\3&4\end{psmallmatrix}$, $B = \begin{psmallmatrix}5&6\\7&8\end{psmallmatrix}$: $\Tr(A^\top B) = 5 + 12 + 21 + 32 = 70$.
+\item \textbf{Fidelity} $|\braket{\psi|\psi'}|^2$ is the probability that the state $\ket{\psi'}$ would pass a test for being $\ket\psi$: 1 for identical states, 0 for perfectly distinguishable ones. $\ket0$ and $\ket+$ have fidelity $0.5$.
+\item The \textbf{representer theorem} is the fact behind the SVM dual form: the optimal model can be written as a weighted sum of kernel values against the training points, $f^\star(x) = \sum_i\alpha_ik(x_i,x)$.
+\end{itemize}
+\end{notation} Schuld~\cite{schuld2021} showed that, for a loss regularised by $\|M\|$, the best observable is a combination of training states, $M^\star = \sum_i\alpha_i\rho(x_i)$ (the representer theorem), so the optimal model is $f^\star(x) = \sum_i\alpha_i k(x_i,x)$. A kernel SVM on $k$ finds the best measurement over the whole feature space, by convex optimisation. A variational circuit searches a restricted family of observables $U\dg Z_1U$, by non-convex gradient descent. On the training loss the kernel model is never worse.
 
 \subsection{Our kernel in closed form}
 For a product encoding the fidelity factorises, and for one qubit $|\braket{\psi_q|\psi_q'}|^2 = (1+\vec n_q\cdot\vec n_q')/2$. So
@@ -199,6 +243,9 @@ For a product encoding the fidelity factorises, and for one qubit $|\braket{\psi
 k(x,x') = \prod_{q=1}^{N}\frac{1+\vec n_q(x)\cdot\vec n_q(x')}{2},
 \label{eq:kernel}
 \end{equation}
+\begin{notation}[: equation (5), with numbers]
+Each qubit contributes one factor $(1 + \vec n_q\cdot\vec n_q')/2$, its own one-qubit fidelity: 1 if the two images put that qubit's arrow in the same place, 0 if opposite. $\ket0$ against $\ket+$: arrows $(0,0,1)$ and $(1,0,0)$, dot product 0, factor $0.5$, the fidelity above. The kernel multiplies 15 such factors, so a typical per-qubit value of 0.848 gives $0.848^{15} = 0.084$, the ``$8.3\times10^{-2}$'' quoted below.
+\end{notation}
 with $\vec n$ from \eqref{eq:bloch}. This costs $O(N)$ operations on a laptop, so this particular quantum kernel can offer no quantum advantage. Embeddings that entangle (for example the $ZZ$ feature map of Havl\'i\v{c}ek et al.~\cite{havlicek2019}) are needed before the kernel becomes hard to compute classically.
 
 \subsection{Concentration and bandwidth}
@@ -227,7 +274,7 @@ Huang et al.~\cite{huang2021} make the general version of this point: when class
 %=====================================================================
 \section{Expressivity, trainability and generalisation}
 \subsection{Expressivity}
-Sim, Johnson and Aspuru-Guzik~\cite{sim2019} define the \emph{expressibility} of a circuit family by sampling pairs of parameter vectors, computing the fidelity $F = |\braket{\psi(\theta)|\psi(\theta')}|^2$, and comparing the distribution of $F$ with the Haar distribution $P_{\rm Haar}(F) = (2^N-1)(1-F)^{2^N-2}$ through a KL divergence. A family that reaches every state uniformly is maximally expressive. Holmes et al.~\cite{holmes2022} proved the catch: the closer a circuit family is to a 2-design, the smaller its gradients. Expressivity and trainability pull in opposite directions.
+Sim, Johnson and Aspuru-Guzik~\cite{sim2019} define the \emph{expressibility} of a circuit family by sampling pairs of parameter vectors, computing the fidelity $F = |\braket{\psi(\theta)|\psi(\theta')}|^2$, and comparing the distribution of $F$ with the Haar distribution $P_{\rm Haar}(F) = (2^N-1)(1-F)^{2^N-2}$ through a KL divergence. (The \emph{KL divergence} measures how different two probability distributions are, 0 when equal. $P_{\rm Haar}(F)$ is the distribution of fidelities between two uniformly random states: for $N$ qubits they are almost always nearly orthogonal, with mean fidelity $1/2^N$.) A family that reaches every state uniformly is maximally expressive. Holmes et al.~\cite{holmes2022} proved the catch: the closer a circuit family is to a 2-design, the smaller its gradients. Expressivity and trainability pull in opposite directions.
 
 \begin{ourwork}[: the ansatz screen]
 \begin{center}

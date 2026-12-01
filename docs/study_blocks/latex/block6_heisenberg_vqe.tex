@@ -16,6 +16,10 @@ Most of our experiments train a circuit to find the ground state of the one-dime
 \tableofcontents
 \newpage
 
+\begin{keyidea}[: how to read this block (added Nov 30)]
+Each equation and each physics term in this block now has a \emph{Reading the notation} or \emph{New concept} box (what the symbols are, the idea in words, a number you can check), and \emph{Software view} boxes show the computations as code. Block~9 (Hamiltonians from scratch) is the general background: read it first if the Pauli-string form of $H$ or the words ``ground state'' and ``gap'' are unfamiliar. The numbers in the new boxes come from \texttt{figs/explanations\_block6.py} (output in \texttt{figs/explanations\_block6\_output.txt}).
+\end{keyidea}
+
 %=====================================================================
 \section{Where the model comes from}
 In many insulating magnets each atom carries one unpaired electron whose spin acts like a tiny magnet. The spins of neighbouring atoms interact through the \emph{exchange interaction}, a consequence of the Pauli exclusion principle and Coulomb repulsion rather than of magnetic forces~\cite{heisenberg1928,auerbach1994}. With spin operators $\vec S_i = \frac12(X_i,Y_i,Z_i)$, the interaction is
@@ -23,6 +27,15 @@ In many insulating magnets each atom carries one unpaired electron whose spin ac
 H_{\rm phys} = J\sum_{\langle i,j\rangle}\vec S_i\cdot\vec S_j,\qquad J>0\ \text{(antiferromagnetic: neighbours prefer to point opposite ways)}.
 \label{eq:hphys}
 \end{equation}
+\begin{notation}[: equation (1)]
+\begin{itemize}[leftmargin=*]
+\item \textbf{Spin} is the electron's built-in magnetism; for us it is just a qubit, and $\vec S_i = \frac12(X_i, Y_i, Z_i)$ is a ``vector of three matrices'' for qubit $i$.
+\item $\vec S_i\cdot\vec S_j$ is a dot product of those vectors, taken entry by entry: $\frac14(X_iX_j + Y_iY_j + Z_iZ_j)$, a $2^N\times2^N$ matrix.
+\item $\sum_{\langle i,j\rangle}$: sum over \emph{neighbouring} pairs only, here $(1,2), (2,3),\dots,(N-1,N)$.
+\item $J$: the coupling strength, a positive number. With $J>0$ a bond's energy is lower when the two spins point opposite ways, hence ``antiferromagnetic''.
+\end{itemize}
+With $J = 4$ the $\frac14$ cancels and (1) becomes (2): $4\cdot\frac14(XX + YY + ZZ) = XX + YY + ZZ$ (checked numerically).
+\end{notation}
 For a chain with open ends and $J = 4$ this is exactly the paper's Hamiltonian,
 \begin{equation}
 H = \sum_{i=1}^{N-1}\big(X_iX_{i+1} + Y_iY_{i+1} + Z_iZ_{i+1}\big),
@@ -33,6 +46,10 @@ since $4\,\vec S_i\cdot\vec S_j = X_iX_j + Y_iY_j + Z_iZ_j$. Chain-like copper o
 %=====================================================================
 \section{The two-site problem, solved exactly}
 For two qubits, $XX + YY + ZZ = 2\,\mathrm{SWAP} - \Id$, where SWAP exchanges the two qubits. (Check on $\ket{01}$: $XX\ket{01} = \ket{10}$, $YY\ket{01} = \ket{10}$, $ZZ\ket{01} = -\ket{01}$, so the sum is $2\ket{10} - \ket{01}$, which is $2\,\mathrm{SWAP}\ket{01} - \ket{01}$.) SWAP has eigenvalue $+1$ on symmetric states and $-1$ on the antisymmetric one, so:
+
+\begin{notation}[: SWAP and symmetric states]
+SWAP is the $4\times4$ matrix that exchanges the two qubits, $\ket{01}\leftrightarrow\ket{10}$, leaving $\ket{00}$ and $\ket{11}$ alone. A \emph{symmetric} state is unchanged by the exchange ($\ket{00}$, $\ket{11}$, $\ket{01} + \ket{10}$): SWAP eigenvalue $+1$, so energy $2(+1) - 1 = +1$. The \emph{antisymmetric} state $\ket{01} - \ket{10}$ flips sign: eigenvalue $-1$, energy $2(-1) - 1 = -3$. ``Triplet'' and ``singlet'' are physics names for these two groups (three states and one state).
+\end{notation}
 
 \begin{center}
 \renewcommand{\arraystretch}{1.25}
@@ -48,6 +65,10 @@ singlet & $(\ket{01}-\ket{10})/\sqrt2$ & $-3$ & 0\\
 
 The ground state of one bond is the singlet: maximally entangled, with energy $-3$. A product state can do no better than $-1$ per bond, because for product states $\expval{X_1X_2} = \expval{X_1}\expval{X_2}$ (and so on), so $\expval{XX+YY+ZZ} = \vec n_1\cdot\vec n_2\ge-1$ for Bloch vectors of length at most 1. The singlet beats every product state by 2 units on a single bond.
 
+\begin{newconcept}[: the Bloch vector]
+For one qubit, the three averages $\vec n = (\expval X, \expval Y, \expval Z)$ form its \textbf{Bloch vector}, an arrow of length at most 1 (exactly 1 for a pure state). $\ket0$ is $(0,0,1)$, $\ket1$ is $(0,0,-1)$, $\ket+$ is $(1,0,0)$. For a \emph{product} state (each qubit prepared separately) the averages of a two-qubit term factorise, $\expval{X_1X_2} = \expval{X_1}\expval{X_2}$, so a bond's energy is the dot product $\vec n_1\cdot\vec n_2$, at least $-1$ (two arrows pointing opposite). Computed: $\ket0\ket1$ gives $-1$, $\ket+\ket-$ gives $-1$, $\ket0\ket+$ gives 0. Only entanglement can go below $-1$.
+\end{newconcept}
+
 %=====================================================================
 \section{Symmetries}
 \begin{itemize}[leftmargin=*]
@@ -55,6 +76,15 @@ The ground state of one bond is the singlet: maximally entangled, with energy $-
 \item \textbf{Magnetisation $S^z_{\rm tot}$.} In particular $H$ conserves $\sum_iZ_i$, i.e.\ the number of 1s in each bit string. $H$ is block diagonal with $N+1$ blocks; for $N = 15$ the largest block has $\binom{15}{7} = 6435$ states instead of $32{,}768$.
 \item \textbf{Reflection} of the chain, $i\mapsto N+1-i$.
 \end{itemize}
+
+\begin{notation}[: symmetries]
+A \emph{symmetry} is an operation that commutes with $H$; by Block~3, eq.~(3), the quantity it measures never changes in time, and $H$ never mixes states with different values of it.
+\begin{itemize}[leftmargin=*]
+\item $\sum_iZ_i = N - 2\times(\text{number of 1s})$: on $\ket{0110}$ it is $4 - 4 = 0$. ``Conserves the number of 1s'' means $H$ only ever connects bit strings with the same count (indeed $XX + YY$ turns $\ket{01}$ into $\ket{10}$, never into $\ket{00}$).
+\item \textbf{Block diagonal}: order the bit strings by their number of 1s, and every nonzero entry of $H$ sits in one of $N + 1$ square blocks on the diagonal. Each block can be diagonalised on its own, like independent shards. $\binom{15}{7} = 6435$ is the number of 15-bit strings with seven 1s, the biggest shard.
+\item SU(2) is the set of all joint rotations of the qubits; ``spin multiplet'' is the physics name for a group of eigenvalues that are forced to be equal by that symmetry.
+\end{itemize}
+\end{notation}
 
 \begin{keyidea}[: our 15-qubit ground state is doubly degenerate]
 For an even number of spins the ground state is a unique total-spin-0 singlet (the Lieb--Mattis theorem~\cite{liebmattis1962}). For an \emph{odd} number the total spin cannot be 0; the ground state has spin $\frac12$, which comes as two states, $S^z_{\rm tot} = \pm\frac12$. Computed:
@@ -93,10 +123,20 @@ Every number in the second row is a ground energy we used in the project. The N√
 
 \paragraph{How much entanglement?} Cut the chain into a left part $A$ and a right part $B$, write the state's amplitudes as a $2^{|A|}\times2^{|B|}$ matrix, and take its singular values $s_k$ (the Schmidt coefficients, Block~1). The entanglement entropy is $S_A = -\sum_ks_k^2\log_2s_k^2$, from 0 bits (product) up to $|A|$ bits. For the 14-site ground state the half-chain entropy is \textbf{1.10 bits} (computed; Figure~\ref{fig:ed}, right): modest, and growing only logarithmically with system size, as conformal field theory predicts for a critical chain~\cite{calabrese2004}. That logarithmic growth is exactly why classical tensor-network methods handle 1D chains so well (Section~6).
 
+\begin{swe}[: computing the entanglement entropy]
+\begin{Verbatim}[fontsize=\small]
+M = psi.reshape(2**nA, 2**nB)          # rows: bits of part A, columns: bits of part B
+s = np.linalg.svd(M, compute_uv=False)  # singular values (Schmidt coefficients)
+p = s**2; p = p[p > 1e-12]
+S_A = -(p * np.log2(p)).sum()           # bits of entanglement
+\end{Verbatim}
+For the singlet, \texttt{M} $= \begin{psmallmatrix}0 & 0.707\\ -0.707 & 0\end{psmallmatrix}$, $s = (0.707, 0.707)$, $p = (0.5, 0.5)$ and $S_A = 1$ bit, the most two qubits can have. For $\ket{01}$, $s = (1, 0)$ and $S_A = 0$: a product state is a rank-1 matrix. Entanglement is literally the rank (and spread of singular values) of the reshaped state.
+\end{swe}
+
 %=====================================================================
 \section{What is known exactly}
 \begin{itemize}[leftmargin=*]
-\item \textbf{Bethe ansatz.} Bethe~\cite{bethe1931} solved the chain exactly in 1931; Hulth√©n~\cite{hulthen1938} evaluated the ground energy of the infinite chain: $\frac14 - \ln2$ per bond in units of $\vec S_i\cdot\vec S_j$, i.e.\ $1 - 4\ln2 = -1.7726$ per bond in our units. Finite open chains approach this from below (the end bonds are stronger): computed $-25.67/14 = -1.833$ per bond at $N = 15$ (Figure~\ref{fig:ed}, left).
+\item \textbf{Bethe ansatz.} Bethe~\cite{bethe1931} solved the chain exactly in 1931; Hulth√©n~\cite{hulthen1938} evaluated the ground energy of the infinite chain: $\frac14 - \ln2$ per bond in units of $\vec S_i\cdot\vec S_j$, i.e.\ $1 - 4\ln2 = -1.7726$ per bond in our units. Finite open chains approach this from below (the end bonds are stronger): computed $-25.67/14 = -1.833$ per bond at $N = 15$ (Figure~\ref{fig:ed}, left). (The unit change: $\frac14 - \ln2 = -0.4431$ per bond for $\vec S_i\cdot\vec S_j$; our $H$ is 4 times that, $1 - 4\ln2 = -1.7726$.)
 \item \textbf{Gapless.} The lowest excitation energy closes as the chain grows, roughly $\propto1/N$ (des Cloizeaux and Pearson~\cite{descloizeaux1962}; Figure~\ref{fig:ed}, centre). Computed gap above the ground space: $2.88$ at $N=5$, $1.57$ at $N = 8$, $1.16$ at $N = 15$. Gapless systems are critical: correlations decay as a power law (Figure~\ref{fig:corr}).
 \end{itemize}
 
@@ -117,14 +157,18 @@ Every number in the second row is a ground energy we used in the project. The N√
 %=====================================================================
 \section{Solving it classically}
 \subsection{Exact diagonalisation}
-Store $H$ as a sparse $2^N\times2^N$ matrix (each row has at most $N$ non-zeros) and find its lowest eigenvalue with the Lanczos method, which only needs matrix--vector products~\cite{sandvik2010}. Lanczos builds the Krylov space spanned by $\ket v, H\ket v, H^2\ket v,\dots$ and diagonalises $H$ restricted to it; a few dozen iterations give the ground energy to machine precision. Memory is a few vectors of length $2^N$: trivial at $N = 15$ (32{,}768 entries), impossible beyond about 40--45 qubits. Using $S^z_{\rm tot}$ to work in one block (Section~3) saves a factor of several.
+Store $H$ as a sparse $2^N\times2^N$ matrix (each row has at most $N$ non-zeros) and find its lowest eigenvalue with the Lanczos method, which only needs matrix--vector products~\cite{sandvik2010}. Lanczos builds the Krylov space spanned by $\ket v, H\ket v, H^2\ket v,\dots$ and diagonalises $H$ restricted to it; a few dozen iterations give the ground energy to machine precision. (A \emph{Krylov space} is the set of vectors you can build from $\ket v$ by repeated multiplication with $H$. It is power iteration that keeps every iterate instead of only the last, and the best ground-state estimate inside that small space converges very fast.) Memory is a few vectors of length $2^N$: trivial at $N = 15$ (32{,}768 entries), impossible beyond about 40--45 qubits. Using $S^z_{\rm tot}$ to work in one block (Section~3) saves a factor of several.
+
+\begin{swe}
+Lanczos never needs the matrix, only a function \texttt{matvec(v)} that returns $H\vec v$. That is why it scales: you can pass \texttt{scipy.sparse.linalg.LinearOperator(shape, matvec=...)} to \texttt{eigsh} and apply the 42 Pauli terms to the vector on the fly, without ever storing $H$. The memory cost is a handful of state vectors.
+\end{swe}
 
 \begin{ourwork}
 All our reference energies ($E_0 = -25.668$ at 15 qubits, $-17.032$ at 10, $-13.50$ at 8, $-11.35$ at 7, $-7.71$ at 5) come from exactly this: \texttt{scipy.sparse.linalg.eigsh} on the sparse Hamiltonian.
 \end{ourwork}
 
 \subsection{Tensor networks (DMRG)}
-For one-dimensional chains the density-matrix renormalisation group (White~\cite{white1992}) represents the ground state as a matrix-product state whose cost grows with the entanglement, not with $2^N$. Because 1D ground states obey an entanglement area law (logarithmic for critical chains), DMRG handles Heisenberg chains of thousands of sites. \textbf{So the 1D Heisenberg chain offers no quantum advantage}: it is a test bed, chosen because the right answer is known. The hard cases for classical methods are two-dimensional and frustrated magnets.
+For one-dimensional chains the density-matrix renormalisation group (White~\cite{white1992}) represents the ground state as a matrix-product state whose cost grows with the entanglement, not with $2^N$. (A \emph{matrix-product state} stores the $2^N$ amplitudes as a chain of $N$ small matrices, one per qubit, whose product gives each amplitude. It is a compression scheme: the matrices need to be only as wide as the entanglement across each cut demands, so low-entanglement states compress to a tiny size, much as a low-rank matrix compresses to two thin factors.) Because 1D ground states obey an entanglement area law (logarithmic for critical chains), DMRG handles Heisenberg chains of thousands of sites. \textbf{So the 1D Heisenberg chain offers no quantum advantage}: it is a test bed, chosen because the right answer is known. The hard cases for classical methods are two-dimensional and frustrated magnets.
 
 %=====================================================================
 \section{The variational quantum eigensolver}
@@ -143,6 +187,13 @@ Write the state as $\ket\psi = \sqrt{p_0}\ket{\psi_0} + \sqrt{1-p_0}\ket{\psi_\p
 p_0\ \ge\ 1 - \frac{E - E_0}{\Delta}.
 \label{eq:fidbound}
 \end{equation}
+\begin{notation}[: equation (3)]
+\begin{itemize}[leftmargin=*]
+\item $p_0$: the probability that the state is found in the ground space (its overlap squared); $\ket{\psi_\perp}$: everything else, orthogonal to it.
+\item $\Delta$: the gap, the distance from $E_0$ to the next energy level.
+\end{itemize}
+\textbf{Derivation in one line.} The ground part has energy exactly $E_0$, the rest has energy at least $E_0 + \Delta$, and $H$ has no cross terms between them, so $E\ge p_0E_0 + (1-p_0)(E_0 + \Delta)$, i.e.\ $E - E_0\ge(1-p_0)\Delta$. Rearranging gives (3). \textbf{In words:} an energy error smaller than the gap forces most of the state into the ground space; an error larger than the gap guarantees nothing.
+\end{notation}
 
 \begin{worked}[: is our state close to the ground state?]
 \begin{itemize}[leftmargin=*]

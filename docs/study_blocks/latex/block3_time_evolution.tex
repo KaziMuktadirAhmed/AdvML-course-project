@@ -18,6 +18,10 @@ Every quantum circuit is a time evolution, and some well-known algorithms do dri
 \tableofcontents
 \newpage
 
+\begin{keyidea}[: how to read this block (added Nov 30)]
+This block uses the language of physics. To make it readable with a software-engineering background, every equation is now followed by a \emph{Reading the notation} box that says what each symbol is (a number, a vector or a matrix), what the equation does in plain words, and a small example you can check by hand or in NumPy. Ideas that are new get a \emph{New concept} box first, and \emph{Software view} boxes translate them into code. Block~9 (Hamiltonians from scratch) is the background for all of it; read its Sections~2, 3 and 8 first if eigenvectors, $\ket{E_k}$ or $e^{-iHt}$ are unfamiliar. The numbers in the new boxes come from \texttt{figs/explanations\_block3.py} (output in \texttt{figs/explanations\_block3\_output.txt}).
+\end{keyidea}
+
 %=====================================================================
 \section{The Schrödinger equation}
 
@@ -29,6 +33,20 @@ i\,\frac{d}{dt}\ket{\psi(t)} = H\ket{\psi(t)}
 \ket{\psi(t)} = e^{-iHt}\ket{\psi(0)}.
 \label{eq:schrod}
 \end{equation}
+\begin{notation}[: equation (1), the Schrödinger equation]
+\begin{itemize}[leftmargin=*]
+\item $\ket{\psi(t)}$: the state at time $t$, a vector of $2^N$ complex numbers. It is a function of time: one vector per moment.
+\item $H$: the Hamiltonian, a fixed $2^N\times2^N$ Hermitian matrix (Block~9, Section~3).
+\item $\frac{d}{dt}\ket{\psi(t)}$: the rate of change of the vector, entry by entry: how fast each amplitude is moving right now.
+\item $i$: the imaginary unit. $\hbar = 1$ means we drop Planck's constant by choosing units (Block~9, Section~2.1).
+\end{itemize}
+\textbf{In words:} ``the speed at which the state changes is $-i$ times the Hamiltonian applied to the state''. It is a linear differential equation, $\dot{\vec x} = A\vec x$ with $A = -iH$, whose solution is the matrix exponential on the right (Block~9, Section~8.1--8.2 explains both).
+
+\textbf{Example.} $H = Z$ on one qubit, start in $\ket+ = (1,1)/\sqrt2$. Then $e^{-iZt} = \mathrm{diag}(e^{-it}, e^{it})$, so $\ket{\psi(t)} = (e^{-it}, e^{it})/\sqrt2$. At $t = 0.3$: $(0.6755 - 0.2090i,\ 0.6755 + 0.2090i)$. The magnitudes stay $1/\sqrt2$; only the phases turn.
+\end{notation}
+\begin{swe}
+\texttt{psi\_t = scipy.linalg.expm(-1j * H * t) @ psi0}. For many time points, diagonalise once (\texttt{E, V = eigh(H)}) and reuse: \texttt{psi\_t = V @ (np.exp(-1j*E*t) * (V.conj().T @ psi0))}. That second form is equation~(2) written as code.
+\end{swe}
 $e^{-iHt}$ is unitary because $H$ is Hermitian. Expand the initial state in the energy eigenbasis, $H\ket{E_k} = E_k\ket{E_k}$, $\ket{\psi(0)} = \sum_k c_k\ket{E_k}$:
 \begin{equation}
 \ket{\psi(t)} = \sum_k c_k\,e^{-iE_kt}\ket{E_k}.
@@ -36,12 +54,44 @@ $e^{-iHt}$ is unitary because $H$ is Hermitian. Expand the initial state in the 
 \end{equation}
 Each eigencomponent only picks up a phase. \textbf{The populations $|c_k|^2$ never change.}
 
+\begin{notation}[: equation (2)]
+\begin{itemize}[leftmargin=*]
+\item $E_k$: the $k$-th eigenvalue of $H$, a \textbf{real number} (an energy). It is \emph{not} a matrix.
+\item $\ket{E_k}$: the eigenvector that belongs to $E_k$, a \textbf{vector}. What is written inside a ket is only a label, like a variable name; physicists name an eigenvector after its eigenvalue. In code it is \texttt{V[:, k]} where \texttt{E, V = np.linalg.eigh(H)}.
+\item $H\ket{E_k} = E_k\ket{E_k}$: the definition of an eigenvector, matrix $\times$ vector $=$ number $\times$ the same vector.
+\item $c_k = \braket{E_k|\psi(0)}$: how much of eigenvector $k$ the starting state contains, a complex number. $\sum_k|c_k|^2 = 1$.
+\item $e^{-iE_kt}$: a \textbf{phase}, a complex number of magnitude 1 (Euler's formula, Block~9, Section~2.1). Multiplying by it rotates $c_k$ in the complex plane without changing $|c_k|$.
+\item ``Population'' $|c_k|^2$: the probability that an energy measurement returns $E_k$.
+\end{itemize}
+\textbf{Example (two qubits, $H = XX + YY + ZZ$).} The eigenvalues are $E_0 = -3$ with $\ket{E_0} = (\ket{01} - \ket{10})/\sqrt2$, and $E_1 = +1$ with $\ket{E_1} = (\ket{01} + \ket{10})/\sqrt2$ (two more eigenvectors at $+1$ are not needed here). Start in $\ket{01} = \frac{1}{\sqrt2}\ket{E_0} + \frac{1}{\sqrt2}\ket{E_1}$, so $c_0 = c_1 = 1/\sqrt2$. Equation~(2) gives
+\[
+\ket{\psi(t)} = \tfrac{1}{\sqrt2}e^{+3it}\ket{E_0} + \tfrac{1}{\sqrt2}e^{-it}\ket{E_1}.
+\]
+The populations stay at $0.5$ and $0.5$ forever, and the energy at $0.5(-3) + 0.5(+1) = -1$. But the probability of finding $\ket{01}$ is $\cos^2(2t)$: 1 at $t = 0$, 0.5 at $t = \pi/8$, 0 at $t = \pi/4$, when the state has become $\ket{10}$. The two qubits swap back and forth while the energy is fixed.
+\end{notation}
+
 \subsection{Energy is conserved}
 For any observable, differentiating $\braket{\psi(t)|O|\psi(t)}$ with \eqref{eq:schrod} gives Ehrenfest's equation
 \begin{equation}
 \frac{d}{dt}\expval{O} = i\,\expval{[H,O]} .
 \label{eq:ehrenfest}
 \end{equation}
+\begin{newconcept}[{: the commutator $[A, B]$}]
+For two matrices, $[A,B] = AB - BA$: multiply in both orders and subtract. It is the zero matrix exactly when the order does not matter. It is an ``order test'': in software terms, whether two operations on shared state can be swapped (incrementing two different counters can; appending to a list and sorting it cannot). Example: $ZX = \begin{psmallmatrix}0&1\\-1&0\end{psmallmatrix}$, $XZ = \begin{psmallmatrix}0&-1\\1&0\end{psmallmatrix}$, so $[Z,X] = \begin{psmallmatrix}0&2\\-2&0\end{psmallmatrix} = 2iY\neq0$.
+\end{newconcept}
+\begin{notation}[: equation (3), read from the inside out]
+\begin{enumerate}[leftmargin=*]
+\item $[H, O] = HO - OH$: a matrix.
+\item $\expval{[H,O]} = \braket{\psi(t)|(HO - OH)|\psi(t)}$: the same ``sandwich'' as for any average, applied to that matrix. It gives a number, and that number is always \emph{purely imaginary}, because $[H,O]\dg = OH - HO = -[H,O]$ (the matrix is anti-Hermitian).
+\item $i\expval{[H,O]}$: multiplying by $i$ turns the purely imaginary number into a real one, as a rate of change of a measured average must be.
+\item $\frac{d}{dt}\expval O$: how fast the average of $O$ is changing at this moment.
+\end{enumerate}
+\textbf{Where it comes from.} Differentiate $\braket{\psi|O|\psi}$ with the product rule and substitute $\frac{d}{dt}\ket\psi = -iH\ket\psi$ and $\frac{d}{dt}\bra\psi = +i\bra\psi H$: the result is $i\braket{\psi|HO|\psi} - i\braket{\psi|OH|\psi} = i\expval{[H,O]}$.
+
+\textbf{Example.} $H = Z$, $O = X$, state $\ket{+i} = (1, i)/\sqrt2$. Then $[Z,X]\ket{+i} = (2i, -2)/\sqrt2$, and the bra $(1,-i)/\sqrt2$ gives $\expval{[Z,X]} = \frac12(2i + 2i) = 2i$. So the rate is $i\cdot2i = -2$. Check directly: under $H = Z$ this state gives $\expval X(t) = -\sin2t$, whose slope at $t = 0$ is $-2$. \checkmark
+
+\textbf{The use.} With $O = H$, $[H,H] = 0$, so the energy never changes. Any $O$ that commutes with $H$ is conserved the same way. In the two-qubit example above, $\expval{Z_1}$ does not commute with $H$ and swings between $+1$ and $-1$, while $\expval H$ stays at $-1$.
+\end{notation}
 With $O = H$ the commutator vanishes, so $\expval H$ is constant: a system evolving under a fixed $H$ keeps its energy forever. It cannot relax into its ground state unless something takes energy away (an environment, a measurement, or a classical optimiser). Local quantities do change: they oscillate, as interference between the phases in \eqref{eq:spectral}.
 
 \begin{worked}[: real-time evolution never settles]
@@ -69,6 +119,12 @@ The angle is the \emph{evolution time} (times the field strength). Small $\theta
 \big\|R_P(\theta) - \Id\big\| = 2\big|\sin(\theta/4)\big| \le |\theta|/2 .
 \label{eq:closeid}
 \end{equation}
+\begin{newconcept}[: the operator norm $\|A\|$]
+$\|A\|$ is the largest factor by which $A$ can stretch a unit vector: $\|A\| = \max_{\|v\| = 1}\|Av\|$ (\texttt{np.linalg.norm(A, 2)}). For a difference of two gates, $\|U - V\|$ is the worst-case distance between their outputs over all input states, so it measures how different the two gates can ever look. Two unitaries are at most 2 apart.
+\end{newconcept}
+\begin{notation}[: equations (4) and (5)]
+Equation~(4) says a rotation gate \emph{is} a time evolution: run the Hamiltonian $H_P = P/2$ for a time $t = \theta$. Equation~(5) says how far the gate is from doing nothing ($\Id$): at most half the angle. Computed: $\theta = 0.2$ gives $\|R_X(0.2) - \Id\| = 0.09996\le0.1$; $\theta = 1$ gives $0.4948\le0.5$; $\theta = \pi$ gives $1.414\le1.571$. A Gaussian angle with $\sigma = 0.158$ (library units) is usually within 0.08 of the identity.
+\end{notation}
 
 \subsection{Two-qubit gates}
 The CZ gate is evolution under a $ZZ$ interaction. Since $\ket{11}\bra{11} = \frac14(\Id - Z_1)(\Id - Z_2)$,
@@ -76,6 +132,15 @@ The CZ gate is evolution under a $ZZ$ interaction. Since $\ket{11}\bra{11} = \fr
 \mathrm{CZ} = e^{\,i\pi\ket{11}\bra{11}} = \exp\!\Big[\,i\tfrac{\pi}{4}\big(\Id - Z_1 - Z_2 + Z_1Z_2\big)\Big],
 \label{eq:czevol}
 \end{equation}
+\begin{notation}[: equation (6)]
+\begin{itemize}[leftmargin=*]
+\item $\ket{11}\bra{11}$: an outer product (column times row, Block~9, Section~2.4). It is the $4\times4$ matrix $\mathrm{diag}(0,0,0,1)$: it keeps the $\ket{11}$ component and zeroes the rest.
+\item $\frac14(\Id - Z_1)(\Id - Z_2)$: the same matrix written with Paulis. $\Id - Z_1 = \mathrm{diag}(0,0,2,2)$ and $\Id - Z_2 = \mathrm{diag}(0,2,0,2)$; their product divided by 4 is $\mathrm{diag}(0,0,0,1)$. \checkmark
+\item $e^{i\pi\ket{11}\bra{11}}$: the exponential of a diagonal matrix acts entry by entry, giving $\mathrm{diag}(e^0, e^0, e^0, e^{i\pi}) = \mathrm{diag}(1,1,1,-1)$, which is exactly CZ.
+\item Multiplying out the bracket shows the ``Hamiltonian'' inside contains $Z_1Z_2$ (an interaction) plus $Z_1$, $Z_2$ (single-qubit fields).
+\end{itemize}
+$\mathrm{CNOT}\,(\Id\otimes Z)\,\mathrm{CNOT} = Z\otimes Z$ is a \emph{conjugation}: sandwiching an operator between a gate and its inverse (CNOT is its own inverse). It says ``a $Z$ on the target, seen through a CNOT, becomes $ZZ$''. Section~3 uses such rules constantly.
+\end{notation}
 a fixed-time evolution under $Z_1Z_2$ plus single-qubit fields. A tunable two-qubit interaction $e^{-i\theta Z_1Z_2}$ is built from two CNOTs (Figure~\ref{fig:zzgate}), because $\mathrm{CNOT}\,(\Id\otimes Z)\,\mathrm{CNOT} = Z\otimes Z$.
 
 \begin{figure}[h]
@@ -99,7 +164,7 @@ a fixed-time evolution under $Z_1Z_2$ plus single-qubit fields. A tunable two-qu
 A circuit $U = U_K\cdots U_1$ is evolution under a Hamiltonian that switches every time step: first $H_1$ for time $t_1$, then $H_2$, and so on. This is the language of \emph{quantum optimal control}: training a circuit means choosing the control schedule (which Hamiltonian, for how long) so that the final state has low cost~\cite{magann2021}. So it is correct to say that a variational circuit is a time evolution. What it is not is evolution under the \emph{problem's} Hamiltonian, and nothing in it removes energy.
 
 \begin{pitfall}[: ``near the identity'' is a local statement]
-By \eqref{eq:closeid} and the triangle inequality, $\|U(\theta) - U(0)\|\le\sum_j|\theta_j|/2$. For our 15-qubit circuit with the Gaussian start ($\sigma = 0.079$ paper units, i.e.\ $0.158$ library units), $\E|\theta_j|/2\approx0.063$, and 300 parameters give a bound of about 19: the circuit as a whole is \emph{not} close to $U(0)$ in operator norm. What stays small is the effect on each \emph{measured term}, because only the gates in its light cone matter (Section~\ref{sec:heis}). Also, $U(0)$ is the identity only for the rotations; the CZ layers are always there. On $\ket{0\cdots0}$ they do nothing (CZ only adds signs to states with two 1s), which is why the paper's circuit at $\theta = 0$ leaves $\ket{0\cdots0}$ unchanged.
+By \eqref{eq:closeid} and the triangle inequality, $\|U(\theta) - U(0)\|\le\sum_j|\theta_j|/2$. For our 15-qubit circuit with the Gaussian start ($\sigma = 0.079$ paper units, i.e.\ $0.158$ library units), $\E|\theta_j|/2\approx0.063$ (the average size of a Gaussian draw is $\E|\theta| = \sigma\sqrt{2/\pi} = 0.158\times0.798 = 0.126$), and 300 parameters give a bound of about 19: the circuit as a whole is \emph{not} close to $U(0)$ in operator norm. What stays small is the effect on each \emph{measured term}, because only the gates in its light cone matter (Section~\ref{sec:heis}). Also, $U(0)$ is the identity only for the rotations; the CZ layers are always there. On $\ket{0\cdots0}$ they do nothing (CZ only adds signs to states with two 1s), which is why the paper's circuit at $\theta = 0$ leaves $\ket{0\cdots0}$ unchanged.
 \end{pitfall}
 
 %=====================================================================
@@ -111,10 +176,18 @@ Since $f = \braket{\psi_0|U\dg OU|\psi_0}$, we can evolve the observable instead
 O_{\mathrm H} = U\dg O\,U,\qquad f = \braket{\psi_0|O_{\mathrm H}|\psi_0}.
 \label{eq:heispic}
 \end{equation}
+\begin{notation}[: equation (7), the Heisenberg picture]
+$f = \braket{\psi_0|U\dg OU|\psi_0}$ can be bracketed two ways. \emph{Schrödinger picture:} $(\bra{\psi_0}U\dg)\,O\,(U\ket{\psi_0})$, i.e.\ move the state forward through the circuit, then measure $O$. \emph{Heisenberg picture:} $\bra{\psi_0}(U\dg OU)\ket{\psi_0}$, i.e.\ move the \emph{measurement} backwards through the circuit to the start, then evaluate it on the untouched input. Matrix multiplication is associative, so both give the same number. $O_{\rm H}$ is a matrix (an observable), not a state.
+
+\textbf{Example.} $U = R_Y(0.3)$, $O = Z$, $\ket{\psi_0} = \ket0$. Heisenberg: $U\dg ZU = \cos0.3\,Z - \sin0.3\,X = \begin{psmallmatrix}0.9553 & -0.2955\\ -0.2955 & -0.9553\end{psmallmatrix}$, and its top-left entry is $\braket{0|O_{\rm H}|0} = 0.9553$. Schrödinger: $U\ket0 = (\cos0.15, \sin0.15)$ and $\expval Z = \cos^20.15 - \sin^20.15 = \cos0.3 = 0.9553$. Same number. \checkmark
+\end{notation}
+\begin{swe}
+The Schrödinger picture pushes data forward through a pipeline; the Heisenberg picture pulls the \emph{query} backward through it, like backpropagation or lazy evaluation. Its advantage here is the light cone: a gate that commutes with the current operator drops out ($U\dg OU = O$), so you only process the gates that can actually affect the measured qubits, much as a build system only rebuilds the targets that depend on a changed file.
+\end{swe}
 Peel the gates off one at a time, from the last one applied: $O\mapsto U_K\dg OU_K\mapsto U_{K-1}\dg(\cdots)U_{K-1}\mapsto\cdots$. A gate that commutes with the current operator cancels ($U\dg OU = O$). So only the gates in the \emph{backward light cone} of $O$ matter: those connected to the measured qubits through earlier gates. Physical lattice systems obey the same principle, with a finite propagation speed (the Lieb--Robinson bound~\cite{liebrobinson}).
 
 \subsection{Conjugation rules for Pauli strings}
-Write the operator as a sum of Pauli strings and track each one. The rules for our gates (all checkable by $2\times2$ or $4\times4$ multiplication):
+Write the operator as a sum of Pauli strings and track each one. The rules for our gates (all checkable by $2\times2$ or $4\times4$ multiplication): here ``$A\mapsto B$'' means ``peeling this gate turns $A$ into $B$'', i.e.\ $U\dg AU = B$. For example, with CZ $= \mathrm{diag}(1,1,1,-1)$, multiplying out gives $\mathrm{CZ}\,(X\otimes\Id)\,\mathrm{CZ} = X\otimes Z$ (computed), which is the table's $X_i\mapsto X_iZ_j$, and $\mathrm{CZ}\,(Z\otimes\Id)\,\mathrm{CZ} = Z\otimes\Id$, which is $Z_i\mapsto Z_i$.
 \begin{center}
 \renewcommand{\arraystretch}{1.25}
 \begin{tabularx}{\textwidth}{@{}p{0.2\textwidth}p{0.36\textwidth}X@{}}
@@ -134,7 +207,7 @@ Start from the measured $Z_1$ and peel backwards. CZ layers leave it alone. Each
 \[
 U\dg Z_1U = a_1\,(\text{weight }1) + a_3\,(\text{weight }3) + a_5\,(\text{weight }5) + \cdots,\qquad a_{2k+1} = O(\alpha^k),
 \]
-and with small angles the low-weight terms dominate: the \emph{effective} $S$ stays small, which is the condition under which Theorem~4.1's floor is large (Block~5). With uniform angles every rotation mixes fully and the operator spreads over the whole register, towards the average weight of a random operator ($\approx3N/4$).
+and with small angles the low-weight terms dominate: (here $O(\alpha^k)$ means ``at most a constant times $\alpha^k$ as $\alpha$ gets small''; it is big-O notation for $\alpha\to0$, where programmers usually see it for $n\to\infty$. With $\alpha\approx0.08$: weight-1 terms have size about 1, weight-3 terms about $0.08$, weight-5 terms about $0.08^2 = 0.0064$) the \emph{effective} $S$ stays small, which is the condition under which Theorem~4.1's floor is large (Block~5). With uniform angles every rotation mixes fully and the operator spreads over the whole register, towards the average weight of a random operator ($\approx3N/4$).
 
 For a CNOT ring the story changes completely: $Z_t\mapsto Z_cZ_t$ costs nothing, so even at $\theta = 0$ the measured $Z$ is spread to many qubits by the CNOTs alone. The small angles cannot prevent spreading that does not need them.
 
@@ -164,6 +237,23 @@ e^{-iHt} = \Big(\prod_m e^{-iH_m t/n}\Big)^{n} + O\!\Big(\frac{t^2}{n}\sum_{m<m'
 \qquad\text{(Lie--Trotter, first order)}.
 \label{eq:trotter1}
 \end{equation}
+\begin{notation}[: equations (8) and (9), Trotterisation]
+\begin{itemize}[leftmargin=*]
+\item For numbers, $e^ae^b = e^{a+b}$. For matrices this holds only if $AB = BA$. Equation~(8) says the error of pretending it holds is controlled by the commutator $[A,B]$, and is of size $\delta^2$ for a short time $\delta$.
+\item $\prod_m$ is ``product over $m$'', like $\sum$ but multiplying; $\big(\cdots\big)^n$ repeats the whole product $n$ times.
+\item In (9) the error term $O(t^2/n)$ says: for fixed total time $t$, doubling the number of slices $n$ halves the error.
+\end{itemize}
+\textbf{Example.} $A = X$, $B = Z$, $[X,Z] = -2iY$ with $\|[X,Z]\| = 2$. For $\delta = 0.1$ the formula predicts an error of $\frac{\delta^2}{2}\cdot2 = 0.0100$; computed, $\|e^{-iX\delta}e^{-iZ\delta} - e^{-i(X+Z)\delta}\| = 0.00998$. For $\delta = 0.05$: predicted $0.00250$, computed $0.00250$. Halving $\delta$ quarters the error per step; with twice as many steps the total error halves.
+\end{notation}
+\begin{swe}[: time-slicing]
+Trotterisation is time-slicing: two processes that should run \emph{simultaneously} (the $A$ part and the $B$ part of $H$) are run alternately in small slices. The finer the slices, the closer the interleaving is to true simultaneity:
+\begin{Verbatim}[fontsize=\small]
+U_step = expm(-1j*A*t/n) @ expm(-1j*B*t/n)     # one slice of each
+psi = psi0
+for _ in range(n):
+    psi = U_step @ psi                          # approximates expm(-1j*(A+B)*t) @ psi0
+\end{Verbatim}
+\end{swe}
 The symmetric (Strang/Suzuki) splitting $e^{-iA\delta/2}e^{-iB\delta}e^{-iA\delta/2}$ cancels the $\delta^2$ term and has error $O(t^3/n^2)$; Suzuki's recursion gives any even order~\cite{suzuki1991}. Childs et al.~\cite{childs2021} give the tight commutator-based error bounds. Lloyd~\cite{lloyd1996} showed this makes a quantum computer a universal simulator of local Hamiltonians: the number of gates grows only polynomially with $N$ and $t$.
 
 \subsection{The Heisenberg chain as a circuit}
@@ -202,6 +292,9 @@ For any normalised state, expand in the eigenbasis: $\braket{\psi|H|\psi} = \sum
 E_0 = \min_{\ket\psi}\braket{\psi|H|\psi} \le \min_\theta\braket{\psi(\theta)|H|\psi(\theta)} .
 \label{eq:varprinc}
 \end{equation}
+\begin{notation}[: equation (10)]
+$\min_{\ket\psi}$ searches over \emph{every} normalised state; $\min_\theta$ searches only over the states the circuit can produce. The circuit's states are a subset, so its best can only be equal or worse: hence ``$\le$''. In ML terms the circuit is a restricted hypothesis class. Block~9, Section~6.1 has a worked case where a one-gate circuit gets stuck at $-1.236$ against $E_0 = -2$.
+\end{notation}
 This is the whole logic of the variational quantum eigensolver (VQE)~\cite{peruzzo2014}: the circuit prepares trial states, the device measures their energy, and a classical optimiser lowers it. Every energy we measure is an upper bound on $E_0$ (our 15-qubit Gaussian run: $-22.85\ge-25.67$). How close we get depends on the ansatz (can it represent the ground state?) and on the optimiser (can it find the right $\theta$?). \textbf{The ground state is found by the optimiser, not by the circuit's dynamics.}
 
 %=====================================================================
@@ -214,6 +307,19 @@ Replace $t$ by $-i\tau$ in \eqref{eq:spectral} and renormalise:
 \ \propto\ \sum_k c_k\,e^{-\tau(E_k-E_0)}\ket{E_k}\ \xrightarrow{\ \tau\to\infty\ }\ \ket{E_0}\quad(\text{if } c_0\neq0).
 \label{eq:imag}
 \end{equation}
+\begin{notation}[: equation (11), imaginary time]
+\begin{itemize}[leftmargin=*]
+\item Substituting $t = -i\tau$ into the phase gives $e^{-iE_k(-i\tau)} = e^{-E_k\tau}$: the rotating phase becomes a \emph{shrinking} real factor. $\tau$ (``tau'') is just a real number called imaginary time.
+\item Higher energies shrink faster. Dividing by $\|\cdots\|$ (renormalising) rescales the vector back to length 1, which is the same as measuring every component relative to the ground state: $e^{-\tau(E_k - E_0)}$.
+\item $\propto$ means ``proportional to''; $\xrightarrow{\tau\to\infty}$ means ``approaches, as $\tau$ grows''.
+\end{itemize}
+\textbf{Example (two qubits, from $\ket{01}$, $E_0 = -3$, $E_1 = 1$).} The excited amplitude shrinks by $e^{-4\tau}$ relative to the ground one, so the ground probability is $1/(1 + e^{-8\tau})$: 0.5 at $\tau = 0$, 0.881 at $0.25$, 0.982 at $0.5$, 0.9997 at $1$; the energy falls $-1\to-2.52\to-2.93\to-2.999$.
+
+$\dot\theta$ means $d\theta/dt$, the rate at which the parameters move. The \emph{quantum geometric tensor} $A$ is a matrix that says how much the state changes when each parameter moves a little; using $A^{-1}$ in the update is a preconditioner, like Newton's method or a smarter Adam.
+\end{notation}
+\begin{swe}[: imaginary time is power iteration]
+Applying $e^{-\tau H}$ and renormalising is the \emph{power method} that finds a matrix's dominant eigenvector: \texttt{v = M @ v; v /= norm(v)} in a loop. With $M = e^{-\delta H}$ the dominant eigenvalue is $e^{-\delta E_0}$, so the loop converges to the ground state, at a rate set by the gap. Like power iteration it needs a nonzero overlap with the target ($c_0\neq0$).
+\end{swe}
 Every excited component decays like $e^{-\tau(E_k-E_0)}$, so the state \emph{does} settle into the ground state, at a rate set by the energy gap. This is the ``settling'' in your hypothesis, but $e^{-\tau H}$ is not unitary, so no circuit implements it directly. \emph{Variational imaginary-time evolution} (VarQITE)~\cite{mcardle2019} approximates it by moving $\theta$ so that $\ket{\psi(\theta)}$ follows \eqref{eq:imag} as closely as possible (McLachlan's principle). The resulting update is $\dot\theta = -A^{-1}\nabla_\theta\expval H$ with $A$ the quantum geometric tensor, i.e.\ quantum natural-gradient descent~\cite{stokes2020}. So the ``settling'' happens in the \emph{optimiser}, again.
 
 \begin{worked}[: imaginary time on 6 qubits]
@@ -226,10 +332,19 @@ Start in the easy ground state of $H_0$ and change the Hamiltonian slowly to the
 T\ \gg\ \frac{\max_s\|\partial_sH(s)\|}{\Delta_{\min}^2},\qquad \Delta_{\min} = \min_s\big(E_1(s) - E_0(s)\big).
 \label{eq:adiabatic}
 \end{equation}
+\begin{notation}[: equation (12), the adiabatic condition]
+\begin{itemize}[leftmargin=*]
+\item $s = t/T\in[0,1]$ is progress along the path, and $H(s) = (1-s)H_0 + sH_1$ is a linear interpolation (a ``lerp'') between the two matrices.
+\item $\partial_sH(s)$ is the derivative with respect to $s$; for a lerp it is just $H_1 - H_0$.
+\item $\Delta_{\min}$ is the smallest gap between the lowest two energies anywhere along the path.
+\item $\gg$ means ``much greater than''.
+\end{itemize}
+\textbf{In words:} go slowly where the gap is small, and the required total time grows like $1/\Delta_{\min}^2$. \textbf{Example (6 qubits):} $\|H_1 - H_0\| = 13.5$ and $\Delta_{\min} = 1.80$, so the ratio is $13.5/1.80^2 = 4.2$; the table below shows $T = 1$ is too fast and $T = 20$ (about $5\times$ the ratio) is already good. The bound is a guide to scaling, not an exact recipe.
+\end{notation}
 Each instant is ordinary unitary evolution; the state reaches the ground state because the Hamiltonian is changed slowly, not because the system relaxes.
 
 \begin{worked}[: adiabatic preparation on 6 qubits]
-$H_0 = \sum_i(-1)^iZ_i$ (ground state: the Néel state $\ket{101010}$), $H_1$ = Heisenberg chain, smallest gap along the path $1.80$. Final energy and overlap with the true ground state (Figure~\ref{fig:adiabatic}):
+$H_0 = Z_1 - Z_2 + Z_3 - Z_4 + Z_5 - Z_6$ (ground state: the Néel state $\ket{101010}$, energy $-6$), $H_1$ = Heisenberg chain, smallest gap along the path $1.80$. Final energy and overlap with the true ground state (Figure~\ref{fig:adiabatic}):
 \begin{center}
 \begin{tabular}{@{}lrrrr@{}}
 \toprule
@@ -250,7 +365,7 @@ Too fast ($T = 1$) and half the state is left in excited states; slow enough and
 \label{fig:adiabatic}
 \end{figure}
 
-\paragraph{QAOA: a Trotterised adiabatic path with free angles.} Trotterising the adiabatic evolution gives alternating layers $e^{-i\beta_pH_0}e^{-i\gamma_pH_1}$. The quantum approximate optimisation algorithm (QAOA)~\cite{farhi2014} keeps this structure but trains the angles $(\beta_p,\gamma_p)$. With many layers it can reproduce the adiabatic path, so the adiabatic schedule is a natural, physics-based \emph{warm start} for its parameters~\cite{sack2021}.
+\paragraph{QAOA: a Trotterised adiabatic path with free angles.} Trotterising the adiabatic evolution gives alternating layers $e^{-i\beta_pH_0}e^{-i\gamma_pH_1}$. The quantum approximate optimisation algorithm (QAOA)~\cite{farhi2014} keeps this structure but trains the angles $(\beta_p,\gamma_p)$. With many layers it can reproduce the adiabatic path, so the adiabatic schedule is a natural, physics-based \emph{warm start} for its parameters~\cite{sack2021}. Here $\beta_p$ and $\gamma_p$ are just the evolution times of layer $p$: they play the role of the $\theta$s of our circuit.
 
 \subsection{Variational optimisation (what we did)}
 VQE with a hardware-efficient ansatz uses neither imaginary time nor an adiabatic path: it relies entirely on the variational principle and a classical optimiser. Its success depends on the landscape: whether the gradient at the start is large enough to follow (Blocks~4--5).
@@ -273,7 +388,7 @@ Strongly entangling layers & Rot gates + CNOTs of varying range & none \\
 \bottomrule
 \end{tabularx}
 \end{center}
-UCC is a case where $\theta = 0$ \emph{is} physically meaningful: it returns the Hartree--Fock state, usually a good approximation, so a near-zero start really is a warm start there. That is not true for our circuit, as the next section shows.
+UCC is a case where $\theta = 0$ \emph{is} physically meaningful: (UCC, ``unitary coupled cluster'', is a chemistry ansatz; the \emph{Hartree--Fock state} is the best answer a mean-field, i.e.\ entanglement-free, model of the molecule's electrons gives, and is the usual starting point in quantum chemistry) it returns the Hartree--Fock state, usually a good approximation, so a near-zero start really is a warm start there. That is not true for our circuit, as the next section shows.
 
 %=====================================================================
 \section{Testing the hypothesis}

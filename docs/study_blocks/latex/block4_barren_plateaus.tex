@@ -16,6 +16,21 @@ A barren plateau is a loss landscape whose gradients are exponentially small in 
 \tableofcontents
 \newpage
 
+\begin{keyidea}[: how to read this block (added Nov 30)]
+This block is about the \emph{statistics} of gradients: averages and spreads over random starting points. Each equation is now followed by a \emph{Reading the notation} box (what each symbol is, the equation in words, a number you can check), new ideas get a \emph{New concept} box first, and \emph{Software view} boxes show the computation as code. Block~9 covers the Hamiltonian and matrix background. The numbers in the new boxes come from \texttt{figs/explanations\_block4.py} (output in \texttt{figs/explanations\_block4\_output.txt}).
+\end{keyidea}
+
+\begin{newconcept}[: expectation, variance and covariance]
+For a random quantity $g$ (here: one gradient component, which is random because the starting angles are random):
+\begin{itemize}[leftmargin=*]
+\item $\E[g]$, the \textbf{expectation}, is the long-run average over many random draws: \texttt{np.mean(samples)}.
+\item $\Var[g] = \E[(g - \E g)^2] = \E[g^2] - (\E g)^2$, the \textbf{variance}, is the average squared distance from that mean: \texttt{np.var(samples)}. Its square root, the \textbf{standard deviation}, is the typical size of a deviation. If $\E[g] = 0$, then $\Var[g] = \E[g^2]$ and $\sqrt{\Var[g]}$ is the typical size of $g$ itself.
+\item $\mathrm{Cov}(a,b) = \E[ab] - \E[a]\E[b]$, the \textbf{covariance}, says whether two random quantities move together (positive), opposite (negative), or independently (zero).
+\item Subscripts say what is random: $\Var_\theta$ means ``variance over the random choice of $\theta$''.
+\end{itemize}
+Example: a fair die has $\E = 3.5$ and $\Var = \E[x^2] - 3.5^2 = 91/6 - 12.25 = 2.92$.
+\end{newconcept}
+
 %=====================================================================
 \section{What a barren plateau is}
 
@@ -26,16 +41,34 @@ A parameterised cost $C(\theta)$ on $N$ qubits has a barren plateau if, for para
 \label{eq:bpdef}
 \end{equation}
 \end{definition}
+\begin{notation}[: equation (1)]
+\begin{itemize}[leftmargin=*]
+\item $C(\theta)$: the loss, a number that depends on all the angles $\theta = (\theta_1,\dots,\theta_P)$.
+\item $\partial_kC = \partial C/\partial\theta_k$: one component of the gradient, the slope along angle $k$ with all other angles held fixed.
+\item $O(b^{-N})$: ``at most a constant times $b^{-N}$''. With $b = 2$, every extra qubit halves the bound.
+\end{itemize}
+\textbf{In words:} draw random starting angles many times, compute one gradient component each time; if the spread of those values shrinks exponentially as you add qubits, the model has a barren plateau. \textbf{Example:} $\Var = 2^{-N}$ at $N = 15$ is $3.05\times10^{-5}$, so the typical gradient size is $\sqrt{3.05\times10^{-5}} = 0.0055$.
+\end{notation}
+\begin{swe}[: how E1 measures equation (1)]
+\begin{Verbatim}[fontsize=\small]
+grads = [gradient(init(rng))[k] for _ in range(100)]   # 100 random starts
+var_k = np.var(grads)                                   # repeat for N = 4, 6, ..., 14
+# a straight line on a log-scale plot of var_k against N  =>  exponential decay
+\end{Verbatim}
+\end{swe}
 
 Usually $\E[\partial_kC] = 0$ by symmetry, so the variance is the typical squared size of the gradient. Chebyshev's inequality turns a small variance into a statement about almost every point:
 \begin{equation}
 \Pr\big(|\partial_kC|\ge c\big)\le\frac{\Var[\partial_kC]}{c^2}.
 \label{eq:chebyshev}
 \end{equation}
+\begin{notation}[: equation (2), Chebyshev's inequality]
+$\Pr(\cdot)$ is ``the probability that''. The inequality holds for any random quantity with mean 0: the chance of being at least $c$ away from 0 is at most the variance divided by $c^2$. It needs no assumption about the shape of the distribution, which is why it is only an upper bound. With the numbers below: $3.05\times10^{-5}/0.05^2 = 0.0122$.
+\end{notation}
 With $\Var = 2^{-15}\approx3\times10^{-5}$ (15 qubits), the chance of a gradient component larger than $0.05$ is at most $1.2\%$. The landscape is not flat everywhere, but you will almost never start on a slope.
 
 \begin{keyidea}[: why this is fatal on hardware, not just slow]
-A small gradient could in principle be followed with a small learning rate, as in classical training. On a quantum device it cannot, because each gradient component is estimated from shots with noise $\approx1/\sqrt{2T}$ (Block~2, Section~5). To resolve a gradient of size $2^{-N/2}$ you need $T\gtrsim2^N$ shots per circuit: the cost of training grows exponentially with the number of qubits. A barren plateau is a statement about \emph{measurement cost}.
+A small gradient could in principle be followed with a small learning rate, as in classical training. On a quantum device it cannot, because each gradient component is estimated from shots with noise $\approx1/\sqrt{2T}$ (Block~2, Section~5). To resolve a gradient of size $2^{-N/2}$ you need $T\gtrsim2^N$ shots per circuit: the cost of training grows exponentially with the number of qubits. A barren plateau is a statement about \emph{measurement cost}. With numbers: at $N = 15$ the typical gradient is $0.0055$, and the noise $1/\sqrt{2T}$ drops below it only for $T>16{,}384$ shots per circuit; at $N = 20$, $T>524{,}288$; at $N = 30$, $T>5.4\times10^8$.
 \end{keyidea}
 
 Arrasmith et al.~\cite{arrasmith2022} showed that a vanishing gradient variance is equivalent to the cost itself concentrating, $\Var_\theta[C]\in O(b^{-N})$: the loss is almost the same everywhere, with any minima hidden in exponentially narrow ``gorges''.
@@ -49,6 +82,17 @@ Draw a state uniformly at random (Haar measure) from the unit sphere in $\C^d$, 
 \E[p_i] = \frac1d,\qquad \E[p_i^2] = \frac{2}{d(d+1)},\qquad \E[p_ip_j] = \frac{1}{d(d+1)}\ (i\neq j).
 \label{eq:haarmoments}
 \end{equation}
+\begin{newconcept}[: the Haar measure, i.e.\ a uniformly random state]
+``Haar-random'' means uniformly random over all states, with no direction preferred: the quantum version of picking a random point on a sphere. To sample one: draw $d$ complex numbers with independent Gaussian real and imaginary parts and normalise, \texttt{v = rng.normal(size=d) + 1j*rng.normal(size=d); v /= np.linalg.norm(v)}. A Haar-random \emph{unitary} is the matrix version: a uniformly random rotation of the whole space.
+\end{newconcept}
+\begin{notation}[: equation (3)]
+\begin{itemize}[leftmargin=*]
+\item $\psi_i$ is the amplitude of bit string $i$, and $p_i = |\psi_i|^2$ its measurement probability; $d = 2^N$ is the number of bit strings.
+\item $\E[p_i] = 1/d$: on average the probability is spread evenly.
+\item $\E[p_i^2]$ and $\E[p_ip_j]$ are the second moments: they set the variances and covariances used in the derivation below, via $\Var(p_i) = \E[p_i^2] - \E[p_i]^2 = \frac{d-1}{d^2(d+1)}$ and $\mathrm{Cov}(p_i,p_j) = \E[p_ip_j] - \frac{1}{d^2} = -\frac{1}{d^2(d+1)}$. The covariance is negative because the probabilities must sum to 1: if one is large, the others must be small.
+\end{itemize}
+\textbf{Check on one qubit ($d = 2$).} A uniformly random qubit has $p_0$ uniformly distributed on $[0,1]$ (sampled: 10\%, 50\%, 90\% quantiles $0.099, 0.500, 0.900$). So $\E[p_0] = \frac12$, $\E[p_0^2] = \frac13 = \frac{2}{2\cdot3}$, and $\E[p_0p_1] = \E[p_0(1-p_0)] = \frac12 - \frac13 = \frac16 = \frac{1}{2\cdot3}$, matching (3). Sampling 400,000 states gives $0.4998$, $0.3333$, $0.1666$.
+\end{notation}
 Take $O = Z_1$, which is diagonal with entries $z_i = \pm1$ (half of each). Then $\expval{Z_1} = \sum_iz_ip_i$ and
 \begin{align*}
 \Var\expval{Z_1} &= \sum_iz_i^2\,\Var(p_i) + \sum_{i\neq j}z_iz_j\,\mathrm{Cov}(p_i,p_j)\\
@@ -60,6 +104,9 @@ So for any Pauli string (by unitary invariance, all have the same answer)
 \Var_{\text{Haar}}\expval{P} = \frac{1}{2^N+1}.
 \label{eq:haarvar}
 \end{equation}
+\begin{notation}[: the derivation and equation (4)]
+The first line of the derivation is the rule ``the variance of a weighted sum is the sum of the variances plus all the pairwise covariances''. The second line substitutes the moments from (3); $\sum_iz_i = 0$ because half the entries of $Z_1$ are $+1$ and half are $-1$. \textbf{Check on one qubit:} $\expval Z = p_0 - p_1 = 2p_0 - 1$ with $p_0$ uniform on $[0,1]$, so $\Var\expval Z = 4\Var(p_0) = 4\cdot\frac1{12} = \frac13 = \frac{1}{2+1}$. \checkmark\ At $N = 15$: $1/32{,}769 = 3.05\times10^{-5}$, standard deviation $0.0055$, which is the ``$\pm0.006$'' below.
+\end{notation}
 A random 15-qubit state has $\expval{Z_1}$ within about $\pm0.006$ of zero. Figure~\ref{fig:conc} checks \eqref{eq:haarvar} by sampling.
 
 \begin{figure}[h]
@@ -75,6 +122,14 @@ Equation~\eqref{eq:haarvar} is an instance of \emph{Lévy's lemma}: any function
 \Pr\big(|f(\psi) - \E f|\ge\epsilon\big)\le2\exp\!\Big(-\frac{c\,d\,\epsilon^2}{\eta^2}\Big)
 \label{eq:levy}
 \end{equation}
+\begin{notation}[: equation (5), Lévy's lemma]
+\begin{itemize}[leftmargin=*]
+\item $f(\psi)$: any number computed from the state, e.g.\ $\expval{Z_1}$.
+\item \textbf{Lipschitz constant} $\eta$: a speed limit. Moving the state by a distance $\delta$ changes $f$ by at most $\eta\delta$. Expectation values of an observable $O$ satisfy this with $\eta = 2\|O\|$.
+\item $\epsilon$: the size of deviation you ask about.
+\end{itemize}
+\textbf{In words:} the probability that $f$ is more than $\epsilon$ away from its average falls like $e^{-(\text{const})\,d\,\epsilon^2}$, and $d = 2^N$ sits in the exponent, so it is doubly exponentially unlikely to see a large deviation at large $N$. It is the high-dimensional cousin of the law of large numbers: a random high-dimensional vector behaves like an average of many independent pieces.
+\end{notation}
 for a universal constant $c$. Expectation values are such functions, and $d = 2^N$ sits in the exponent. Almost all of the volume of a high-dimensional sphere is near its ``equator'' for any observable.
 
 \begin{mlbox}
@@ -88,6 +143,12 @@ Random circuits are not Haar-random unitaries, but they can match the Haar measu
 \begin{definition}[Unitary $t$-design]
 An ensemble $\mathcal E$ of unitaries is a $t$-design if $\E_{U\sim\mathcal E}\big[U^{\otimes t}\otimes(U^*)^{\otimes t}\big] = \E_{U\sim\text{Haar}}\big[U^{\otimes t}\otimes(U^*)^{\otimes t}\big]$: averages of all polynomials of degree $t$ in the entries of $U$ and $t$ in $U^*$ agree with Haar.
 \end{definition}
+\begin{notation}[: Definition 3.1]
+$U^{\otimes t}$ is $t$ copies of $U$ combined with Kronecker products, and $U^*$ is $U$ with every entry conjugated. Averaging $U^{\otimes t}\otimes(U^*)^{\otimes t}$ is a compact way to list the averages of \emph{every} product of $t$ entries of $U$ with $t$ entries of $U^*$. \textbf{In words:} a $t$-design is a set of circuits that cannot be told apart from truly uniform random unitaries by any statistic of degree up to $t$.
+\end{notation}
+\begin{swe}[: $t$-designs are $t$-wise independent hashing]
+A $t$-design is like a $t$-wise independent hash family or a pseudo-random generator that passes every statistical test up to order $t$. Cheap to produce, but indistinguishable from the real thing by the tests you care about. For variances you only ever look at second-order statistics, so a 2-design is as good as perfect randomness.
+\end{swe}
 
 Why $t = 2$ is the relevant case: the cost $C = \Tr[OU\rho U\dg]$ is degree $(1,1)$ in $(U,U^*)$, so its \emph{variance} (and the gradient's variance) is degree $(2,2)$. If the circuit, or a large enough part of it, is a 2-design, these variances equal their Haar values, which are exponentially small by Section~2. Random circuits of local gates become approximate 2-designs after depth growing linearly in $N$ in one dimension~\cite{harrow2009,brandao2016}.
 
@@ -117,6 +178,18 @@ Write the circuit around parameter $\theta_k$ as $U = U_-\,e^{-i\theta_kV_k}\,U_
 \partial_kC = i\,\Tr\!\Big[\big[V_k,\ U_-\dg OU_-\big]\ \tilde\rho\Big],\qquad \tilde\rho = e^{-i\theta_kV_k}U_+\rho U_+\dg e^{i\theta_kV_k}.
 \label{eq:gradcomm}
 \end{equation}
+\begin{notation}[: equation (6)]
+\begin{itemize}[leftmargin=*]
+\item $U_+$: the gates before $\theta_k$; $U_-$: the gates after it. $e^{-i\theta_kV_k}$ is the gate itself, with generator $V_k$ (e.g.\ $V_k = Y/2$ for a library $R_Y$).
+\item $\rho = \ket{\psi_0}\bra{\psi_0}$ is the input written as a \emph{density matrix} (Block~1, Section~7), so $C = \Tr[OU\rho U\dg]$ is the same number as $\braket{\psi_0|U\dg OU|\psi_0}$. ``$\Tr$'' is the trace (sum of the diagonal, Block~9, Section~4.1).
+\item $\tilde\rho$: the state just after the gate. $U_-\dg OU_-$: the observable pulled back to just after the gate (the Heisenberg picture, Block~3).
+\end{itemize}
+\textbf{In words:} the slope along $\theta_k$ is $i$ times the average, in the state at that point of the circuit, of the commutator between the gate's generator and the pulled-back observable. If they commute, the slope is zero. It is Block~3's Ehrenfest equation in disguise.
+
+\textbf{Example (one gate).} $U = R_Y(\theta)$, so $V = Y/2$, $U_\pm = \Id$, $O = Z$, input $\ket0$. Then $[Y/2,Z] = iX$ and $\partial C = i\Tr[iX\tilde\rho] = -\expval X_{\tilde\rho} = -\sin\theta$. Directly, $C = \cos\theta$ and $C' = -\sin\theta$. At $\theta = 0.7$ both give $-0.6442$.
+
+The \emph{Weingarten formulas} are the known exact averages of products of entries of a Haar-random unitary; they play the role that (3) played for random states.
+\end{notation}
 McClean et al.~\cite{mcclean2018} showed that if the part of the circuit before or after $\theta_k$ forms a 2-design, then $\E[\partial_kC] = 0$ and $\Var[\partial_kC]$ is exponentially small in $N$. For a Pauli observable and a pure input it scales as $2^{-N}$, up to constant factors that depend on the generator $V_k$. The proof applies the Haar second-moment (Weingarten) formulas to \eqref{eq:gradcomm}, the same kind of calculation as Section~2. Their numerical results show the variance falling exponentially with qubit number once the circuit is deep enough, the same behaviour as our E1.
 
 \begin{pitfall}
@@ -144,6 +217,19 @@ Both are minimised at $\theta = 0$. Derivatives: $\partial_1C_G = \frac12\sin\th
 \Var[\partial_1C_G] = \frac18\Big(\frac38\Big)^{N-1},\qquad \Var[\partial_1C_L] = \frac{1}{8N^2}.
 \label{eq:globallocal}
 \end{equation}
+\begin{notation}[: equation (7), and why the global one shrinks]
+$\prod_{i=1}^N$ is ``product over $i$'', the multiplying cousin of $\sum$. Since $\E[\sin\theta_1] = 0$, the derivative $\partial_1C_G$ has mean zero and its variance is the average of its square. The angles are independent, and the average of a product of independent factors is the product of their averages, so $\Var[\partial_1C_G] = \frac14\,\E[\sin^2\theta_1]\prod_{i>1}\E\big[\cos^4\tfrac{\theta_i}{2}\big] = \frac14\cdot\frac12\cdot\big(\frac38\big)^{N-1}$. Sampled: $\E[\sin^2] = 0.5000$, $\E[\cos^4(\theta/2)] = 0.3750$. Every extra qubit multiplies in another factor of $3/8$, like the probability that $N$ independent services are \emph{all} up. The local cost averages instead of multiplying, so it shrinks only like $1/N^2$:
+\begin{center}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+$N$ & 2 & 5 & 10 & 20\\
+\midrule
+global & $4.7\times10^{-2}$ & $2.5\times10^{-3}$ & $1.8\times10^{-5}$ & $1.0\times10^{-9}$\\
+local & $3.1\times10^{-2}$ & $5.0\times10^{-3}$ & $1.3\times10^{-3}$ & $3.1\times10^{-4}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{notation}
 At $N = 20$: $1.0\times10^{-9}$ against $3.1\times10^{-4}$. The circuit has no entanglement and depth one; the global cost alone creates the plateau (Figure~\ref{fig:gl}).
 \end{worked}
 
@@ -166,6 +252,16 @@ Both of our tasks use local costs: Heisenberg is a sum of 2-qubit terms, the cla
 \item \textbf{Hardware noise}~\cite{wang2021}. Local Pauli noise after each layer shrinks every signal by a constant factor per layer, so gradients decay exponentially in the \emph{depth} $L$, for any initialisation and any cost. This noise-induced barren plateau is covered in Block~8; it is the theory behind our device-noise results getting worse with depth.
 \item \textbf{Unified Lie-algebraic theory}~\cite{ragone2024,fontana2024}. Take all the circuit's generators and their nested commutators; their span is the \emph{dynamical Lie algebra} $\mathfrak g$, the set of directions the circuit can move the state in. For deep circuits, the loss variance is governed by $1/\dim\mathfrak g$ (more precisely, by how much of $\rho$ and $O$ lies inside $\mathfrak g$). If $\mathfrak g$ is the full $\mathfrak{su}(2^N)$, of dimension $4^N-1$, there is a plateau; small (polynomial-dimension) algebras avoid it. Expressibility, entanglement, locality and certain noise all appear as special cases.
 \end{itemize}
+\begin{newconcept}[: the dynamical Lie algebra, with small examples]
+Each gate $e^{-i\theta G}$ can move the state along one ``direction'' $G$. Applying two gates in alternation can also move it along their commutator $[G_1,G_2]$ (the same effect that makes Trotter errors, Block~3), then along commutators of commutators, and so on. The \emph{dynamical Lie algebra} is everything reachable this way: start with the generators, keep adding commutators until nothing new appears, and count the independent directions (its dimension). Computed:
+\begin{itemize}[leftmargin=*]
+\item one qubit, generators $\{X, Y\}$: $[X,Y] = 2iZ$ adds $Z$; dimension 3, which is all of $\mathfrak{su}(2)$ (every one-qubit rotation).
+\item two qubits, $\{Z_1, Z_2\}$: they commute, nothing new; dimension 2 (small).
+\item two qubits, $\{X_1,Y_1,X_2,Y_2\}$: dimension 6, two separate qubits that never entangle.
+\item add a coupling $Z_1Z_2$: dimension 15, the full $\mathfrak{su}(4)$ ($4^2 - 1$).
+\end{itemize}
+The full algebra on 15 qubits has dimension $4^{15} - 1\approx1.07\times10^9$. A circuit whose algebra is that large explores everything, and its gradients concentrate.
+\end{newconcept}
 
 %=====================================================================
 \section{Comparison with classical vanishing gradients}
@@ -176,6 +272,9 @@ In an MLP with $h_{\ell} = \sigma(W_\ell h_{\ell-1})$, backpropagation multiplie
 \frac{\partial\Loss}{\partial h_1} = \prod_{\ell=2}^{L}\Big(W_\ell^\top\,\mathrm{diag}\,\sigma'(z_\ell)\Big)\frac{\partial\Loss}{\partial h_L}.
 \label{eq:jacprod}
 \end{equation}
+\begin{notation}[: equation (8)]
+$h_\ell$ is the vector of activations at layer $\ell$, $W_\ell$ the weight matrix, $\sigma$ the activation function and $\sigma'$ its derivative, $z_\ell = W_\ell h_{\ell-1}$ the pre-activation, $\mathrm{diag}(\cdot)$ a diagonal matrix built from a vector, and $^\top$ the transpose. Each factor is one layer's Jacobian (how the layer's output responds to its input). Backpropagation multiplies them, so their typical ``gain'' compounds: a gain of 0.5 over 20 layers gives $0.5^{20} = 9.5\times10^{-7}$; a gain of 0.9 still gives $0.9^{20} = 0.12$.
+\end{notation}
 If the typical gain of each factor is below 1, the product shrinks exponentially in the \emph{depth}. Xavier~\cite{glorot2010} and He~\cite{he2015} initialisation choose $\Var(W)$ so the gain is about 1: from $\Var(z_{\ell+1}) = n\,\Var(W)\,\E[h_\ell^2]$, setting $\Var(W) = 1/n$ (Xavier, for tanh; $2/(n_{\text{in}}+n_{\text{out}})$ in the symmetric version) or $2/n$ (He, for ReLU, which zeros half the inputs) keeps the signal's scale constant through the layers.
 
 \begin{worked}[: a deep tanh network, simulated]
