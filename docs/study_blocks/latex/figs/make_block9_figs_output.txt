@@ -1,0 +1,119 @@
+=== 1. Hermitian example M = [[1,-2i],[2i,1]]
+M == M^dagger: True
+eigenvalues [-1.  3.]
+eigenvectors (columns)
+ [[-0.7071+0.j     -0.7071+0.j    ]
+ [ 0.    +0.7071j  0.    -0.7071j]]
+M (1,i): [3.+0.j 0.+3.j]  M (1,-i): [-1.+0.j  0.+1.j]
+M == I + 2Y: True
+
+=== 2. One-qubit Hamiltonian H1 = [[3, 1-2i],[1+2i,-1]]
+Pauli coefficients (Tr(P H)/2): {'I': np.float64(1.0), 'X': np.float64(1.0), 'Y': np.float64(2.0), 'Z': np.float64(2.0)}
+eigenvalues [-2.  4.]
+ground state [-0.4082+0.j      0.4082+0.8165j]  |amp|^2 [0.1667 0.8333]
+<|0>|H1||0>> = 3.0000
+<|1>|H1||1>> = -1.0000
+<|+>|H1||+>> = 2.0000
+<|+i>|H1||+i>> = 3.0000
+<ground|H1|ground> = -2.0000
+probabilities of the two energies in |0>: [0.1667 0.8333]  weighted avg 3.0
+
+=== 3. Kronecker products
+ZI 
+ [[ 1.  0.  0.  0.]
+ [ 0.  1.  0.  0.]
+ [ 0.  0. -1. -0.]
+ [ 0.  0. -0. -1.]]
+IZ 
+ [[ 1.  0.  0.  0.]
+ [ 0. -1.  0. -0.]
+ [ 0.  0.  1.  0.]
+ [ 0. -0.  0. -1.]]
+ZZ 
+ [[ 1.  0.  0.  0.]
+ [ 0. -1.  0. -0.]
+ [ 0.  0. -1. -0.]
+ [ 0. -0. -0.  1.]]
+XX 
+ [[0. 0. 0. 1.]
+ [0. 0. 1. 0.]
+ [0. 1. 0. 0.]
+ [1. 0. 0. 0.]]
+YY 
+ [[ 0.+0.j  0.-0.j  0.+0.j -1.+0.j]
+ [ 0.+0.j  0.+0.j  1.+0.j  0.+0.j]
+ [ 0.+0.j  1.-0.j  0.+0.j  0.-0.j]
+ [-1.+0.j  0.+0.j  0.+0.j  0.+0.j]]
+H for N=2 (real part):
+ [[ 1.  0.  0.  0.]
+ [ 0. -1.  2.  0.]
+ [ 0.  2. -1.  0.]
+ [ 0.  0.  0.  1.]]  imag max 0.0
+N=2 eigenvalues [-3.  1.  1.  1.]
+N=2 ground vector [ 0.    +0.j  0.7071+0.j -0.7071+0.j  0.    +0.j]
+
+=== 4. Energies of states, N=2
+00: <XX>,<YY>,<ZZ> = [0. 0. 1.]  total 1.0000
+01: <XX>,<YY>,<ZZ> = [ 0.  0. -1.]  total -1.0000
+++: <XX>,<YY>,<ZZ> = [ 1. -0.  0.]  total 1.0000
+singlet: <XX>,<YY>,<ZZ> = [-1. -1. -1.]  total -3.0000
+triplet0: <XX>,<YY>,<ZZ> = [ 1.  1. -1.]  total 1.0000
+lowest energy over 20000 random product states: -0.9995
+
+=== 5. N=3: classical (ZZ only) vs full Heisenberg
+000 2
+001 0
+010 -2
+011 0
+100 0
+101 -2
+110 0
+111 2
+Heisenberg N=3 eigenvalues [-4. -4.  0.  0.  2.  2.  2.  2.]
+diagonal of H3 equals Hzz3: True  off-diagonal nonzeros: 8
+
+=== 6. Constant shift
+eig(H2 + 5I) = [2. 6. 6. 6.]
+
+=== 7. Matrix exponential / time evolution
+expm(-i X pi/4) =
+ [[0.7071+0.j     0.    -0.7071j]
+ [0.    -0.7071j 0.7071+0.j    ]] 
+ cos I - i sin X =
+ [[0.7071+0.j     0.    -0.7071j]
+ [0.    -0.7071j 0.7071+0.j    ]]
+expm(-i Z t), t=0.3:
+ [[0.9553-0.2955j 0.    +0.j    ]
+ [0.    +0.j     0.9553+0.2955j]]
+H1 evolution t=0.5 via eig == expm: True
+energy under its own evolution: min 3.000000 max 3.000000
+t=0: <H1>=3.0000, <Z>=1.0000, p(0)=1.0000
+t=0.5: <H1>=3.0000, <Z>=-0.1056, p(0)=0.4472
+t=1.0: <H1>=3.0000, <Z>=0.9779, p(0)=0.9889
+is H2 unitary? False  is expm(-i H2) unitary? True
+
+=== 8. VQE on H1 with a too-small ansatz R_Y(theta)|0>
+min over theta of <H1> with R_Y only: -1.2361 at theta=-2.6791; formula 1 - sqrt(5) = -1.2361
+check f = 1 + sin + 2cos at 0.5: 3.234590662384948 3.2345906623849485
+min with R_X R_Y (grid): -1.9999
+
+=== 9. Sizes and the 15-qubit chain
+N=2: dim 4; dense complex128 H = 256 bytes; state vector = 64 bytes; terms 3
+N=3: dim 8; dense complex128 H = 1,024 bytes; state vector = 128 bytes; terms 6
+N=4: dim 16; dense complex128 H = 4,096 bytes; state vector = 256 bytes; terms 9
+N=10: dim 1,024; dense complex128 H = 16,777,216 bytes; state vector = 16,384 bytes; terms 27
+N=15: dim 32,768; dense complex128 H = 17,179,869,184 bytes; state vector = 524,288 bytes; terms 42
+N=20: dim 1,048,576; dense complex128 H = 17,592,186,044,416 bytes; state vector = 16,777,216 bytes; terms 57
+N=30: dim 1,073,741,824; dense complex128 H = 18,446,744,073,709,551,616 bytes; state vector = 17,179,869,184 bytes; terms 87
+N=50: dim 1,125,899,906,842,624; dense complex128 H = 20,282,409,603,651,670,423,947,251,286,016 bytes; state vector = 18,014,398,509,481,984 bytes; terms 147
+N=4: nnz 40 of 256 (1.56e-01); sparse bytes ~548; lowest eigenvalues [-6.4641 -3.8284 -3.8284]; <0..0|H|0..0> = 3.0; <0101..|H|0101..> = -3.0
+N=15: nnz 255,280 of 1,073,741,824 (2.38e-04); sparse bytes ~3,194,436; lowest eigenvalues [-25.6677 -25.6677 -24.5104]; <0..0|H|0..0> = 14.0; <0101..|H|0101..> = -14.0
+N=4 full spectrum [-6.4641 -3.8284 -3.8284 -3.8284 -1.     -1.     -1.      0.4641  1.8284
+  1.8284  1.8284  3.      3.      3.      3.      3.    ]
+N=4 diagonal (classical ZZ energies) [-3. -3. -1. -1. -1. -1. -1. -1.  1.  1.  1.  1.  1.  1.  3.  3.]
+check from-terms vs project: E0(15) = -25.6677
+
+=== 10. Measuring <H> from three settings, N=4, random product state
+sum of 9 term averages 1.788631  direct <H> 1.788631
+
+figures written
