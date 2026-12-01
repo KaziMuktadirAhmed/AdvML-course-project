@@ -18,7 +18,7 @@ The last block covers what happens after initialisation: how gradient descent an
 \newpage
 
 \begin{keyidea}[: how to read this block (added Nov 30)]
-Each equation now has a \emph{Reading the notation} box (what each symbol is, the equation in words, a number you can check), new ideas get a \emph{New concept} box, and \emph{Software view} boxes give the code version. The numbers in the new boxes come from \texttt{figs/explanations\_block8.py} (output in \texttt{figs/explanations\_block8\_output.txt}).
+Each equation now has a \emph{Reading the notation} box (what each symbol is, the equation in words, a number you can check), and new ideas get a \emph{New concept} box with the mathematical background they need. The numbers in the new boxes come from \texttt{figs/explanations\_block8.py} (output in \texttt{figs/explanations\_block8\_output.txt}).
 \end{keyidea}
 
 %=====================================================================
@@ -31,7 +31,7 @@ f(\theta-\eta\nabla f)\approx f(\theta)-\eta\,\|\nabla f(\theta)\|^2 .
 \end{equation}
 \begin{notation}[: equation (1)]
 \begin{itemize}[leftmargin=*]
-\item $\theta\leftarrow\theta - \eta\nabla f(\theta)$ is an assignment, as in code: \texttt{theta = theta - lr * grad}. $\eta$ is the learning rate.
+\item $\theta\leftarrow\theta - \eta\nabla f(\theta)$ means ``replace $\theta$ by the right-hand side''; $\eta$ is the learning rate.
 \item ``$\approx$ to first order'' uses the \emph{tangent-line} (first-order Taylor) approximation: for a small move $\Delta$, $f(\theta + \Delta)\approx f(\theta) + \nabla f\cdot\Delta$. With $\Delta = -\eta\nabla f$ the dot product is $-\eta\,\nabla f\cdot\nabla f = -\eta\|\nabla f\|^2$.
 \end{itemize}
 \textbf{Example (one parameter).} $f = \cos\theta$ at $\theta = 1$, $\eta = 0.1$: $f'(1) = -0.8415$, the step moves $\theta$ to $1.0841$, the formula predicts a drop of $0.1\times0.8415^2 = 0.0708$, and the actual drop is $\cos1 - \cos1.0841 = 0.0726$. The small difference is the curvature the tangent line ignores.
@@ -70,6 +70,9 @@ m_t &= \beta_1 m_{t-1} + (1-\beta_1)g_t, & v_t &= \beta_2 v_{t-1} + (1-\beta_2)g
 \end{align}
 with defaults $\beta_1 = 0.9$, $\beta_2 = 0.999$, $\epsilon = 10^{-8}$. The bias corrections undo the start from $m_0 = v_0 = 0$.
 
+\begin{newconcept}[: the exponential moving average]
+An exponential moving average updates a running estimate with each new value: $m_t = \beta m_{t-1} + (1-\beta)g_t$. Unrolled, $m_t = (1-\beta)\big(g_t + \beta g_{t-1} + \beta^2g_{t-2} + \cdots\big)$: an average in which older values count geometrically less. With $\beta = 0.9$ the weights are $0.1, 0.09, 0.081, \dots$, so it effectively averages the last $1/(1-\beta) = 10$ values; with $\beta = 0.999$, the last 1000. Starting from $m_0 = 0$ it is biased low at first ($m_1 = 0.1\,g_1$), which is what Adam's bias correction fixes.
+\end{newconcept}
 \begin{notation}[: equations (2) and (3), Adam]
 \begin{itemize}[leftmargin=*]
 \item $g_t$: the gradient at step $t$. Everything is per coordinate: $g_t^2$, the square root and the division act entry by entry.
@@ -79,14 +82,7 @@ with defaults $\beta_1 = 0.9$, $\beta_2 = 0.999$, $\epsilon = 10^{-8}$. The bias
 \end{itemize}
 \textbf{In words:} step in the direction of the recent average gradient, divided by its recent typical size. The size cancels, so the step is about $\eta$ per coordinate whatever the gradient's scale. Computed at $t = 1$: a gradient of $5.0$ and a gradient of $0.003$ both give a step of exactly $0.01$.
 \end{notation}
-\begin{swe}
-\begin{Verbatim}[fontsize=\small]
-m = b1*m + (1-b1)*g;   v = b2*v + (1-b2)*g**2       # exponential moving averages
-mh = m/(1-b1**t);      vh = v/(1-b2**t)              # bias correction
-theta -= lr * mh / (np.sqrt(vh) + eps)               # elementwise
-\end{Verbatim}
-The two moving averages are the same smoothing you would put on a noisy monitoring metric.
-\end{swe}
+
 
 \begin{keyidea}[: Adam's step does not depend on the gradient's size]
 At $t = 1$, $\hat m_1 = g_1$ and $\hat v_1 = g_1^2$, so every coordinate moves by exactly $\eta\,\mathrm{sign}(g_1)$, and the step length is $\eta\sqrt P$ whatever the gradient. With $P = 128$ and $\eta = 0.01$ that is $0.113$. Computed: the first Adam step has length $0.1131$ from \emph{both} the Gaussian and the uniform start, although their gradients differ by a factor of 3.8. Later steps stay of order $\eta$ per coordinate as long as the gradient's sign is consistent.
@@ -158,7 +154,7 @@ The number of steps barely depended on $S$: even 100 shots per circuit trained a
 \section{Device noise}
 \subsection{Quantum channels}
 \begin{newconcept}[: a quantum channel]
-A \textbf{channel} is any physical process applied to a state, including noisy ones, written as a function on density matrices. The Kraus form $\mathcal E(\rho) = \sum_iK_i\rho K_i\dg$ is a weighted mix of possible things that could happen to the state, one matrix $K_i$ per outcome; the condition $\sum_iK_i\dg K_i = \Id$ guarantees that probabilities still sum to 1. A unitary gate is the special case with a single $K = U$. The software analogy is a noisy communication channel: with probability $p$ the message is replaced by garbage. Depolarising noise is exactly that, ``with probability $p$ replace the qubit by a uniformly random one ($\Id/2$)''.
+A \textbf{channel} is any physical process applied to a state, including noisy ones, written as a function on density matrices. The Kraus form $\mathcal E(\rho) = \sum_iK_i\rho K_i\dg$ is a weighted mix of possible things that could happen to the state, one matrix $K_i$ per outcome; the condition $\sum_iK_i\dg K_i = \Id$ guarantees that probabilities still sum to 1. A unitary gate is the special case with a single $K = U$. A simple example: depolarising noise means ``with probability $p$ replace the qubit by a uniformly random one ($\Id/2$)''.
 \end{newconcept}
 
 A noisy process maps density matrices to density matrices, $\rho\mapsto\mathcal E(\rho) = \sum_iK_i\rho K_i\dg$ with $\sum_iK_i\dg K_i = \Id$ (Kraus form; Nielsen and Chuang~\cite{nielsenchuang}, Ch.~8). On one qubit, with Bloch vector $\vec n = (x,y,z)$, the three standard channels act as follows.

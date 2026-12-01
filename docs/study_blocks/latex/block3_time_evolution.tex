@@ -19,7 +19,7 @@ Every quantum circuit is a time evolution, and some well-known algorithms do dri
 \newpage
 
 \begin{keyidea}[: how to read this block (added Nov 30)]
-This block uses the language of physics. To make it readable with a software-engineering background, every equation is now followed by a \emph{Reading the notation} box that says what each symbol is (a number, a vector or a matrix), what the equation does in plain words, and a small example you can check by hand or in NumPy. Ideas that are new get a \emph{New concept} box first, and \emph{Software view} boxes translate them into code. Block~9 (Hamiltonians from scratch) is the background for all of it; read its Sections~2, 3 and 8 first if eigenvectors, $\ket{E_k}$ or $e^{-iHt}$ are unfamiliar. The numbers in the new boxes come from \texttt{figs/explanations\_block3.py} (output in \texttt{figs/explanations\_block3\_output.txt}).
+This block uses the language of physics. To make it readable with a software-engineering background, every equation is now followed by a \emph{Reading the notation} box that says what each symbol is (a number, a vector or a matrix), what the equation does in plain words, and a small example you can check by hand or in NumPy. Ideas that are new get a \emph{New concept} box first, which gives the mathematical background they need. Block~9 (Hamiltonians from scratch) is the background for all of it; read its Sections~2, 3 and 8 first if eigenvectors, $\ket{E_k}$ or $e^{-iHt}$ are unfamiliar. The numbers in the new boxes come from \texttt{figs/explanations\_block3.py} (output in \texttt{figs/explanations\_block3\_output.txt}).
 \end{keyidea}
 
 %=====================================================================
@@ -44,9 +44,6 @@ i\,\frac{d}{dt}\ket{\psi(t)} = H\ket{\psi(t)}
 
 \textbf{Example.} $H = Z$ on one qubit, start in $\ket+ = (1,1)/\sqrt2$. Then $e^{-iZt} = \mathrm{diag}(e^{-it}, e^{it})$, so $\ket{\psi(t)} = (e^{-it}, e^{it})/\sqrt2$. At $t = 0.3$: $(0.6755 - 0.2090i,\ 0.6755 + 0.2090i)$. The magnitudes stay $1/\sqrt2$; only the phases turn.
 \end{notation}
-\begin{swe}
-\texttt{psi\_t = scipy.linalg.expm(-1j * H * t) @ psi0}. For many time points, diagonalise once (\texttt{E, V = eigh(H)}) and reuse: \texttt{psi\_t = V @ (np.exp(-1j*E*t) * (V.conj().T @ psi0))}. That second form is equation~(2) written as code.
-\end{swe}
 $e^{-iHt}$ is unitary because $H$ is Hermitian. Expand the initial state in the energy eigenbasis, $H\ket{E_k} = E_k\ket{E_k}$, $\ket{\psi(0)} = \sum_k c_k\ket{E_k}$:
 \begin{equation}
 \ket{\psi(t)} = \sum_k c_k\,e^{-iE_kt}\ket{E_k}.
@@ -57,7 +54,7 @@ Each eigencomponent only picks up a phase. \textbf{The populations $|c_k|^2$ nev
 \begin{notation}[: equation (2)]
 \begin{itemize}[leftmargin=*]
 \item $E_k$: the $k$-th eigenvalue of $H$, a \textbf{real number} (an energy). It is \emph{not} a matrix.
-\item $\ket{E_k}$: the eigenvector that belongs to $E_k$, a \textbf{vector}. What is written inside a ket is only a label, like a variable name; physicists name an eigenvector after its eigenvalue. In code it is \texttt{V[:, k]} where \texttt{E, V = np.linalg.eigh(H)}.
+\item $\ket{E_k}$: the eigenvector that belongs to $E_k$, a \textbf{vector}. What is written inside a ket is only a label, like a variable name; physicists name an eigenvector after its eigenvalue. It is a column vector of $2^N$ complex numbers.
 \item $H\ket{E_k} = E_k\ket{E_k}$: the definition of an eigenvector, matrix $\times$ vector $=$ number $\times$ the same vector.
 \item $c_k = \braket{E_k|\psi(0)}$: how much of eigenvector $k$ the starting state contains, a complex number. $\sum_k|c_k|^2 = 1$.
 \item $e^{-iE_kt}$: a \textbf{phase}, a complex number of magnitude 1 (Euler's formula, Block~9, Section~2.1). Multiplying by it rotates $c_k$ in the complex plane without changing $|c_k|$.
@@ -77,7 +74,7 @@ For any observable, differentiating $\braket{\psi(t)|O|\psi(t)}$ with \eqref{eq:
 \label{eq:ehrenfest}
 \end{equation}
 \begin{newconcept}[{: the commutator $[A, B]$}]
-For two matrices, $[A,B] = AB - BA$: multiply in both orders and subtract. It is the zero matrix exactly when the order does not matter. It is an ``order test'': in software terms, whether two operations on shared state can be swapped (incrementing two different counters can; appending to a list and sorting it cannot). Example: $ZX = \begin{psmallmatrix}0&1\\-1&0\end{psmallmatrix}$, $XZ = \begin{psmallmatrix}0&-1\\1&0\end{psmallmatrix}$, so $[Z,X] = \begin{psmallmatrix}0&2\\-2&0\end{psmallmatrix} = 2iY\neq0$.
+For two matrices, $[A,B] = AB - BA$: multiply in both orders and subtract. It is the zero matrix exactly when the order does not matter. It is an ``order test'': whether doing $A$ then $B$ gives the same result as doing $B$ then $A$. Example: $ZX = \begin{psmallmatrix}0&1\\-1&0\end{psmallmatrix}$, $XZ = \begin{psmallmatrix}0&-1\\1&0\end{psmallmatrix}$, so $[Z,X] = \begin{psmallmatrix}0&2\\-2&0\end{psmallmatrix} = 2iY\neq0$.
 \end{newconcept}
 \begin{notation}[: equation (3), read from the inside out]
 \begin{enumerate}[leftmargin=*]
@@ -120,7 +117,7 @@ The angle is the \emph{evolution time} (times the field strength). Small $\theta
 \label{eq:closeid}
 \end{equation}
 \begin{newconcept}[: the operator norm $\|A\|$]
-$\|A\|$ is the largest factor by which $A$ can stretch a unit vector: $\|A\| = \max_{\|v\| = 1}\|Av\|$ (\texttt{np.linalg.norm(A, 2)}). For a difference of two gates, $\|U - V\|$ is the worst-case distance between their outputs over all input states, so it measures how different the two gates can ever look. Two unitaries are at most 2 apart.
+$\|A\|$ is the largest factor by which $A$ can stretch a unit vector: $\|A\| = \max_{\|v\| = 1}\|Av\|$. For a Hermitian matrix it is the largest absolute value of its eigenvalues; for example $\|Z\| = 1$ and $\|2X\| = 2$. For a difference of two gates, $\|U - V\|$ is the worst-case distance between their outputs over all input states, so it measures how different the two gates can ever look. Two unitaries are at most 2 apart.
 \end{newconcept}
 \begin{notation}[: equations (4) and (5)]
 Equation~(4) says a rotation gate \emph{is} a time evolution: run the Hamiltonian $H_P = P/2$ for a time $t = \theta$. Equation~(5) says how far the gate is from doing nothing ($\Id$): at most half the angle. Computed: $\theta = 0.2$ gives $\|R_X(0.2) - \Id\| = 0.09996\le0.1$; $\theta = 1$ gives $0.4948\le0.5$; $\theta = \pi$ gives $1.414\le1.571$. A Gaussian angle with $\sigma = 0.158$ (library units) is usually within 0.08 of the identity.
@@ -180,10 +177,9 @@ O_{\mathrm H} = U\dg O\,U,\qquad f = \braket{\psi_0|O_{\mathrm H}|\psi_0}.
 $f = \braket{\psi_0|U\dg OU|\psi_0}$ can be bracketed two ways. \emph{Schrödinger picture:} $(\bra{\psi_0}U\dg)\,O\,(U\ket{\psi_0})$, i.e.\ move the state forward through the circuit, then measure $O$. \emph{Heisenberg picture:} $\bra{\psi_0}(U\dg OU)\ket{\psi_0}$, i.e.\ move the \emph{measurement} backwards through the circuit to the start, then evaluate it on the untouched input. Matrix multiplication is associative, so both give the same number. $O_{\rm H}$ is a matrix (an observable), not a state.
 
 \textbf{Example.} $U = R_Y(0.3)$, $O = Z$, $\ket{\psi_0} = \ket0$. Heisenberg: $U\dg ZU = \cos0.3\,Z - \sin0.3\,X = \begin{psmallmatrix}0.9553 & -0.2955\\ -0.2955 & -0.9553\end{psmallmatrix}$, and its top-left entry is $\braket{0|O_{\rm H}|0} = 0.9553$. Schrödinger: $U\ket0 = (\cos0.15, \sin0.15)$ and $\expval Z = \cos^20.15 - \sin^20.15 = \cos0.3 = 0.9553$. Same number. \checkmark
+
+\textbf{Why use it.} Peeling the gates off the observable one at a time, any gate that commutes with the current operator cancels ($U\dg OU = O$), so only the gates that can actually reach the measured qubits need to be followed. That is the light-cone argument of the next paragraphs.
 \end{notation}
-\begin{swe}
-The Schrödinger picture pushes data forward through a pipeline; the Heisenberg picture pulls the \emph{query} backward through it, like backpropagation or lazy evaluation. Its advantage here is the light cone: a gate that commutes with the current operator drops out ($U\dg OU = O$), so you only process the gates that can actually affect the measured qubits, much as a build system only rebuilds the targets that depend on a changed file.
-\end{swe}
 Peel the gates off one at a time, from the last one applied: $O\mapsto U_K\dg OU_K\mapsto U_{K-1}\dg(\cdots)U_{K-1}\mapsto\cdots$. A gate that commutes with the current operator cancels ($U\dg OU = O$). So only the gates in the \emph{backward light cone} of $O$ matter: those connected to the measured qubits through earlier gates. Physical lattice systems obey the same principle, with a finite propagation speed (the Lieb--Robinson bound~\cite{liebrobinson}).
 
 \subsection{Conjugation rules for Pauli strings}
@@ -244,16 +240,9 @@ e^{-iHt} = \Big(\prod_m e^{-iH_m t/n}\Big)^{n} + O\!\Big(\frac{t^2}{n}\sum_{m<m'
 \item In (9) the error term $O(t^2/n)$ says: for fixed total time $t$, doubling the number of slices $n$ halves the error.
 \end{itemize}
 \textbf{Example.} $A = X$, $B = Z$, $[X,Z] = -2iY$ with $\|[X,Z]\| = 2$. For $\delta = 0.1$ the formula predicts an error of $\frac{\delta^2}{2}\cdot2 = 0.0100$; computed, $\|e^{-iX\delta}e^{-iZ\delta} - e^{-i(X+Z)\delta}\| = 0.00998$. For $\delta = 0.05$: predicted $0.00250$, computed $0.00250$. Halving $\delta$ quarters the error per step; with twice as many steps the total error halves.
+
+\textbf{In words:} instead of evolving under $A$ and $B$ at the same time, which is hard, evolve under $A$ alone for a short time, then $B$ alone, and repeat $n$ times. The finer the slices, the closer the alternation is to the simultaneous evolution.
 \end{notation}
-\begin{swe}[: time-slicing]
-Trotterisation is time-slicing: two processes that should run \emph{simultaneously} (the $A$ part and the $B$ part of $H$) are run alternately in small slices. The finer the slices, the closer the interleaving is to true simultaneity:
-\begin{Verbatim}[fontsize=\small]
-U_step = expm(-1j*A*t/n) @ expm(-1j*B*t/n)     # one slice of each
-psi = psi0
-for _ in range(n):
-    psi = U_step @ psi                          # approximates expm(-1j*(A+B)*t) @ psi0
-\end{Verbatim}
-\end{swe}
 The symmetric (Strang/Suzuki) splitting $e^{-iA\delta/2}e^{-iB\delta}e^{-iA\delta/2}$ cancels the $\delta^2$ term and has error $O(t^3/n^2)$; Suzuki's recursion gives any even order~\cite{suzuki1991}. Childs et al.~\cite{childs2021} give the tight commutator-based error bounds. Lloyd~\cite{lloyd1996} showed this makes a quantum computer a universal simulator of local Hamiltonians: the number of gates grows only polynomially with $N$ and $t$.
 
 \subsection{The Heisenberg chain as a circuit}
@@ -317,9 +306,9 @@ Replace $t$ by $-i\tau$ in \eqref{eq:spectral} and renormalise:
 
 $\dot\theta$ means $d\theta/dt$, the rate at which the parameters move. The \emph{quantum geometric tensor} $A$ is a matrix that says how much the state changes when each parameter moves a little; using $A^{-1}$ in the update is a preconditioner, like Newton's method or a smarter Adam.
 \end{notation}
-\begin{swe}[: imaginary time is power iteration]
-Applying $e^{-\tau H}$ and renormalising is the \emph{power method} that finds a matrix's dominant eigenvector: \texttt{v = M @ v; v /= norm(v)} in a loop. With $M = e^{-\delta H}$ the dominant eigenvalue is $e^{-\delta E_0}$, so the loop converges to the ground state, at a rate set by the gap. Like power iteration it needs a nonzero overlap with the target ($c_0\neq0$).
-\end{swe}
+\begin{newconcept}[: the power method]
+Take a matrix $M$ and any starting vector $\vec v$ that has some component along $M$'s eigenvector with the largest $|\text{eigenvalue}|$. Repeatedly multiply by $M$ and rescale to length 1. Each multiplication scales every eigen-component by its eigenvalue, so the dominant one grows fastest relative to the others and eventually is all that is left. Example: $M = \mathrm{diag}(2, 1)$, $\vec v = (1,1)$: after 10 multiplications $(2^{10}, 1) = (1024, 1)$, which normalised is $(0.9999995, 0.001)$. Applying $e^{-\tau H}$ and renormalising is exactly this, with $M = e^{-\delta H}$. With $M = e^{-\delta H}$ the dominant eigenvalue is $e^{-\delta E_0}$, so the loop converges to the ground state, at a rate set by the gap. Like the power method it needs a nonzero overlap with the target ($c_0\neq0$).
+\end{newconcept}
 Every excited component decays like $e^{-\tau(E_k-E_0)}$, so the state \emph{does} settle into the ground state, at a rate set by the energy gap. This is the ``settling'' in your hypothesis, but $e^{-\tau H}$ is not unitary, so no circuit implements it directly. \emph{Variational imaginary-time evolution} (VarQITE)~\cite{mcardle2019} approximates it by moving $\theta$ so that $\ket{\psi(\theta)}$ follows \eqref{eq:imag} as closely as possible (McLachlan's principle). The resulting update is $\dot\theta = -A^{-1}\nabla_\theta\expval H$ with $A$ the quantum geometric tensor, i.e.\ quantum natural-gradient descent~\cite{stokes2020}. So the ``settling'' happens in the \emph{optimiser}, again.
 
 \begin{worked}[: imaginary time on 6 qubits]
