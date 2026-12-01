@@ -17,7 +17,7 @@ Most of our experiments train a circuit to find the ground state of the one-dime
 \newpage
 
 \begin{keyidea}[: how to read this block (added Nov 30)]
-Each equation and each physics term in this block now has a \emph{Reading the notation} or \emph{New concept} box (what the symbols are, the idea in words, a number you can check), and \emph{Software view} boxes show the computations as code. Block~9 (Hamiltonians from scratch) is the general background: read it first if the Pauli-string form of $H$ or the words ``ground state'' and ``gap'' are unfamiliar. The numbers in the new boxes come from \texttt{figs/explanations\_block6.py} (output in \texttt{figs/explanations\_block6\_output.txt}).
+Each equation and each physics term in this block now has a \emph{Reading the notation} or \emph{New concept} box (what the symbols are, the idea in words, a number you can check), which gives the mathematical background needed. Block~9 (Hamiltonians from scratch) is the general background: read it first if the Pauli-string form of $H$ or the words ``ground state'' and ``gap'' are unfamiliar. The numbers in the new boxes come from \texttt{figs/explanations\_block6.py} (output in \texttt{figs/explanations\_block6\_output.txt}).
 \end{keyidea}
 
 %=====================================================================
@@ -81,7 +81,7 @@ For one qubit, the three averages $\vec n = (\expval X, \expval Y, \expval Z)$ f
 A \emph{symmetry} is an operation that commutes with $H$; by Block~3, eq.~(3), the quantity it measures never changes in time, and $H$ never mixes states with different values of it.
 \begin{itemize}[leftmargin=*]
 \item $\sum_iZ_i = N - 2\times(\text{number of 1s})$: on $\ket{0110}$ it is $4 - 4 = 0$. ``Conserves the number of 1s'' means $H$ only ever connects bit strings with the same count (indeed $XX + YY$ turns $\ket{01}$ into $\ket{10}$, never into $\ket{00}$).
-\item \textbf{Block diagonal}: order the bit strings by their number of 1s, and every nonzero entry of $H$ sits in one of $N + 1$ square blocks on the diagonal. Each block can be diagonalised on its own, like independent shards. $\binom{15}{7} = 6435$ is the number of 15-bit strings with seven 1s, the biggest shard.
+\item \textbf{Block diagonal}: order the bit strings by their number of 1s, and every nonzero entry of $H$ sits in one of $N + 1$ square blocks on the diagonal. Each block can be diagonalised on its own. $\binom{15}{7} = 6435$ is the number of 15-bit strings with seven 1s, the size of the biggest block.
 \item SU(2) is the set of all joint rotations of the qubits; ``spin multiplet'' is the physics name for a group of eigenvalues that are forced to be equal by that symmetry.
 \end{itemize}
 \end{notation}
@@ -123,15 +123,17 @@ Every number in the second row is a ground energy we used in the project. The NÃ
 
 \paragraph{How much entanglement?} Cut the chain into a left part $A$ and a right part $B$, write the state's amplitudes as a $2^{|A|}\times2^{|B|}$ matrix, and take its singular values $s_k$ (the Schmidt coefficients, Block~1). The entanglement entropy is $S_A = -\sum_ks_k^2\log_2s_k^2$, from 0 bits (product) up to $|A|$ bits. For the 14-site ground state the half-chain entropy is \textbf{1.10 bits} (computed; Figure~\ref{fig:ed}, right): modest, and growing only logarithmically with system size, as conformal field theory predicts for a critical chain~\cite{calabrese2004}. That logarithmic growth is exactly why classical tensor-network methods handle 1D chains so well (Section~6).
 
-\begin{swe}[: computing the entanglement entropy]
-\begin{Verbatim}[fontsize=\small]
-M = psi.reshape(2**nA, 2**nB)          # rows: bits of part A, columns: bits of part B
-s = np.linalg.svd(M, compute_uv=False)  # singular values (Schmidt coefficients)
-p = s**2; p = p[p > 1e-12]
-S_A = -(p * np.log2(p)).sum()           # bits of entanglement
-\end{Verbatim}
-For the singlet, \texttt{M} $= \begin{psmallmatrix}0 & 0.707\\ -0.707 & 0\end{psmallmatrix}$, $s = (0.707, 0.707)$, $p = (0.5, 0.5)$ and $S_A = 1$ bit, the most two qubits can have. For $\ket{01}$, $s = (1, 0)$ and $S_A = 0$: a product state is a rank-1 matrix. Entanglement is literally the rank (and spread of singular values) of the reshaped state.
-\end{swe}
+\begin{newconcept}[: the singular value decomposition (SVD)]
+Any matrix $M$ (not necessarily square) can be written $M = U\Sigma V\dg$, where $U$ and $V$ are unitary and $\Sigma$ is a diagonal matrix of non-negative numbers $s_1\ge s_2\ge\cdots$, the \textbf{singular values}. Geometrically: rotate, stretch along the axes by the $s_k$, rotate again. The number of nonzero singular values is the \textbf{rank} of $M$. For a matrix whose entries' squared magnitudes sum to 1, the $s_k^2$ also sum to 1.
+\end{newconcept}
+\begin{notation}[: the entanglement entropy, step by step]
+\begin{enumerate}[leftmargin=*]
+\item Arrange the $2^N$ amplitudes as a matrix $M$: row index = the bits of part $A$, column index = the bits of part $B$.
+\item Take its singular values $s_k$ (the Schmidt coefficients). $s_k^2$ are probabilities, summing to 1.
+\item $S_A = -\sum_ks_k^2\log_2s_k^2$, the Shannon entropy of those probabilities, in bits.
+\end{enumerate}
+\textbf{Singlet} $(\ket{01} - \ket{10})/\sqrt2$, with $A$ = qubit 1 and $B$ = qubit 2: $M = \begin{psmallmatrix}0 & 0.707\\ -0.707 & 0\end{psmallmatrix}$ (row = first bit, column = second bit), singular values $(0.707, 0.707)$, probabilities $(0.5, 0.5)$, so $S_A = 1$ bit, the most two qubits can have. \textbf{Product state} $\ket{01}$: $M = \begin{psmallmatrix}0 & 1\\ 0 & 0\end{psmallmatrix}$, singular values $(1, 0)$, $S_A = 0$. A product state is exactly a rank-1 matrix; entanglement is the matrix having rank above 1, and the entropy measures how evenly its singular values are spread.
+\end{notation}
 
 %=====================================================================
 \section{What is known exactly}
@@ -159,9 +161,6 @@ For the singlet, \texttt{M} $= \begin{psmallmatrix}0 & 0.707\\ -0.707 & 0\end{ps
 \subsection{Exact diagonalisation}
 Store $H$ as a sparse $2^N\times2^N$ matrix (each row has at most $N$ non-zeros) and find its lowest eigenvalue with the Lanczos method, which only needs matrix--vector products~\cite{sandvik2010}. Lanczos builds the Krylov space spanned by $\ket v, H\ket v, H^2\ket v,\dots$ and diagonalises $H$ restricted to it; a few dozen iterations give the ground energy to machine precision. (A \emph{Krylov space} is the set of vectors you can build from $\ket v$ by repeated multiplication with $H$. It is power iteration that keeps every iterate instead of only the last, and the best ground-state estimate inside that small space converges very fast.) Memory is a few vectors of length $2^N$: trivial at $N = 15$ (32{,}768 entries), impossible beyond about 40--45 qubits. Using $S^z_{\rm tot}$ to work in one block (Section~3) saves a factor of several.
 
-\begin{swe}
-Lanczos never needs the matrix, only a function \texttt{matvec(v)} that returns $H\vec v$. That is why it scales: you can pass \texttt{scipy.sparse.linalg.LinearOperator(shape, matvec=...)} to \texttt{eigsh} and apply the 42 Pauli terms to the vector on the fly, without ever storing $H$. The memory cost is a handful of state vectors.
-\end{swe}
 
 \begin{ourwork}
 All our reference energies ($E_0 = -25.668$ at 15 qubits, $-17.032$ at 10, $-13.50$ at 8, $-11.35$ at 7, $-7.71$ at 5) come from exactly this: \texttt{scipy.sparse.linalg.eigsh} on the sparse Hamiltonian.

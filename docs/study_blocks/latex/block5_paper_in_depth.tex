@@ -19,7 +19,7 @@ This block works through the theory of the paper we reproduced~\cite{zhang2022,z
 \newpage
 
 \begin{keyidea}[: how to read this block (added Nov 30)]
-This block follows the paper's proof, which is written for physicists. Each equation now has a \emph{Reading the notation} box (what each symbol is, the statement in words, a number you can check), new ideas get a \emph{New concept} box, and \emph{Software view} boxes give the code version. Blocks~3, 4 and 9 provide the background (time evolution, statistics of gradients, Hamiltonians and matrices). The numbers in the new boxes come from \texttt{figs/explanations\_block5.py} (output in \texttt{figs/explanations\_block5\_output.txt}).
+This block follows the paper's proof, which is written for physicists. Each equation now has a \emph{Reading the notation} box (what each symbol is, the statement in words, a number you can check), and new ideas get a \emph{New concept} box with the mathematical background they need. Blocks~3, 4 and 9 provide the background (time evolution, statistics of gradients, Hamiltonians and matrices). The numbers in the new boxes come from \texttt{figs/explanations\_block5.py} (output in \texttt{figs/explanations\_block5\_output.txt}).
 \end{keyidea}
 
 %=====================================================================
@@ -41,7 +41,7 @@ $A$ and $B$ \textbf{anticommute} if $AB = -BA$: swapping the order flips the sig
 \begin{notation}[: the setting]
 \begin{itemize}[leftmargin=*]
 \item $e^{-i\theta_{\ell,n}G_{\ell,n}}$: the rotation in layer $\ell$ on qubit $n$, with angle $\theta_{\ell,n}$ and generator $G_{\ell,n}$ (here $X$ or $Y$).
-\item $\sigma_{\mathbf i} = \sigma_{i_1}\otimes\cdots\otimes\sigma_{i_N}$: a Pauli string written with index numbers instead of letters, $0,1,2,3$ for $\Id,X,Y,Z$. For example $\mathbf i = (1,1,0)$ is $X\otimes X\otimes\Id$, i.e.\ \texttt{"XXI"}.
+\item $\sigma_{\mathbf i} = \sigma_{i_1}\otimes\cdots\otimes\sigma_{i_N}$: a Pauli string written with index numbers instead of letters, $0,1,2,3$ for $\Id,X,Y,Z$. For example $\mathbf i = (1,1,0)$ is $X\otimes X\otimes\Id$, written $XXI$ for short.
 \item $\rho_{\rm in}$: the input state as a density matrix (for a pure state $\ket{\psi}$, $\rho = \ket\psi\bra\psi$; Block~1, Section~7).
 \item $f(\theta) = \Tr[\sigma_{\mathbf i}V\rho_{\rm in}V\dg]$: the trace form of the familiar $\braket{\psi|V\dg\sigma_{\mathbf i}V|\psi}$, i.e.\ the measured average of the string after the circuit. The trace form is used because it also covers mixed states.
 \end{itemize}
@@ -58,10 +58,10 @@ where $\sigma_{\mathbf j}$ is $\sigma_{\mathbf i}$ with every non-identity facto
 \end{keyidea}
 \begin{notation}[: equation (1)]
 \begin{itemize}[leftmargin=*]
-\item $\mathcal N(0,\gamma^2)$: a Gaussian (normal) distribution with mean 0 and variance $\gamma^2$, i.e.\ \texttt{rng.normal(0, gamma, size=P)}. $\gamma^2 = 1/160$ gives standard deviation $\gamma = 0.079$ rad.
+\item $\mathcal N(0,\gamma^2)$: a Gaussian (normal) distribution with mean 0 and variance $\gamma^2$: the familiar bell curve centred on 0, with about 68\% of draws within $\pm\gamma$. $\gamma^2 = 1/160$ gives standard deviation $\gamma = 0.079$ rad.
 \item $\|\nabla_\theta f\|^2 = \sum_k(\partial f/\partial\theta_k)^2$: the squared length of the whole gradient vector (all 300 components).
 \item $\E_\theta$: the average over the random start (Block~4's New concept box).
-\item $\sigma_{\mathbf j}$: replace each letter of the measured string by $Z$. \texttt{"XXI"} becomes \texttt{"ZZI"}.
+\item $\sigma_{\mathbf j}$: replace each letter of the measured string by $Z$. $XXI$ becomes $ZZI$.
 \item $\Tr[\sigma_{\mathbf j}\rho_{\rm in}]^2 = \expval{\sigma_{\mathbf j}}^2$ in the input state: for $\ket{0\cdots0}$ every $Z$ gives $+1$, so this factor is 1.
 \end{itemize}
 \textbf{In words:} with this variance, the average squared gradient at the start is at least a number that depends on how many qubits the measured term touches ($S$) and how deep the circuit is ($L$), but \emph{not} on how many qubits there are in total ($N$). Compare Block~4: for uniform starts the same quantity shrinks like $2^{-N}$.
@@ -185,9 +185,9 @@ $\theta_{q,n}$ is the angle in layer $q$ on qubit $n$; $I_S$ is the \emph{set} o
 \label{fig:proofflow}
 \end{figure}
 
-\begin{swe}[: the proof as a pipeline]
-Read Figure~\ref{fig:proofflow} like a request travelling backwards through a pipeline of stages, where at each stage you keep only the one code path you can analyse and record the minimum fraction of signal that survives it. The guaranteed signal at the end is the product of those per-stage fractions: $(4\gamma^2)$ for each stage that must convert $X$ or $Y$ into $Z$, $16\gamma^2$ for the differentiated angle, $(1-4\gamma^2)$ for each of the other rotations on the measured qubits, and $1$ for every CZ layer (it passes $Z$-strings through untouched). Ignoring every other path is what makes it a lower bound.
-\end{swe}
+\begin{notation}[: how to read Figure~\ref{fig:proofflow}]
+The proof starts at the measurement and walks backwards through the circuit, one layer at a time. At each layer it keeps only one of the terms the lemmas produce and records the minimum fraction of the signal that survives that layer. The guaranteed signal at the end is the product of those per-stage fractions: $(4\gamma^2)$ for each stage that must convert $X$ or $Y$ into $Z$, $16\gamma^2$ for the differentiated angle, $(1-4\gamma^2)$ for each of the other rotations on the measured qubits, and $1$ for every CZ layer (it passes $Z$-strings through untouched). Ignoring every other term is what makes it a lower bound.
+\end{notation}
 
 \paragraph{Step 6: choose $\gamma^2$.} With $\gamma^2 = 1/(4S(L+2))$, i.e.\ $4\gamma^2 = 1/x$ with $x = S(L+2)$, the collected bound is $4x^{-(S+1)}(1-1/x)^x\,\Tr[\cdot]^2$. The function $g(x) = (1-1/x)^x$ increases for $x\ge2$ towards $e^{-1}$, so $g(x)\ge g(2) = \frac14$, which cancels the 4 and gives Eq.~(108).
  Computed: $g(2) = 0.25$, $g(4) = 0.316$, $g(10) = 0.349$, $g(40) = 0.363$, $g(1000) = 0.368$, approaching $e^{-1} = 0.368$.
@@ -253,7 +253,7 @@ V_j(\theta_j) = \prod_{k=1}^{h_j}W_{jk}\,e^{-i\frac{\theta_j}{a_j}G_{jk}},
 \label{eq:corr}
 \end{equation}
 \begin{notation}[: equation (5)]
-$\prod_{k=1}^{h_j}$ multiplies $h_j$ factors: parameter $\theta_j$ appears in $h_j$ different gates. Each gate is a fixed gate $W_{jk}$ followed by a rotation by $\theta_j/a_j$ about the generator $G_{jk}$. In code terms, $\theta_j$ is a single variable referenced in $h_j$ places, so its gradient is the sum of $h_j$ contributions.
+$\prod_{k=1}^{h_j}$ multiplies $h_j$ factors: parameter $\theta_j$ appears in $h_j$ different gates. Each gate is a fixed gate $W_{jk}$ followed by a rotation by $\theta_j/a_j$ about the generator $G_{jk}$. Because $\theta_j$ appears in $h_j$ places, the product rule makes its derivative a sum of $h_j$ contributions, one per gate.
 \end{notation}
 where $h_j$ is how many gates share $\theta_j$, $a_j$ a scale factor, $W_{jk}$ fixed gates, and the observable $O$ is arbitrary (e.g.\ a molecular Hamiltonian, which is global).
 

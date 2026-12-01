@@ -19,7 +19,7 @@ This block treats a variational circuit as a supervised classifier and asks what
 \newpage
 
 \begin{keyidea}[: how to read this block (added Nov 30)]
-The ML parts of this block will be familiar; the quantum notation may not be. Each equation now has a \emph{Reading the notation} box (what each symbol is, the equation in words, a number you can check), new ideas get a \emph{New concept} box, and \emph{Software view} boxes give the code version. The numbers in the new boxes come from \texttt{figs/explanations\_block7.py} (output in \texttt{figs/explanations\_block7\_output.txt}).
+The ML parts of this block will be familiar; the quantum notation may not be. Each equation now has a \emph{Reading the notation} box (what each symbol is, the equation in words, a number you can check), and new ideas get a \emph{New concept} box with the mathematical background they need. The numbers in the new boxes come from \texttt{figs/explanations\_block7.py} (output in \texttt{figs/explanations\_block7\_output.txt}).
 \end{keyidea}
 
 %=====================================================================
@@ -86,7 +86,7 @@ The last identity holds because $M_\theta^2 = U\dg Z_1^2U = \Id$, so $\sum_P c_P
 \begin{notation}[: equation (2), piece by piece]
 \begin{itemize}[leftmargin=*]
 \item $M_\theta = U\dg Z_1U$: the measured observable pulled back through the circuit to the input (the Heisenberg picture, Block~3). It is a $2^N\times2^N$ matrix that depends on the weights $\theta$.
-\item $\{\Id,X,Y,Z\}^N$: the set of all $N$-letter strings over the four letters, like \texttt{itertools.product("IXYZ", repeat=N)}: 16 strings for $N = 2$, $4^{15}\approx1.07\times10^9$ for $N = 15$.
+\item $\{\Id,X,Y,Z\}^N$: the set of all $N$-letter strings over the four letters, one choice of letter per qubit: 16 strings for $N = 2$, $4^{15}\approx1.07\times10^9$ for $N = 15$.
 \item $c_P(\theta) = \Tr(M_\theta P)/2^N$: the \textbf{weight} of string $P$, a real number (Block~9, Proposition~4.1).
 \item $\Phi_P(x) = \prod_{q:\,P_q\neq\Id}n_{q,P_q}(x)$: the \textbf{feature} for string $P$. ``$q: P_q\neq\Id$'' reads ``over the qubits where the string has a letter other than $\Id$''; for each such qubit pick the Bloch component named by the letter. For $P = X\otimes\Id\otimes Z$: $\Phi_P = n_{1,x}\,n_{3,z}$.
 \item The last identity: the weights form a unit vector.
@@ -96,17 +96,9 @@ The last identity holds because $M_\theta^2 = U\dg Z_1^2U = \Id$, so $\sum_P c_P
 f = c_X\,n_x + c_Z\,n_z = -0.4794\times0.946 + 0.8776\times(-0.247) = -0.671,
 \]
 and simulating the circuit directly gives $-0.6707$. A two-qubit check with a CZ in the circuit also matches to six digits (\texttt{figs/explanations\_block7.py}).
+
+\textbf{In words:} $f$ is a dot product between a weight vector $(c_P)$ and a feature vector $(\Phi_P)$, both with $4^N$ entries, i.e.\ a linear model on fixed polynomial-like features. The circuit never lists the $4^N$ terms; it evaluates the whole sum physically in one run.
 \end{notation}
-\begin{swe}[: the model as code (small $N$ only)]
-\begin{Verbatim}[fontsize=\small]
-f = 0.0
-for P in itertools.product("IXYZ", repeat=N):                   # 4**N strings
-    c = np.trace(M @ pauli_string(P)).real / 2**N                # weight
-    phi = np.prod([n[q][L] for q, L in enumerate(P) if L != "I"])  # feature
-    f += c * phi
-\end{Verbatim}
-A dot product between a weight vector and a feature vector, like a linear model on hand-crafted polynomial features. The quantum circuit never enumerates the $4^N$ terms; it evaluates the same sum physically in one run.
-\end{swe}
 
 \begin{keyidea}[: the circuit is a linear model with a constrained weight vector]
 The features $\Phi_P(x)$ are fixed by the encoding: products of $\sin a_q$, $\cos a_q\sin b_q$ and $\cos a_q\cos b_q$ over the qubits in the support of $P$. Training changes only the weights $c_P(\theta)$, and those weights always form a unit vector in $\R^{4^N}$. The circuit cannot reach every unit vector: only those of the form $\Tr(U\dg Z_1UP)/2^N$ for some $\theta$. Checked numerically on a random 3-qubit circuit: the expansion reproduces the directly simulated output to 12 digits and $\sum_P c_P^2 = 1.000000000000$ (computed).

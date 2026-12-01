@@ -17,14 +17,14 @@ A barren plateau is a loss landscape whose gradients are exponentially small in 
 \newpage
 
 \begin{keyidea}[: how to read this block (added Nov 30)]
-This block is about the \emph{statistics} of gradients: averages and spreads over random starting points. Each equation is now followed by a \emph{Reading the notation} box (what each symbol is, the equation in words, a number you can check), new ideas get a \emph{New concept} box first, and \emph{Software view} boxes show the computation as code. Block~9 covers the Hamiltonian and matrix background. The numbers in the new boxes come from \texttt{figs/explanations\_block4.py} (output in \texttt{figs/explanations\_block4\_output.txt}).
+This block is about the \emph{statistics} of gradients: averages and spreads over random starting points. Each equation is now followed by a \emph{Reading the notation} box (what each symbol is, the equation in words, a number you can check), and new ideas get a \emph{New concept} box first with the mathematical background they need. Block~9 covers the Hamiltonian and matrix background. The numbers in the new boxes come from \texttt{figs/explanations\_block4.py} (output in \texttt{figs/explanations\_block4\_output.txt}).
 \end{keyidea}
 
 \begin{newconcept}[: expectation, variance and covariance]
 For a random quantity $g$ (here: one gradient component, which is random because the starting angles are random):
 \begin{itemize}[leftmargin=*]
-\item $\E[g]$, the \textbf{expectation}, is the long-run average over many random draws: \texttt{np.mean(samples)}.
-\item $\Var[g] = \E[(g - \E g)^2] = \E[g^2] - (\E g)^2$, the \textbf{variance}, is the average squared distance from that mean: \texttt{np.var(samples)}. Its square root, the \textbf{standard deviation}, is the typical size of a deviation. If $\E[g] = 0$, then $\Var[g] = \E[g^2]$ and $\sqrt{\Var[g]}$ is the typical size of $g$ itself.
+\item $\E[g]$, the \textbf{expectation}, is the long-run average over many random draws.
+\item $\Var[g] = \E[(g - \E g)^2] = \E[g^2] - (\E g)^2$, the \textbf{variance}, is the average squared distance from that mean. Its square root, the \textbf{standard deviation}, is the typical size of a deviation. If $\E[g] = 0$, then $\Var[g] = \E[g^2]$ and $\sqrt{\Var[g]}$ is the typical size of $g$ itself.
 \item $\mathrm{Cov}(a,b) = \E[ab] - \E[a]\E[b]$, the \textbf{covariance}, says whether two random quantities move together (positive), opposite (negative), or independently (zero).
 \item Subscripts say what is random: $\Var_\theta$ means ``variance over the random choice of $\theta$''.
 \end{itemize}
@@ -47,15 +47,8 @@ A parameterised cost $C(\theta)$ on $N$ qubits has a barren plateau if, for para
 \item $\partial_kC = \partial C/\partial\theta_k$: one component of the gradient, the slope along angle $k$ with all other angles held fixed.
 \item $O(b^{-N})$: ``at most a constant times $b^{-N}$''. With $b = 2$, every extra qubit halves the bound.
 \end{itemize}
-\textbf{In words:} draw random starting angles many times, compute one gradient component each time; if the spread of those values shrinks exponentially as you add qubits, the model has a barren plateau. \textbf{Example:} $\Var = 2^{-N}$ at $N = 15$ is $3.05\times10^{-5}$, so the typical gradient size is $\sqrt{3.05\times10^{-5}} = 0.0055$.
+\textbf{In words:} draw random starting angles many times, compute one gradient component each time; if the spread of those values shrinks exponentially as you add qubits, the model has a barren plateau. \textbf{Example:} $\Var = 2^{-N}$ at $N = 15$ is $3.05\times10^{-5}$, so the typical gradient size is $\sqrt{3.05\times10^{-5}} = 0.0055$. Our E1 experiment measures exactly this: 100 random starts for each $N$, the variance of each gradient component across them, plotted against $N$ on a logarithmic scale, where exponential decay shows up as a straight line.
 \end{notation}
-\begin{swe}[: how E1 measures equation (1)]
-\begin{Verbatim}[fontsize=\small]
-grads = [gradient(init(rng))[k] for _ in range(100)]   # 100 random starts
-var_k = np.var(grads)                                   # repeat for N = 4, 6, ..., 14
-# a straight line on a log-scale plot of var_k against N  =>  exponential decay
-\end{Verbatim}
-\end{swe}
 
 Usually $\E[\partial_kC] = 0$ by symmetry, so the variance is the typical squared size of the gradient. Chebyshev's inequality turns a small variance into a statement about almost every point:
 \begin{equation}
@@ -83,7 +76,7 @@ Draw a state uniformly at random (Haar measure) from the unit sphere in $\C^d$, 
 \label{eq:haarmoments}
 \end{equation}
 \begin{newconcept}[: the Haar measure, i.e.\ a uniformly random state]
-``Haar-random'' means uniformly random over all states, with no direction preferred: the quantum version of picking a random point on a sphere. To sample one: draw $d$ complex numbers with independent Gaussian real and imaginary parts and normalise, \texttt{v = rng.normal(size=d) + 1j*rng.normal(size=d); v /= np.linalg.norm(v)}. A Haar-random \emph{unitary} is the matrix version: a uniformly random rotation of the whole space.
+``Haar-random'' means uniformly random over all states, with no direction preferred: the quantum version of picking a random point on a sphere. One way to produce one: draw $d$ complex numbers whose real and imaginary parts are independent standard Gaussians, then divide the vector by its length. The Gaussian has no preferred direction, so neither does the result. A Haar-random \emph{unitary} is the matrix version: a uniformly random rotation of the whole space.
 \end{newconcept}
 \begin{notation}[: equation (3)]
 \begin{itemize}[leftmargin=*]
@@ -144,11 +137,8 @@ Random circuits are not Haar-random unitaries, but they can match the Haar measu
 An ensemble $\mathcal E$ of unitaries is a $t$-design if $\E_{U\sim\mathcal E}\big[U^{\otimes t}\otimes(U^*)^{\otimes t}\big] = \E_{U\sim\text{Haar}}\big[U^{\otimes t}\otimes(U^*)^{\otimes t}\big]$: averages of all polynomials of degree $t$ in the entries of $U$ and $t$ in $U^*$ agree with Haar.
 \end{definition}
 \begin{notation}[: Definition 3.1]
-$U^{\otimes t}$ is $t$ copies of $U$ combined with Kronecker products, and $U^*$ is $U$ with every entry conjugated. Averaging $U^{\otimes t}\otimes(U^*)^{\otimes t}$ is a compact way to list the averages of \emph{every} product of $t$ entries of $U$ with $t$ entries of $U^*$. \textbf{In words:} a $t$-design is a set of circuits that cannot be told apart from truly uniform random unitaries by any statistic of degree up to $t$.
+$U^{\otimes t}$ is $t$ copies of $U$ combined with Kronecker products, and $U^*$ is $U$ with every entry conjugated. Averaging $U^{\otimes t}\otimes(U^*)^{\otimes t}$ is a compact way to list the averages of \emph{every} product of $t$ entries of $U$ with $t$ entries of $U^*$. \textbf{In words:} a $t$-design is a set of circuits that cannot be told apart from truly uniform random unitaries by any statistic of degree up to $t$. A variance is a degree-2 statistic, so for variances a 2-design is as good as perfect randomness, even though it is a much smaller and more structured set.
 \end{notation}
-\begin{swe}[: $t$-designs are $t$-wise independent hashing]
-A $t$-design is like a $t$-wise independent hash family or a pseudo-random generator that passes every statistical test up to order $t$. Cheap to produce, but indistinguishable from the real thing by the tests you care about. For variances you only ever look at second-order statistics, so a 2-design is as good as perfect randomness.
-\end{swe}
 
 Why $t = 2$ is the relevant case: the cost $C = \Tr[OU\rho U\dg]$ is degree $(1,1)$ in $(U,U^*)$, so its \emph{variance} (and the gradient's variance) is degree $(2,2)$. If the circuit, or a large enough part of it, is a 2-design, these variances equal their Haar values, which are exponentially small by Section~2. Random circuits of local gates become approximate 2-designs after depth growing linearly in $N$ in one dimension~\cite{harrow2009,brandao2016}.
 
@@ -218,7 +208,7 @@ Both are minimised at $\theta = 0$. Derivatives: $\partial_1C_G = \frac12\sin\th
 \label{eq:globallocal}
 \end{equation}
 \begin{notation}[: equation (7), and why the global one shrinks]
-$\prod_{i=1}^N$ is ``product over $i$'', the multiplying cousin of $\sum$. Since $\E[\sin\theta_1] = 0$, the derivative $\partial_1C_G$ has mean zero and its variance is the average of its square. The angles are independent, and the average of a product of independent factors is the product of their averages, so $\Var[\partial_1C_G] = \frac14\,\E[\sin^2\theta_1]\prod_{i>1}\E\big[\cos^4\tfrac{\theta_i}{2}\big] = \frac14\cdot\frac12\cdot\big(\frac38\big)^{N-1}$. Sampled: $\E[\sin^2] = 0.5000$, $\E[\cos^4(\theta/2)] = 0.3750$. Every extra qubit multiplies in another factor of $3/8$, like the probability that $N$ independent services are \emph{all} up. The local cost averages instead of multiplying, so it shrinks only like $1/N^2$:
+$\prod_{i=1}^N$ is ``product over $i$'', the multiplying cousin of $\sum$. Since $\E[\sin\theta_1] = 0$, the derivative $\partial_1C_G$ has mean zero and its variance is the average of its square. The angles are independent, and the average of a product of independent factors is the product of their averages, so $\Var[\partial_1C_G] = \frac14\,\E[\sin^2\theta_1]\prod_{i>1}\E\big[\cos^4\tfrac{\theta_i}{2}\big] = \frac14\cdot\frac12\cdot\big(\frac38\big)^{N-1}$. Sampled: $\E[\sin^2] = 0.5000$, $\E[\cos^4(\theta/2)] = 0.3750$. Every extra qubit multiplies in another factor of $3/8$, as the probability that $N$ independent events \emph{all} happen shrinks with every event added. The local cost averages instead of multiplying, so it shrinks only like $1/N^2$:
 \begin{center}
 \begin{tabular}{@{}lcccc@{}}
 \toprule
