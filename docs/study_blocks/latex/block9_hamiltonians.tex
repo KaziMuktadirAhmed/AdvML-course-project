@@ -1,0 +1,615 @@
+\documentclass[11pt]{article}
+\input{common/preamble.tex}
+\usepackage{graphicx}
+\usepackage{fancyvrb}
+
+% Boxes used only in this block
+\newtcolorbox{swe}[1][]{colback=teal!3,colframe=teal!50!black,fonttitle=\bfseries,title={Software view#1},breakable}
+\newtcolorbox{newconcept}[1][]{colback=yellow!7,colframe=yellow!45!black,fonttitle=\bfseries,title={New concept#1},breakable}
+
+\title{Study Block 9\\[4pt]\large Hamiltonians from scratch: a guide for software engineers}
+\author{ENGI 9882 project study material}
+\date{Prepared Nov 30, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\begin{sloppypar}
+The word \emph{Hamiltonian} appears in every block, in the paper, and in our code (\texttt{code/hamiltonians.py}), usually without a definition. This block gives the full definition and shows, with numbers you can check by hand or in NumPy, everything a Hamiltonian is used for. It assumes a software-engineering background: you know programming, basic linear algebra (vectors, matrices, matrix products) and complex numbers at the level of $i^2 = -1$. Every other idea (Hermitian matrices, eigenvalues, the Kronecker product, the trace, the matrix exponential, the Schrödinger equation) is introduced in a \emph{New concept} box before it is used. \emph{Software view} boxes translate each idea into data structures and code. Every number in the text is printed by \texttt{figs/make\_block9\_figs.py} (output in \texttt{figs/make\_block9\_figs\_output.txt}); the complete program in Section~\ref{sec:code} is \texttt{figs/block9\_minimal\_hamiltonian.py}.
+\end{sloppypar}
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+%=====================================================================
+\section{The short answer}\label{sec:short}
+A \textbf{Hamiltonian} is a Hermitian matrix $H$ of size $2^N\times2^N$ for a system of $N$ qubits. It does two jobs:
+\begin{enumerate}[leftmargin=*]
+\item \textbf{It scores states.} For a state $\ket\psi$ the number $\braket{\psi|H|\psi}$ is the state's \emph{energy}. The eigenvalues of $H$ are the only energies a measurement can return, and the smallest one, the \emph{ground energy} $E_0$, is the best possible score. In our project the Heisenberg Hamiltonian is the \textbf{loss function}: training lowers the energy, and the exact answer is $E_0 = -25.67$ for 15 qubits.
+\item \textbf{It moves states.} Left alone for a time $t$, a system changes as $\ket{\psi(t)} = e^{-iHt}\ket{\psi(0)}$. Every gate in a circuit is such an evolution under some simple Hamiltonian for some time: $R_X(\theta)$ is ``run $H = X/2$ for time $\theta$''.
+\end{enumerate}
+In code, a Hamiltonian is almost never stored as a matrix. It is stored as a short list of \texttt{(coefficient, Pauli string)} pairs, such as \texttt{[(1.0,"XXI"), (1.0,"YYI"), \dots]}, and the energy is computed term by term.
+
+The rest of this block explains each word in those three paragraphs. Section~\ref{sec:background} gives the background, Sections~\ref{sec:definition}--\ref{sec:quantum} cover the first job, Section~\ref{sec:time} the second, and Sections~\ref{sec:solve}--\ref{sec:project} the use in our project.
+
+%=====================================================================
+\section{Background you need first}\label{sec:background}
+
+\subsection{What ``energy'' means here}
+In physics, energy is a number attached to every configuration of a system. Two facts make it useful. Left in contact with a cold environment, systems drift towards configurations of \emph{lower} energy (a ball rolls downhill; a hot pan cools). And an isolated system keeps its energy constant (Section~\ref{sec:conserve}). For a programmer, the first fact makes energy a \textbf{cost function}: the lowest-energy configuration is the system's ``optimal'' one, and it is what nature settles into at low temperature.
+
+Physical energy has units (joules, electron-volts). Quantum computing drops them: we measure energy in units of the coupling strength and time in the matching inverse unit, and we set Planck's constant $\hbar$ to 1. In this block, and in the paper, an energy is a plain real number.
+
+\begin{newconcept}[: complex numbers, the three facts used here]
+A complex number is $z = a + ib$ with $i^2 = -1$. Its \textbf{conjugate} is $z^* = a - ib$, and its \textbf{squared magnitude} is $|z|^2 = z^*z = a^2 + b^2$, always real and non-negative. Example: $z = 1 + 2i$ gives $z^* = 1 - 2i$ and $|z|^2 = (1-2i)(1+2i) = 1 + 4 = 5$.
+
+\textbf{Euler's formula} links complex numbers to angles: $e^{i\varphi} = \cos\varphi + i\sin\varphi$. It is a point on the unit circle, so $|e^{i\varphi}| = 1$ for every real $\varphi$. Example: $e^{-0.3i} = \cos0.3 - i\sin0.3 = 0.9553 - 0.2955i$, and $0.9553^2 + 0.2955^2 = 1.0000$. A factor $e^{i\varphi}$ is called a \textbf{phase}; multiplying an amplitude by a phase never changes its magnitude.
+\end{newconcept}
+
+\subsection{States are vectors (recap of Block 1)}
+One qubit is a vector of two complex numbers, $\ket\psi = \alpha\ket0 + \beta\ket1 = \begin{psmallmatrix}\alpha\\\beta\end{psmallmatrix}$, with $|\alpha|^2 + |\beta|^2 = 1$; measuring gives 0 with probability $|\alpha|^2$ and 1 with probability $|\beta|^2$. $N$ qubits are a vector of $2^N$ complex numbers, one per bit string: $\ket\psi = \sum_{b}\psi_b\ket b$ over $b\in\{00\cdots0,\dots,11\cdots1\}$. The ``bra'' $\bra\psi$ is the same vector conjugated and laid out as a row, so $\braket{\phi|\psi} = \sum_b\phi_b^*\psi_b$ is the complex inner product, and $\braket{\psi|\psi} = 1$. Three states appear again and again:
+\[
+\ket0 = \begin{pmatrix}1\\0\end{pmatrix},\quad
+\ket1 = \begin{pmatrix}0\\1\end{pmatrix},\quad
+\ket+ = \frac{1}{\sqrt2}\begin{pmatrix}1\\1\end{pmatrix}.
+\]
+
+\begin{swe}
+A state of $N$ qubits is a \texttt{complex128} array of length $2^N$ (16 bytes per entry), indexed by the integer whose binary digits are the bit string. \texttt{psi[0b0101]} is the amplitude of $\ket{0101}$. At 15 qubits the array has 32,768 entries and takes 512\,KiB; at 30 qubits it takes 16\,GiB; at 50 qubits, 16\,PiB. That doubling per qubit is why we simulate only up to about 15.
+\end{swe}
+
+\subsection{Hermitian matrices}
+\begin{newconcept}[: the conjugate transpose $A^\dagger$]
+For a complex matrix $A$, the \textbf{conjugate transpose} $A\dg$ (``A dagger'') is obtained by transposing (row $j$ becomes column $j$) and conjugating every entry. For example,
+\[
+A = \begin{pmatrix}1 & 2i\\ 3 & 4-i\end{pmatrix}
+\quad\Longrightarrow\quad
+A\dg = \begin{pmatrix}1 & 3\\ -2i & 4+i\end{pmatrix}.
+\]
+For real matrices this is the ordinary transpose. $\bra\psi = \ket\psi\dg$ is the same operation on a column vector.
+\end{newconcept}
+
+A matrix is \textbf{Hermitian} if $H\dg = H$. In words: the diagonal entries are real, and the entry at $(j,k)$ is the conjugate of the entry at $(k,j)$. It is the complex version of a symmetric matrix. Example:
+\[
+M = \begin{pmatrix}1 & -2i\\ 2i & 1\end{pmatrix},\qquad
+M\dg = \begin{pmatrix}1 & (2i)^*\\ (-2i)^* & 1\end{pmatrix} = \begin{pmatrix}1 & -2i\\ 2i & 1\end{pmatrix} = M .
+\]
+Hamiltonians are required to be Hermitian for two reasons, both proved below: (i) Hermitian matrices have \emph{real} eigenvalues, so energies are real numbers; (ii) $e^{-iHt}$ is then unitary, so time evolution keeps total probability at 1 (Section~\ref{sec:time}).
+
+\subsection{Eigenvalues and eigenvectors}
+\begin{newconcept}[: eigenvectors, eigenvalues, and how to find them for a $2\times2$ matrix]
+A nonzero vector $\ket v$ is an \textbf{eigenvector} of $A$ with \textbf{eigenvalue} $\lambda$ if $A\ket v = \lambda\ket v$: the matrix only stretches it, without changing its direction. To find the eigenvalues, solve $\det(A - \lambda\Id) = 0$ (the \emph{characteristic equation}); for each $\lambda$, solve $(A-\lambda\Id)\ket v = 0$ for $\ket v$.
+
+\textbf{By hand for $M$.} $\det\begin{psmallmatrix}1-\lambda & -2i\\ 2i & 1-\lambda\end{psmallmatrix} = (1-\lambda)^2 - (-2i)(2i) = (1-\lambda)^2 - 4 = 0$, so $1 - \lambda = \pm2$ and $\lambda = -1$ or $\lambda = 3$. Check the eigenvector for $\lambda = 3$:
+\[
+M\begin{pmatrix}1\\ i\end{pmatrix} = \begin{pmatrix}1 + (-2i)(i)\\ 2i + i\end{pmatrix} = \begin{pmatrix}3\\ 3i\end{pmatrix} = 3\begin{pmatrix}1\\ i\end{pmatrix}. \checkmark
+\]
+Likewise $M\begin{psmallmatrix}1\\-i\end{psmallmatrix} = \begin{psmallmatrix}-1\\ i\end{psmallmatrix} = -1\cdot\begin{psmallmatrix}1\\-i\end{psmallmatrix}$. Normalised, the eigenvectors are $(1, \pm i)/\sqrt2$.
+\end{newconcept}
+
+\begin{proposition}[spectral theorem for Hermitian matrices]\label{prop:spectral}
+If $H$ is Hermitian, then (a) every eigenvalue is real, and (b) one can choose eigenvectors $\ket{v_0},\dots,\ket{v_{d-1}}$ that are orthonormal ($\braket{v_j|v_k} = 1$ if $j = k$ and 0 otherwise). They form a basis, so every state can be written as $\ket\psi = \sum_kc_k\ket{v_k}$ with $c_k = \braket{v_k|\psi}$.
+\end{proposition}
+\emph{Why (a) holds.} If $H\ket v = \lambda\ket v$ with $\braket{v|v} = 1$, then $\lambda = \braket{v|H|v}$. Conjugating, $\lambda^* = \braket{v|H\dg|v} = \braket{v|H|v} = \lambda$, so $\lambda$ is real. For (b), see Nielsen and Chuang~\cite[\S2.1.6]{nielsen2010}.
+
+\begin{newconcept}[: outer products and the spectral decomposition]
+The \textbf{outer product} $\ket a\bra b$ is the matrix ``column times row''. For example $\ket0\bra0 = \begin{psmallmatrix}1\\0\end{psmallmatrix}(1\ 0) = \begin{psmallmatrix}1&0\\0&0\end{psmallmatrix}$. If $\ket v$ is normalised, $\ket v\bra v$ is a \textbf{projector}: applied to any state it keeps only the component along $\ket v$. Proposition~\ref{prop:spectral} lets every Hermitian matrix be rebuilt from its eigen-pairs:
+\begin{equation}
+H = \sum_k\lambda_k\ket{v_k}\bra{v_k}.
+\label{eq:specdec}
+\end{equation}
+Check on $M$: $3\cdot\frac12\begin{psmallmatrix}1 & -i\\ i & 1\end{psmallmatrix} + (-1)\cdot\frac12\begin{psmallmatrix}1 & i\\ -i & 1\end{psmallmatrix} = \begin{psmallmatrix}1 & -2i\\ 2i & 1\end{psmallmatrix} = M$. \checkmark
+\end{newconcept}
+
+\begin{swe}
+\texttt{numpy.linalg.eigh(H)} is the eigen-solver for Hermitian matrices: it returns the eigenvalues in ascending order (so \texttt{E[0]} is the smallest) and the eigenvectors as the \emph{columns} of a matrix (\texttt{V[:,0]} belongs to \texttt{E[0]}). Use \texttt{eigh}, not \texttt{eig}: it is faster, guarantees real eigenvalues and orthonormal vectors. Eigenvectors are only defined up to a phase: NumPy returns $-(1, i)/\sqrt2$ for $M$, which is the same physical state as $(1, i)/\sqrt2$.
+\end{swe}
+
+\subsection{The Kronecker product: building many-qubit matrices}
+\begin{newconcept}[: the Kronecker (tensor) product $A\otimes B$]
+For a $2\times2$ matrix $A$ and any matrix $B$, $A\otimes B$ replaces each entry $a_{jk}$ of $A$ by the block $a_{jk}B$:
+\[
+A\otimes B = \begin{pmatrix}a_{11}B & a_{12}B\\ a_{21}B & a_{22}B\end{pmatrix}.
+\]
+If $A$ acts on qubit 1 and $B$ on qubit 2, $A\otimes B$ is the $4\times4$ matrix that does both at once. With $Z = \mathrm{diag}(1,-1)$ and $\Id = \mathrm{diag}(1,1)$:
+\[
+Z\otimes\Id = \mathrm{diag}(1, 1, -1, -1),\qquad
+\Id\otimes Z = \mathrm{diag}(1, -1, 1, -1),\qquad
+Z\otimes Z = \mathrm{diag}(1, -1, -1, 1).
+\]
+The rows and columns are ordered $\ket{00},\ket{01},\ket{10},\ket{11}$, i.e.\ by the binary number with \textbf{qubit 1 as the leftmost (most significant) bit}. Read $Z\otimes Z$ as: $+1$ on $\ket{00}$ and $\ket{11}$ (the two qubits agree), $-1$ on $\ket{01}$ and $\ket{10}$ (they disagree).
+\end{newconcept}
+
+The shorthand $Z_i$ means ``$Z$ on qubit $i$, nothing on the others''. The paper defines it exactly this way~\cite[Sec.~5.1]{zhang2022}:
+\begin{equation}
+Z_i = \underbrace{\Id\otimes\cdots\otimes\Id}_{i-1}\otimes Z\otimes\underbrace{\Id\otimes\cdots\otimes\Id}_{N-i},
+\label{eq:Zi}
+\end{equation}
+and $Z_iZ_{i+1}$ is the product of two such matrices, which equals the Kronecker product with $Z$ in positions $i$ and $i+1$. Every factor doubles the size, so an $N$-qubit operator is $2^N\times2^N$.
+
+\begin{swe}
+\texttt{np.kron(A, B)} is $A\otimes B$. The qubit order is a convention that \emph{must} match between your matrices and your state indexing: \texttt{np.kron(Z, I)} acts on the leftmost bit of \texttt{psi}'s index. PennyLane with \texttt{wire\_order=range(N)} and the paper use this order; Qiskit uses the reverse (its qubit 0 is the \emph{rightmost} bit). Mixing the two silently applies operators to the wrong qubits. This is the most common bug when moving between libraries.
+\end{swe}
+
+%=====================================================================
+\section{The definition}\label{sec:definition}
+\begin{definition}[Hamiltonian]\label{def:ham}
+The Hamiltonian of an $N$-qubit system is a Hermitian $2^N\times2^N$ matrix $H$ with the following meaning.
+\begin{enumerate}[leftmargin=*]
+\item \textbf{Energy levels.} Its eigenvalues $E_0\le E_1\le\cdots\le E_{2^N-1}$ are the energies the system can have. Its eigenvectors $\ket{E_k}$ are the states with exactly that energy (\emph{energy eigenstates}).
+\item \textbf{Energy measurement.} Measuring the energy of a state $\ket\psi$ returns $E_k$ with probability $|\braket{E_k|\psi}|^2$. The average result is $\braket{\psi|H|\psi}$.
+\item \textbf{Dynamics.} An isolated system evolves as $\ket{\psi(t)} = e^{-iHt}\ket{\psi(0)}$.
+\end{enumerate}
+\end{definition}
+
+Points 1 and 2 make $H$ an \emph{observable}, the general name for ``a Hermitian matrix that describes a measurement'' (Block 1, Definition 5.1). The Hamiltonian is the observable whose outcomes are energies. Point 3 is what makes it special: of all observables, the energy is the one that also drives the motion. Different physical systems (a molecule, a magnet, a superconducting chip) differ in exactly one thing at this level of description: their Hamiltonian.
+
+\begin{keyidea}[: vocabulary]
+\begin{center}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+Term & Meaning\\
+\midrule
+spectrum & the list of all eigenvalues of $H$\\
+ground energy $E_0$ & the smallest eigenvalue; the lowest possible energy\\
+ground state & an eigenvector with eigenvalue $E_0$\\
+excited state & an eigenvector with a larger eigenvalue\\
+degenerate & two or more independent eigenvectors share one eigenvalue\\
+gap $\Delta$ & the distance from $E_0$ to the next distinct eigenvalue\\
+expectation value & $\expval{H} = \braket{\psi|H|\psi}$, the average measured energy of $\ket\psi$\\
+term & one $c_k P_k$ in $H = \sum_kc_kP_k$ (Section~\ref{sec:pauli})\\
+locality / weight $S$ & the number of qubits a term acts on non-trivially\\
+\bottomrule
+\end{tabularx}
+\end{center}
+\end{keyidea}
+
+%=====================================================================
+\section{Writing a Hamiltonian down: sums of Pauli strings}\label{sec:pauli}
+
+\subsection{The building blocks}
+The four $2\times2$ matrices
+\[
+\Id = \begin{pmatrix}1&0\\0&1\end{pmatrix},\quad
+X = \begin{pmatrix}0&1\\1&0\end{pmatrix},\quad
+Y = \begin{pmatrix}0&-i\\i&0\end{pmatrix},\quad
+Z = \begin{pmatrix}1&0\\0&-1\end{pmatrix}
+\]
+are Hermitian, and their Kronecker products, the \textbf{Pauli strings} such as $X\otimes X\otimes\Id$ (written \texttt{"XXI"} or $X_1X_2$), are Hermitian too. A string's \textbf{weight} $S$ is its number of non-$\Id$ letters: \texttt{"XXI"} has $S = 2$, \texttt{"ZII"} has $S = 1$. There are $4^N$ strings on $N$ qubits.
+
+\begin{proposition}[every Hamiltonian is a Pauli sum]\label{prop:pauli}
+Every Hermitian $2^N\times2^N$ matrix can be written in exactly one way as
+\begin{equation}
+H = \sum_{P}c_P\,P,\qquad c_P = \frac{\Tr(PH)}{2^N}\in\R,
+\label{eq:paulisum}
+\end{equation}
+where $P$ runs over the $4^N$ Pauli strings.
+\end{proposition}
+
+\begin{newconcept}[: the trace]
+The \textbf{trace} $\Tr A$ is the sum of the diagonal entries of a square matrix. Two facts are used: $\Tr(\Id) = 2^N$ on $N$ qubits, and every Pauli string other than $\Id\otimes\cdots\otimes\Id$ has trace 0 (for example $\Tr Z = 1 - 1 = 0$). Moreover $\Tr(PQ) = 2^N$ if $P = Q$ and 0 otherwise, so the Pauli strings behave like orthogonal axes; multiplying \eqref{eq:paulisum} by $P$ and taking the trace picks out $c_P$, exactly as a dot product with a unit vector picks out one coordinate. The coefficients are real because $H$ and $P$ are Hermitian.
+\end{newconcept}
+
+\begin{worked}[: a one-qubit Hamiltonian, decomposed and solved]
+Take
+\[
+H_1 = \begin{pmatrix}3 & 1-2i\\ 1+2i & -1\end{pmatrix}.
+\]
+It is Hermitian: the diagonal is real and the off-diagonal entries are conjugates of each other. For one qubit, \eqref{eq:paulisum} has a shortcut: a Hermitian $\begin{psmallmatrix}p & q-ir\\ q+ir & s\end{psmallmatrix}$ equals $\frac{p+s}{2}\Id + qX + rY + \frac{p-s}{2}Z$. Here $p = 3$, $s = -1$, $q = 1$, $r = 2$, so
+\[
+H_1 = 1\cdot\Id + 1\cdot X + 2\,Y + 2\,Z .
+\]
+Check one coefficient with the trace formula: $ZH_1 = \begin{psmallmatrix}3 & 1-2i\\ -1-2i & 1\end{psmallmatrix}$, so $c_Z = \Tr(ZH_1)/2 = (3 + 1)/2 = 2$. \checkmark
+
+\textbf{Eigenvalues.} $\det(H_1 - \lambda\Id) = (3-\lambda)(-1-\lambda) - |1-2i|^2 = \lambda^2 - 2\lambda - 3 - 5 = \lambda^2 - 2\lambda - 8 = 0$, so $\lambda = -2$ or $4$. (For any one-qubit $H = c_0\Id + c_xX + c_yY + c_zZ$ the eigenvalues are $c_0\pm\sqrt{c_x^2 + c_y^2 + c_z^2}$; here $1\pm\sqrt{1 + 4 + 4} = 1\pm3$.)
+
+\textbf{Ground state.} Solve $(H_1 + 2\Id)\ket v = 0$: the second row reads $(1+2i)v_0 + v_1 = 0$, so $v_1 = -(1+2i)v_0$. Normalising, $|v_0|^2(1 + 5) = 1$, giving
+\[
+\ket{E_0} = \frac{1}{\sqrt6}\begin{pmatrix}1\\ -1-2i\end{pmatrix},\qquad E_0 = -2 .
+\]
+Measuring this state in the computational basis gives 0 with probability $1/6$ and 1 with probability $5/6$.
+\end{worked}
+
+\subsection{The Hamiltonian of our project}
+The paper's Hamiltonian~\cite[Eq.~(10)]{zhang2022} is the open \textbf{Heisenberg chain}:
+\begin{equation}
+H = \sum_{i=1}^{N-1}\big(X_iX_{i+1} + Y_iY_{i+1} + Z_iZ_{i+1}\big).
+\label{eq:heis}
+\end{equation}
+Each neighbouring pair of qubits contributes three terms, all with coefficient 1 and weight $S = 2$; $N = 15$ gives $3\times14 = 42$ terms. Block 6 explains where the model comes from (magnetic materials) and its physics; here it serves as the running example.
+
+\begin{worked}[: building the $N = 2$ Heisenberg matrix by hand]
+With the basis order $\ket{00},\ket{01},\ket{10},\ket{11}$:
+\[
+X\otimes X = \begin{pmatrix}0&0&0&1\\0&0&1&0\\0&1&0&0\\1&0&0&0\end{pmatrix},\quad
+Y\otimes Y = \begin{pmatrix}0&0&0&-1\\0&0&1&0\\0&1&0&0\\-1&0&0&0\end{pmatrix},\quad
+Z\otimes Z = \begin{pmatrix}1&0&0&0\\0&-1&0&0\\0&0&-1&0\\0&0&0&1\end{pmatrix}.
+\]
+($Y\otimes Y$: the corner entries are $(-i)(-i) = -1$ and $i\cdot i = -1$; the middle ones are $(-i)(i) = 1$.) Adding them:
+\[
+H = \begin{pmatrix}1&0&0&0\\0&-1&2&0\\0&2&-1&0\\0&0&0&1\end{pmatrix}.
+\]
+The corner entries of $XX$ and $YY$ cancel, and their middle entries add to 2. Read the matrix as a program: $H$ leaves $\ket{00}$ and $\ket{11}$ alone (energy $+1$ each) and mixes $\ket{01}$ with $\ket{10}$. That middle $2\times2$ block, $\begin{psmallmatrix}-1&2\\2&-1\end{psmallmatrix}$, has eigenvalues $-3$ (eigenvector $(1,-1)/\sqrt2$) and $+1$ (eigenvector $(1,1)/\sqrt2$). So the spectrum is $\{-3, 1, 1, 1\}$: a unique ground state
+\[
+\ket{E_0} = \tfrac{1}{\sqrt2}\big(\ket{01} - \ket{10}\big),\qquad E_0 = -3,
+\]
+and a three-fold degenerate excited level at $+1$. That ground state is entangled (Block 1, Section 3).
+\end{worked}
+
+\begin{swe}[: three ways to store $H$]
+\begin{center}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\linewidth}{@{}lXr@{}}
+\toprule
+Representation & What is stored & Size, $N = 15$ Heisenberg\\
+\midrule
+Dense matrix & all $4^N$ complex entries & 17.2\,GB (16\,GiB)\\
+Sparse matrix (CSR) & only nonzero entries: 255,280 of $1.07\times10^9$ & about 3.2\,MB\\
+Pauli list & $(c_k, \text{string}_k)$ pairs & 42 pairs, under 1\,KB\\
+\bottomrule
+\end{tabularx}
+\end{center}
+The Pauli list is the \emph{source code} of a Hamiltonian; the matrices are compiled forms you build only when you need them. Our project's definition (\texttt{code/hamiltonians.py}) is exactly a Pauli list:
+\begin{Verbatim}[fontsize=\small]
+def heisenberg_open_chain(n):
+    coeffs, ops = [], []
+    for i in range(n - 1):
+        for P in (qml.PauliX, qml.PauliY, qml.PauliZ):
+            coeffs.append(1.0)
+            ops.append(P(i) @ P(i + 1))
+    return qml.Hamiltonian(coeffs, ops)
+\end{Verbatim}
+Here \texttt{P(i) @ P(i+1)} is PennyLane's syntax for the string with $P$ on wires $i$ and $i+1$. Qiskit's equivalent is a \texttt{SparsePauliOp} built from a list of (string, coefficient) pairs, remembering that Qiskit reverses the string order.
+\end{swe}
+
+%=====================================================================
+\section{The first job: scoring a state}\label{sec:energy}
+
+\subsection{Computing the energy}
+The energy of $\ket\psi$ is $\expval H = \braket{\psi|H|\psi}$: multiply the matrix by the vector, then take the inner product with the vector. On $H_1$:
+\begin{itemize}[leftmargin=*]
+\item $\ket0$: $H_1\ket0$ is the first column $(3,\ 1+2i)$, and $\braket{0|H_1|0}$ is its first entry, $\mathbf{3}$. Likewise $\braket{1|H_1|1} = \mathbf{-1}$. In general a diagonal entry $H_{bb}$ is the energy of the bit string $b$.
+\item $\ket+ = (1,1)/\sqrt2$: $H_1\ket+ = \frac{1}{\sqrt2}(4-2i,\ 2i)$, and $\braket{+|H_1|+} = \frac12\big[(4-2i) + 2i\big] = \mathbf{2}$.
+\item $\ket{E_0}$: $\mathbf{-2}$, the smallest value any state can reach (Section~\ref{sec:varprinc}).
+\end{itemize}
+The result is always real, because $\braket{\psi|H|\psi}^* = \braket{\psi|H\dg|\psi} = \braket{\psi|H|\psi}$ for Hermitian $H$.
+
+\subsection{What the number means: an average over measurements}
+Expand $\ket\psi$ in energy eigenstates, $\ket\psi = \sum_kc_k\ket{E_k}$ with $c_k = \braket{E_k|\psi}$, and use \eqref{eq:specdec}:
+\begin{equation}
+\braket{\psi|H|\psi} = \sum_kE_k\,|c_k|^2,\qquad \sum_k|c_k|^2 = 1 .
+\label{eq:avg}
+\end{equation}
+This is Block 1, eq.~(14). The energy of a state is a \emph{weighted average}: an energy measurement returns $E_k$ with probability $|c_k|^2$. For $\ket0$ and $H_1$: $|\braket{E_0|0}|^2 = |1/\sqrt6|^2 = 1/6$ for $E_0 = -2$, and $5/6$ for $E_1 = 4$. The average is $-2\cdot\frac16 + 4\cdot\frac56 = \frac{18}{6} = 3$, matching the direct calculation. A single measurement would never return 3; it returns $-2$ or $4$, and 3 is the long-run mean.
+
+\subsection{Linearity: how a computer actually measures energy}
+Because $\braket{\psi|H|\psi}$ is linear in $H$,
+\begin{equation}
+\expval H = \sum_kc_k\,\expval{P_k}.
+\label{eq:linear}
+\end{equation}
+The energy is a weighted sum of the averages of Pauli strings, and each of those is measured as in Block 1, Section 4: rotate each qubit so the needed Pauli becomes $Z$, measure, multiply the $\pm1$ outcomes of the string's qubits, and average over shots. Strings that need the same rotations share shots. For \eqref{eq:heis}, all $Z_iZ_{i+1}$ come from one setting (measure as is), all $X_iX_{i+1}$ from a second (Hadamard on every qubit first), and all $Y_iY_{i+1}$ from a third. So \textbf{one energy evaluation costs 3 measurement settings}, whatever $N$ is.
+
+\begin{worked}[: the 2-qubit energy, term by term]
+For $H = XX + YY + ZZ$ on two qubits:
+\begin{center}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+State & $\expval{XX}$ & $\expval{YY}$ & $\expval{ZZ}$ & $\expval H$\\
+\midrule
+$\ket{00}$ & 0 & 0 & $+1$ & $+1$\\
+$\ket{01}$ & 0 & 0 & $-1$ & $-1$\\
+$\ket{++}$ & $+1$ & 0 & 0 & $+1$\\
+$(\ket{01}+\ket{10})/\sqrt2$ & $+1$ & $+1$ & $-1$ & $+1$\\
+$(\ket{01}-\ket{10})/\sqrt2$ & $-1$ & $-1$ & $-1$ & $\mathbf{-3}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The ground state is the only one that makes all three terms $-1$ at once. Bit strings can make $ZZ = -1$ but then leave $XX$ and $YY$ at 0. Over 20,000 random \emph{product} states (each qubit prepared separately), the lowest energy found was $-0.9995$: without entanglement a bond cannot go below $-1$ (Block 6, Section 2).
+\end{worked}
+
+\begin{swe}
+Equation~\eqref{eq:linear} means energy evaluation is a \texttt{sum} over the term list, and the terms are independent work items. That is why the list representation wins: each term is cheap to evaluate (on a simulator, a Pauli string applied to a state vector is a permutation of the entries plus phases ($\pm1$, $\pm i$), $O(2^N)$ work, no matrix needed), and on hardware the terms are grouped into a few measurement settings. Our code calls \texttt{qml.expval(H)}. On hardware, or with shots, PennyLane evaluates it as this term-by-term sum; an exact simulator may instead use the matrix directly, with the same result.
+\end{swe}
+
+%=====================================================================
+\section{The spectrum: ground state, gap, degeneracy}\label{sec:spectrum}
+
+\subsection{The variational principle: no state beats the ground energy}\label{sec:varprinc}
+Equation~\eqref{eq:avg} gives the single most useful fact about Hamiltonians. A weighted average with non-negative weights summing to 1 can never be below the smallest value being averaged, so for \emph{every} normalised state
+\begin{equation}
+E_0\ \le\ \braket{\psi|H|\psi}\ \le\ E_{\max},
+\label{eq:varprinc}
+\end{equation}
+with $E_0$ reached exactly when $\ket\psi$ is a ground state. In formula form, $\braket{\psi|H|\psi} = \sum_kE_k|c_k|^2\ge E_0\sum_k|c_k|^2 = E_0$.
+
+Two consequences run our whole Heisenberg experiment.
+\begin{enumerate}[leftmargin=*]
+\item \textbf{Minimising $\braket{\psi|H|\psi}$ finds the ground state.} So the energy is a valid loss function, and its global minimum is known in advance to be $E_0$. This is the \emph{variational quantum eigensolver} (VQE)~\cite{peruzzo2014,tilly2022}.
+\item \textbf{Every energy you measure is an upper bound on $E_0$.} Our 15-qubit Gaussian GD run reached $-22.85\ge-25.67$. If a run ever reported $-30$, that would prove a bug, not a discovery.
+\end{enumerate}
+
+\begin{worked}[: when the circuit cannot reach the ground state]
+Try to minimise the energy of $H_1$ with the one-parameter circuit $\ket{\psi(\theta)} = R_Y(\theta)\ket0 = (\cos\frac\theta2,\ \sin\frac\theta2)$. Its Pauli averages are $\expval X = \sin\theta$, $\expval Y = 0$, $\expval Z = \cos\theta$, so by \eqref{eq:linear}
+\[
+f(\theta) = 1 + \sin\theta + 2\cos\theta .
+\]
+This is a sinusoid in $\theta$, as Block 2, Proposition 2.1 predicts. Its minimum is $1 - \sqrt{1^2 + 2^2} = 1 - \sqrt5 = -1.236$, reached at $\theta = -2.679$, not $-2$ (Figure~\ref{fig:evol}b). The reason: $R_Y$ keeps the amplitudes real, so $\expval Y$ is stuck at 0, but the ground state $\frac{1}{\sqrt6}(1, -1-2i)$ has a complex amplitude and needs $\expval Y\neq0$. Adding an $R_X$ gate, $R_X(\varphi)R_Y(\theta)\ket0$, can reach every one-qubit state, and a grid search over both angles finds $-1.9999$. \textbf{The ansatz decides the best energy you can reach; the variational principle only guarantees you can never go below $E_0$.}
+\end{worked}
+
+\subsection{Degeneracy and the gap}
+A degenerate level has more than one independent eigenvector. On two qubits, $+1$ is three-fold degenerate. On three qubits the Heisenberg spectrum is $\{-4, -4, 0, 0, 2, 2, 2, 2\}$, so the ground level itself is two-fold degenerate. That happens for every odd $N$, including our $N = 15$: computed, $E_0 = E_1 = -25.6677$ and the next level is $-24.5104$, a gap of $1.157$ (Block 6, Section 3 explains why). For VQE this means there is no single ``right answer'' state: any combination of the two ground states has the same energy, $-25.67$, and is equally good.
+
+The \textbf{gap} matters for any method that tries to reach the ground state gradually (Block 3, Section 6): the smaller the gap, the slower or harder it is to avoid ending in an excited state.
+
+\subsection{Adding a constant or rescaling}
+Adding $c\,\Id$ to $H$ adds $c$ to every eigenvalue and changes no eigenvector: $(H + c\Id)\ket{E_k} = (E_k + c)\ket{E_k}$. Computed: the eigenvalues of $H + 5\Id$ for two qubits are $\{2, 6, 6, 6\}$. So a constant term (an $\Id$ string in the Pauli list) shifts every energy and every loss value, but not the ground state and not the gradient. Multiplying $H$ by $a>0$ scales all energies by $a$. This is why physicists happily drop constants and choose convenient units: the paper's \eqref{eq:heis} is the physical $J\sum\vec S_i\cdot\vec S_j$ with a factor 4 absorbed (Block 6, Section 1).
+
+%=====================================================================
+\section{Classical versus quantum Hamiltonians}\label{sec:quantum}
+
+\subsection{Diagonal Hamiltonians are lookup tables}
+If every term contains only $\Id$ and $Z$, every term matrix is diagonal, so $H$ is diagonal. Its eigenvectors are the bit strings themselves, and its eigenvalues are the diagonal entries. Such an $H$ is a \textbf{classical cost function in disguise}: a table that assigns a number to each of the $2^N$ bit strings, and finding the ground state means finding the best bit string. For $H_{ZZ} = Z_1Z_2 + Z_2Z_3$ on three qubits, each $Z_iZ_{i+1}$ is $+1$ if bits $i$ and $i+1$ agree and $-1$ otherwise:
+\begin{center}
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{@{}cccccccc@{}}
+\toprule
+000 & 001 & 010 & 011 & 100 & 101 & 110 & 111\\
+\midrule
+$+2$ & 0 & $\mathbf{-2}$ & 0 & 0 & $\mathbf{-2}$ & 0 & $+2$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The minimum, $-2$, is at the alternating strings $010$ and $101$. Many hard optimisation problems (Max-Cut, graph colouring, scheduling, the travelling salesman problem) can be written as such diagonal ``Ising'' Hamiltonians~\cite{lucas2014}. That is how quantum optimisation algorithms such as QAOA receive their input, as a Pauli list of $Z$ strings.
+
+\subsection{Off-diagonal terms make it quantum}
+$X$ and $Y$ terms put entries off the diagonal: they connect different bit strings (as $XX + YY$ connected $\ket{01}$ and $\ket{10}$ above). The eigenvectors are then superpositions, typically entangled ones, and the ground energy can drop below anything a single bit string achieves. On three qubits the full Heisenberg chain has \emph{the same diagonal} as $H_{ZZ}$ plus 8 off-diagonal nonzeros, and its ground energy is $-4$ instead of $-2$. Figure~\ref{fig:spectrum} shows all 16 levels on four qubits: the best bit string ($\ket{0101}$ or $\ket{1010}$) has energy $-3$, the true ground energy is $-6.464$.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.72\textwidth]{figs/b9_spectrum.pdf}
+\caption{Every energy level of a 4-qubit chain. Left: keep only the $ZZ$ terms, and $H$ is a diagonal lookup table whose lowest entry is $-3$ (the alternating bit strings). Right: the full Heisenberg $H$, whose off-diagonal $XX+YY$ terms produce entangled eigenstates with energies down to $-6.464$. The count in brackets is the degeneracy.}
+\label{fig:spectrum}
+\end{figure}
+
+For our 15-qubit task the same comparison reads: $\ket{0\cdots0}$ has energy $+14$ (all 14 $ZZ$ bonds at $+1$, the $XX$ and $YY$ terms average to 0), the best bit string $\ket{0101\cdots}$ has $-14$, and the exact ground energy is $-25.67$. Our trained circuit's $-22.85$ is therefore far below anything a classical bit string can reach: the circuit learned an entangled state.
+
+%=====================================================================
+\section{The second job: moving states (time evolution)}\label{sec:time}
+
+\subsection{The matrix exponential}
+\begin{newconcept}[: $e^{A}$ for a matrix $A$]
+For numbers, $e^a = 1 + a + \frac{a^2}{2!} + \frac{a^3}{3!} + \cdots$. The same series defines the \textbf{matrix exponential}:
+\begin{equation}
+e^{A} = \Id + A + \frac{A^2}{2!} + \frac{A^3}{3!} + \cdots .
+\label{eq:expseries}
+\end{equation}
+The series always converges. Two ways to compute it are used below.
+
+\textbf{Route 1: through the eigenvalues.} If $H = \sum_kE_k\ket{E_k}\bra{E_k}$, then every power is $H^m = \sum_kE_k^m\ket{E_k}\bra{E_k}$ (the eigenvectors are orthonormal, so cross terms vanish), and the series sums eigenvalue by eigenvalue:
+\begin{equation}
+e^{-iHt} = \sum_ke^{-iE_kt}\,\ket{E_k}\bra{E_k}.
+\label{eq:expeig}
+\end{equation}
+In code: \texttt{V @ np.diag(np.exp(-1j*E*t)) @ V.conj().T}, which agrees with \texttt{scipy.linalg.expm(-1j*H*t)}.
+
+\textbf{Route 2: for a Pauli matrix.} Since $P^2 = \Id$, the even powers in \eqref{eq:expseries} are multiples of $\Id$ and the odd ones of $P$. Grouping them gives the cosine and sine series (Block 1, eq.~(7)):
+\begin{equation}
+e^{-i\alpha P} = \cos\alpha\,\Id - i\sin\alpha\,P .
+\label{eq:exppauli}
+\end{equation}
+Example, $\alpha = \pi/4$, $P = X$: $e^{-iX\pi/4} = \begin{psmallmatrix}0.7071 & -0.7071i\\ -0.7071i & 0.7071\end{psmallmatrix}$. For a diagonal matrix the exponential acts entry by entry: $e^{-0.3iZ} = \mathrm{diag}(e^{-0.3i}, e^{0.3i}) = \mathrm{diag}(0.9553 - 0.2955i,\ 0.9553 + 0.2955i)$.
+\end{newconcept}
+
+\subsection{The Schrödinger equation}
+\begin{newconcept}[: a linear differential equation and its solution]
+A differential equation states how fast something changes. The simplest, $\frac{dx}{dt} = ax$, says ``$x$ grows at a rate proportional to itself''; its solution is $x(t) = e^{at}x(0)$. The same holds for a vector $\vec x$ and a constant matrix $A$: $\frac{d\vec x}{dt} = A\vec x$ is solved by $\vec x(t) = e^{At}\vec x(0)$.
+\end{newconcept}
+Quantum mechanics postulates that an isolated system obeys the \textbf{Schrödinger equation} (in units with $\hbar = 1$)~\cite[\S2.2.2]{nielsen2010}:
+\begin{equation}
+i\frac{d}{dt}\ket{\psi(t)} = H\ket{\psi(t)}
+\qquad\Longrightarrow\qquad
+\ket{\psi(t)} = e^{-iHt}\ket{\psi(0)} .
+\label{eq:schrod}
+\end{equation}
+This is the vector case of the box above with $A = -iH$. The Hamiltonian is the ``rate matrix'' of the system.
+
+\begin{swe}
+Think of $e^{-iHt}$ as a state-update function. For a time step $\Delta t$, $U = e^{-iH\Delta t}$ is a fixed matrix, and simulation is the loop \texttt{psi = U @ psi}. Unlike most update rules, this one never loses information: $U$ is unitary ($U\dg U = \Id$), so it can always be undone with $U\dg$ (it preserves the vector's length, so probabilities keep summing to 1). Unitarity follows from Hermiticity: by \eqref{eq:expeig}, $U\dg U = \sum_k e^{+iE_kt}e^{-iE_kt}\ket{E_k}\bra{E_k} = \Id$, and this needs the $E_k$ to be real.
+\end{swe}
+
+\subsection{Energy is conserved; everything else can oscillate}\label{sec:conserve}
+By \eqref{eq:expeig}, evolving $\ket\psi = \sum_kc_k\ket{E_k}$ for time $t$ gives $\sum_kc_ke^{-iE_kt}\ket{E_k}$. Each coefficient only gains a phase, and $|c_ke^{-iE_kt}| = |c_k|$, so \textbf{the probabilities $|c_k|^2$ of each energy never change}, and by \eqref{eq:avg} neither does $\expval H$. Other quantities do change, because the phases rotate at different speeds and interfere.
+
+\begin{worked}[: evolving $\ket0$ under $H_1$]
+$\ket0$ is $1/6$ ground state ($E_0 = -2$) and $5/6$ excited state ($E_1 = 4$). Under $e^{-iH_1t}$ (Figure~\ref{fig:evol}a):
+\begin{center}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+$t$ & $\expval{H_1}$ & $\expval Z$ & probability of measuring 0\\
+\midrule
+0 & 3.0000 & $+1.0000$ & 1.0000\\
+0.5 & 3.0000 & $-0.1056$ & 0.4472\\
+1.0 & 3.0000 & $+0.9779$ & 0.9889\\
+\bottomrule
+\end{tabular}
+\end{center}
+The energy stays at exactly 3. $\expval Z$ oscillates with period $2\pi/(E_1 - E_0) = 2\pi/6 = 1.047$, set by the energy difference. The state never drifts towards the ground state. Starting \emph{in} the ground state, nothing observable would change at all: the only effect is an overall phase $e^{2it}$.
+\end{worked}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figs/b9_evolution_and_bound.pdf}
+\caption{(a) Time evolution under $H_1$ from $\ket0$: the energy is conserved while $\expval Z$ oscillates. (b) The energy of the one-parameter trial state $R_Y(\theta)\ket0$. It is a sinusoid that stays between $E_0 = -2$ and $E_{\max} = 4$ (the variational principle) and never gets below $-1.236$, because this ansatz cannot produce the ground state.}
+\label{fig:evol}
+\end{figure}
+
+This has a direct consequence for us: \textbf{a system evolving under its own Hamiltonian never finds its ground state.} Something has to remove energy: a cold environment in nature, a slow change of $H$ in adiabatic algorithms, or, in VQE, a classical optimiser that changes the circuit (Block 3, Sections 5--6).
+
+\subsection{Every gate is a short time evolution}
+Compare \eqref{eq:exppauli} with the rotation gates:
+\begin{equation}
+R_P(\theta) = e^{-i\theta P/2} = e^{-iH_Pt}\quad\text{with}\quad H_P = \tfrac12P,\ t = \theta .
+\label{eq:gate}
+\end{equation}
+So $R_X(\theta)$ is ``run the Hamiltonian $X/2$ for time $\theta$'', and a trainable angle is an \emph{evolution time}. On hardware this is literally what happens: a microwave pulse switches on a term like $X$ for a controlled duration. $H_P$ is called the gate's \textbf{generator}. The paper writes $e^{-i\theta P}$, generator $P$, which is why our code doubles its angles (Block 1, Section 2.3). Two-qubit gates come from two-qubit Hamiltonians: since $\ket{11}\bra{11} = \frac14(\Id - Z_1 - Z_2 + Z_1Z_2)$, CZ $= e^{i\pi\ket{11}\bra{11}}$ is evolution under $H = -\frac14(\Id - Z_1 - Z_2 + Z_1Z_2)$ for time $\pi$ (Block 3, Section 2.2). A whole circuit is therefore evolution under a Hamiltonian that switches at every layer, and training chooses the switching schedule.
+
+\begin{pitfall}[: a Hamiltonian is not a gate]
+Gates are unitary; Hamiltonians are Hermitian; these are different properties. The two-qubit Heisenberg $H$ has eigenvalue $-3$, and a unitary's eigenvalues all have magnitude 1, so $H$ is not unitary (computed: $HH\dg\neq\Id$) and cannot be ``applied'' to a state as a circuit step. What you can apply is $e^{-iHt}$, which is unitary. In a VQE the Hamiltonian appears only at the end, as the thing you \emph{measure}. It is not part of the circuit.
+\end{pitfall}
+
+%=====================================================================
+\section{Finding the ground state}\label{sec:solve}
+
+\subsection{Exact diagonalisation (how we know $-25.67$)}
+For small $N$, compute the smallest eigenvalue of the matrix directly. A dense eigen-solver costs $O(d^3)$ operations for $d = 2^N$: about $3.5\times10^{13}$ at $N = 15$, plus 17\,GB of memory. The \emph{Lanczos} method (what \texttt{scipy.sparse.linalg.eigsh} runs) avoids both. It only needs matrix-vector products, each costing about one operation per nonzero entry (255,280 at $N = 15$), and it finds the lowest few eigenvalues after a modest number of products~\cite{sandvik2010}. Our project does exactly this (\texttt{code/hamiltonians.py}):
+\begin{Verbatim}[fontsize=\small]
+def ground_energy(H, n):
+    M = H.sparse_matrix(wire_order=range(n))
+    return float(eigsh(M, k=1, which="SA")[0][0])   # "SA": smallest algebraic
+\end{Verbatim}
+At $N = 15$ this took 0.11\,s in the environment used to prepare this block. The other ground energies used in our experiments come out of the same call: $-7.7115$ ($N = 5$), $-11.345$ ($N = 7$), $-13.4997$ ($N = 8$) and $-25.6677$ ($N = 15$). Around 40 qubits even the state vector stops fitting in memory (16\,TiB at $N = 40$), and exact diagonalisation stops. Tensor-network methods take over for chains (Block 6, Section 6), and quantum computers are the long-term hope for the general case.
+
+\subsection{The variational quantum eigensolver (how we train)}
+VQE replaces the eigen-solver by an optimisation loop around a circuit:
+\begin{Verbatim}[fontsize=\small]
+theta = initialise(300)                 # Gaussian, uniform or zero
+for step in range(100):
+    E = energy(theta)                   # run circuit, 3 settings, sum 42 averages
+    g = gradient(theta)                 # parameter shift (hardware) or adjoint (simulator)
+    theta = theta - 0.01 * g            # gradient descent (or Adam)
+\end{Verbatim}
+The Hamiltonian enters in one place only, \texttt{energy(theta)} $= \braket{\psi(\theta)|H|\psi(\theta)}$. The variational principle guarantees that every value is $\ge E_0$. How close the loop gets depends on whether the circuit can represent a ground state (the ansatz) and whether the optimiser can find it (the initialisation and the optimiser: our Q1--Q4).
+
+%=====================================================================
+\section{Hamiltonians in our project, all in one place}\label{sec:project}
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+Where & The Hamiltonian's role\\
+\midrule
+E2 (15 qubits) & Loss $=\braket{\psi(\theta)|H|\psi(\theta)}$ with $H$ from \eqref{eq:heis}: 42 terms, $S = 2$, $E_0 = -25.67$ (doubly degenerate). Start $+14$ for zero init; $-22.85$ after 100 Gaussian GD steps.\\
+E1 (4--14 qubits) & Gradient size at the start, for the full $H$ and for the one-term ``Hamiltonian'' $Z_1Z_2$, which tests Theorem 4.1 directly.\\
+E4b, E4b-Adam (5 and 7 qubits) & The same $H$ with $E_0 = -7.71$ and $-11.35$, measured on noisy simulated hardware.\\
+E4 (8 qubits) & The same $H$, $E_0 = -13.50$; 3 settings $\times$ (2$\cdot$64 + 1) circuits $= 387$ circuit runs per step.\\
+Classifier & The observable $Z_1$ (the slides' $Z_0$), a one-term Hermitian matrix. The loss is a function of its average, $(\expval{Z_1} - y)^2$, not the average itself.\\
+Every gate & $R_X$, $R_Y$: evolution under generators $X/2$, $Y/2$ (paper: $X$, $Y$); CZ: evolution under a $ZZ$-type Hamiltonian.\\
+Theorem 4.1 & Needs every measured term to be local. $S = 2$ for the Heisenberg terms gives $\gamma^2 = 1/(4\cdot2\cdot(18+2)) = 1/160$.\\
+The paper's LiH task & A chemistry Hamiltonian on 10 qubits, the energy of the LiH molecule's electrons translated into Pauli strings~\cite{mcardle2020}. Same VQE loop, different Pauli list and circuit.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{mlbox}[: the Hamiltonian is the loss, and also the architecture]
+In classical ML you pick a loss and an architecture separately. Here one concept plays both parts. The \emph{problem} Hamiltonian $H$ defines the loss, $\braket{\psi(\theta)|H|\psi(\theta)}$. The \emph{generators} of the gates (simple Hamiltonians like $X/2$ and $Y/2$) define the model's layers. Our ansatz uses generators unrelated to $H$ (a ``hardware-efficient'' ansatz). Problem-inspired ansätze, such as the Hamiltonian variational ansatz, build their layers from the terms of $H$ itself (Block 3, Section 7).
+\end{mlbox}
+
+%=====================================================================
+\section{A complete implementation in about 40 lines}\label{sec:code}
+The program below (\texttt{figs/block9\_minimal\_hamiltonian.py}) uses nothing but NumPy. It stores the 4-qubit Heisenberg chain as a Pauli list, compiles it to a matrix, scores two bit strings, and finds the ground state.
+\begin{Verbatim}[fontsize=\small,frame=single]
+import numpy as np
+
+I = np.eye(2)
+X = np.array([[0, 1], [1, 0]])
+Y = np.array([[0, -1j], [1j, 0]])
+Z = np.diag([1, -1])
+PAULI = {"I": I, "X": X, "Y": Y, "Z": Z}
+
+def pauli_string(s):                  # "XXI" -> X kron X kron I
+    M = np.array([[1]])
+    for ch in s:
+        M = np.kron(M, PAULI[ch])
+    return M
+
+def heisenberg(n):                    # the Hamiltonian as data: (coefficient, string)
+    terms = []
+    for i in range(n - 1):
+        for p in "XYZ":
+            s = ["I"] * n
+            s[i] = s[i + 1] = p
+            terms.append((1.0, "".join(s)))
+    return terms
+
+def to_matrix(terms):                 # dense 2^n x 2^n matrix
+    return sum(c * pauli_string(s) for c, s in terms)
+
+def energy(H, psi):                   # <psi|H|psi>
+    return (psi.conj() @ H @ psi).real
+
+n = 4
+terms = heisenberg(n)
+H = to_matrix(terms)
+print(len(terms), terms[:3])
+print(H.shape, np.allclose(H, H.conj().T))      # Hermitian?
+
+zeros = np.zeros(2**n); zeros[0b0000] = 1       # |0000>
+neel = np.zeros(2**n); neel[0b0101] = 1         # |0101>
+print(energy(H, zeros), energy(H, neel))
+
+E, V = np.linalg.eigh(H)                        # all energies, ascending
+print(np.round(E[:3], 4), round(energy(H, V[:, 0]), 4))
+\end{Verbatim}
+Output:
+\begin{Verbatim}[fontsize=\small]
+9 [(1.0, 'XXII'), (1.0, 'YYII'), (1.0, 'ZZII')]
+(16, 16) True
+3.0 -3.0
+[-6.4641 -3.8284 -3.8284] -6.4641
+\end{Verbatim}
+Line by line: 9 terms; the matrix is $16\times16$ and Hermitian; $\ket{0000}$ scores $+3$ and $\ket{0101}$ scores $-3$, matching Figure~\ref{fig:spectrum}; the ground energy is $-6.4641$, and the ground state's own energy reproduces it. Change \texttt{n} to 10 and it still runs, since the matrix is 16\,MB. At \texttt{n = 15} \texttt{to\_matrix} would need 17\,GB, and you would switch to sparse matrices or a library, as our project does.
+
+%=====================================================================
+\section{Common pitfalls}
+\begin{itemize}[leftmargin=*]
+\item \textbf{Qubit order.} The paper, NumPy's \texttt{kron} as used here and PennyLane put qubit 1 on the left; Qiskit puts it on the right. Check with a one-term Hamiltonian such as $Z_1$ on $\ket{10\cdots0}$, which must give $-1$.
+\item \textbf{Rotation convention.} Generator $P/2$ (libraries) or $P$ (paper): the same gate needs twice the angle in the library convention.
+\item \textbf{Constants.} An $\Id$ term shifts every energy. Two codes can disagree by a constant and both be right; compare energies \emph{relative} to $E_0$.
+\item \textbf{Degenerate ground states.} At odd $N$ the Heisenberg ground state is not unique. Comparing your trained state with ``the'' exact eigenvector from \texttt{eigsh} can show low overlap even when the energy is exact; compare energies, or the overlap with the whole ground level.
+\item \textbf{Below $E_0$ means a bug.} By \eqref{eq:varprinc} no state can score below $E_0$. A lower number means a mismatch: wrong qubit order, wrong $E_0$, a sign error, or a different Hamiltonian.
+\item \textbf{Hermitian, not unitary.} You measure $H$; you apply $e^{-iHt}$.
+\end{itemize}
+
+%=====================================================================
+\section{Check your understanding}
+\begin{enumerate}[leftmargin=*]
+\item Is $A = \begin{psmallmatrix}2 & 1+i\\ 1-i & 0\end{psmallmatrix}$ Hermitian? Write it as a Pauli sum and find its eigenvalues.
+\item For $H_{ZZ} = Z_1Z_2 + Z_2Z_3$, what is the energy of $\ket{011}$? Of $\ket{+++}$? Use \eqref{eq:linear}.
+\item Why can't $XX + YY + ZZ$ be implemented as a gate? What \emph{can} be implemented?
+\item You add $10\,\Id$ to the Heisenberg $H$ in a VQE. What changes in the loss curve, the gradients and the final state?
+\item Explain, with numbers, why zero initialisation starts the 15-qubit task at energy $+14$.
+\item A classmate reports energy $-27.1$ for our 15-qubit chain. What do you conclude?
+\item A system starts in a ground state of its Hamiltonian and evolves for a long time. What do you observe?
+\item How many measurement settings does $H = \sum_iZ_iZ_{i+1} + \sum_iX_i$ need, and which?
+\end{enumerate}
+
+\subsection*{Answers}
+\begin{enumerate}[leftmargin=*]
+\item Yes: real diagonal, and the off-diagonal entries $1+i$ and $1-i$ are conjugates. With $p = 2$, $s = 0$ and $q - ir = 1 + i$ (so $q = 1$, $r = -1$): $A = \Id + X - Y + Z$. The eigenvalues are $1\pm\sqrt{1 + 1 + 1} = 1\pm\sqrt3 = 2.732$ and $-0.732$ (check: $\det(A - \lambda\Id) = \lambda^2 - 2\lambda - 2$).
+\item $\ket{011}$: bits 1, 2 disagree ($-1$) and bits 2, 3 agree ($+1$), total 0. $\ket{+++}$: $\expval{Z_i} = 0$ on each qubit, and for a product state $\expval{Z_iZ_j} = \expval{Z_i}\expval{Z_j} = 0$, so the energy is 0.
+\item It is not unitary (eigenvalue $-3$; a unitary's eigenvalues have magnitude 1). You can implement $e^{-i\theta(XX+YY+ZZ)}$, a time evolution, or measure $\expval{XX+YY+ZZ}$.
+\item Every energy, including $E_0$, rises by exactly 10. Gradients are unchanged (a constant has zero derivative), so training follows the same path to the same final state.
+\item $\ket{0\cdots0}$: each $Z_iZ_{i+1}$ is $+1$ (14 bonds), and each $X_iX_{i+1}$, $Y_iY_{i+1}$ averages to 0 on a bit string, so $\expval H = 14$. At $\theta = 0$ the paper's circuit leaves $\ket{0\cdots0}$ unchanged.
+\item Impossible: $-27.1 < E_0 = -25.67$ violates the variational principle. Something is wrong (qubit order, Hamiltonian definition, or the reported number).
+\item Nothing measurable changes: the state only acquires a global phase $e^{-iE_0t}$. Energy eigenstates are ``stationary''.
+\item Two: one in the $Z$ basis for all $Z_iZ_{i+1}$, and one with Hadamards on every qubit for all $X_i$. (This is the transverse-field Ising model.)
+\end{enumerate}
+
+%=====================================================================
+\begin{thebibliography}{99}
+\bibitem{nielsen2010} M.~A. Nielsen and I.~L. Chuang, \emph{Quantum Computation and Quantum Information}, 10th anniversary ed., CUP, 2010. \textbf{Read:} \S2.1.4--2.1.8 (inner products, eigenvectors, Hermitian operators, tensor products, operator functions), \S2.2.2 (evolution and the Schrödinger equation). \href{https://doi.org/10.1017/CBO9780511976667}{doi:10.1017/CBO9780511976667}
+\bibitem{zhang2022} K.~Zhang, L.~Liu, M.-H. Hsieh and D.~Tao, ``Escaping from the barren plateau via Gaussian initializations in deep variational quantum circuits,'' \emph{NeurIPS} 35 (2022), \S5.1, Eq.~(10) (the Heisenberg Hamiltonian) and \S5.2 (LiH). \href{https://arxiv.org/abs/2203.09376}{arXiv:2203.09376}
+\bibitem{peruzzo2014} A.~Peruzzo et al., ``A variational eigenvalue solver on a photonic quantum processor,'' \emph{Nature Communications} 5, 4213 (2014). \href{https://doi.org/10.1038/ncomms5213}{doi:10.1038/ncomms5213}
+\bibitem{tilly2022} J.~Tilly et al., ``The variational quantum eigensolver: a review of methods and best practices,'' \emph{Physics Reports} 986, 1--128 (2022). \textbf{Read:} the sections on Hamiltonian representation and measurement strategies. \href{https://doi.org/10.1016/j.physrep.2022.08.003}{doi:10.1016/j.physrep.2022.08.003}
+\bibitem{sandvik2010} A.~W. Sandvik, ``Computational studies of quantum spin systems,'' \emph{AIP Conference Proceedings} 1297, 135--338 (2010). \textbf{Read:} the sections on exact diagonalisation and the Lanczos method. \href{https://doi.org/10.1063/1.3518900}{doi:10.1063/1.3518900}
+\bibitem{lucas2014} A.~Lucas, ``Ising formulations of many NP problems,'' \emph{Frontiers in Physics} 2, 5 (2014). \textbf{Read:} \S1--2 (how a cost function becomes a diagonal Hamiltonian). \href{https://doi.org/10.3389/fphy.2014.00005}{doi:10.3389/fphy.2014.00005}
+\bibitem{mcardle2020} S.~McArdle, S.~Endo, A.~Aspuru-Guzik, S.~C. Benjamin and X.~Yuan, ``Quantum computational chemistry,'' \emph{Reviews of Modern Physics} 92, 015003 (2020). \textbf{Read:} the sections on encoding a molecule's Hamiltonian into qubits (Jordan--Wigner, Bravyi--Kitaev). \href{https://doi.org/10.1103/RevModPhys.92.015003}{doi:10.1103/RevModPhys.92.015003}
+\end{thebibliography}
+
+\end{document}
