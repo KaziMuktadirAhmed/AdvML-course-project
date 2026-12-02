@@ -1,0 +1,313 @@
+\documentclass[11pt]{article}
+\input{common/preamble.tex}
+\usepackage{graphicx}
+
+\title{Study Block 10\\[4pt]\large Training without backpropagation: the parameter-shift rule and Adam}
+\author{ENGI 9882 project study material}
+\date{Prepared Dec 2, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\begin{sloppypar}
+This block answers one presentation question at the whiteboard, with numbers: \emph{``If backpropagation doesn't work on quantum circuits, how does Adam work?''} The short answer is that Adam needs a gradient, not backpropagation, and the parameter-shift rule supplies that gradient by running the circuit twice per weight. Slides 4, 8, 14 and 15 rely on this block. It is written for a software-engineering background: derivatives, the chain rule, measurement averages, shot noise, variances of differences and moving averages are each introduced in a \emph{New concept} box before they are used. Every number in the text is computed by \texttt{figs/make\_block10\_figs.py} (output in \texttt{figs/make\_block10\_figs\_output.txt}); the experiment numbers come from \texttt{docs/results\_log.md}.
+\end{sloppypar}
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+%=====================================================================
+\section{The key idea: computing a gradient is not the same as using it}\label{sec:key}
+\begin{keyidea}[: what to say (slide 4)]
+``Adam doesn't need backprop. It needs a gradient, and we get that from the parameter-shift rule. Adam's update is then exactly the same as in classical deep learning.''
+\end{keyidea}
+
+Every training step does two separate jobs:
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{@{}lXX@{}}
+\toprule
+Job & Classical network & Our quantum circuit\\
+\midrule
+1. Compute the gradient & Backpropagation & Parameter-shift rule (noisy Qiskit runs, the E4 shot-cost experiment, real hardware); adjoint differentiation (noiseless PennyLane runs)\\
+2. Use the gradient & Gradient descent, Adam, \dots & Gradient descent, Adam, \dots\ (unchanged)\\
+\bottomrule
+\end{tabularx}
+\end{center}
+Adam lives only in row 2. It receives 300 numbers, one per weight, and does not know or care where they came from. The rest of the block explains why row 1 has to change on a quantum device (Section~\ref{sec:backprop}), how the parameter-shift rule fills it (Sections~\ref{sec:shift}--\ref{sec:cost}), and what Adam then does with the result (Sections~\ref{sec:adam}--\ref{sec:q4}).
+
+%=====================================================================
+\section{Background you need first}\label{sec:background}
+
+\begin{newconcept}[: derivative, partial derivative and gradient]
+The \textbf{derivative} $f'(\theta)$ of a function of one number is its slope: how much $f$ changes per unit change of $\theta$, for a very small change. For $f(\theta) = \cos\theta$ the derivative is $-\sin\theta$; at $\theta = 0.5$ it is $-0.479$, so nudging $\theta$ up by $0.001$ lowers $f$ by about $0.000479$.
+
+A model with many weights $\theta_1,\dots,\theta_P$ has one \textbf{partial derivative} per weight, written $\partial f/\partial\theta_k$: the slope along weight $k$ while every other weight is held fixed. The \textbf{gradient} $\nabla f$ is the list of all $P$ partial derivatives: for our classifier, 300 numbers. Gradient descent moves every weight a little in the downhill direction, $\theta_k\leftarrow\theta_k - \eta\,\partial f/\partial\theta_k$, with a learning rate $\eta$ such as $0.01$ (``$\leftarrow$'' means ``replace by'').
+\end{newconcept}
+
+\begin{newconcept}[: the chain rule, and what backpropagation stores]
+If a computation runs in stages, $h = g(\theta)$ and then $y = F(h)$, the \textbf{chain rule} says the slope of the whole is the product of the stage slopes: $\frac{dy}{d\theta} = \frac{dF}{dh}\cdot\frac{dg}{d\theta}$. Backpropagation is the chain rule applied to every weight of a network, starting at the output and working backwards.
+
+\textbf{With numbers.} Two weights, input $x = 2$, $w_1 = 0.5$, $w_2 = 3$:
+\begin{itemize}[leftmargin=*]
+\item Forward pass: $h = w_1x = 1.0$, then $y = w_2h = 3.0$.
+\item Backward pass: $\partial y/\partial w_2 = h = 1.0$, and $\partial y/\partial w_1 = w_2\cdot x = 6.0$.
+\end{itemize}
+The backward pass \emph{reuses the stored intermediate value} $h = 1.0$. That is the whole trick of backpropagation: keep every intermediate value from the forward pass, then reuse them on the way back. It is why one backward pass costs about as much as one forward pass, however many weights there are.
+\end{newconcept}
+
+\begin{newconcept}[: a measured average, and shot noise]
+A circuit's output $f$ is the average of a measurement whose outcome on each run (each \textbf{shot}) is $+1$ or $-1$. If the true average is $f$, then $+1$ comes up with probability $(1+f)/2$ and $-1$ with probability $(1-f)/2$. With $T$ shots we only get an \emph{estimate} of $f$, the sample average, and it is off by a random amount.
+
+The spread of one $\pm1$ outcome is its variance, $\E[s^2] - f^2 = 1 - f^2$ (because $s^2 = 1$ always). Averaging $T$ independent outcomes divides the variance by $T$, so the typical error of the estimate, its \textbf{standard error}, is
+\[
+\mathrm{SE}(f) = \sqrt{\frac{1 - f^2}{T}} .
+\]
+Example: $f = 0.878$ and $T = 1{,}000$ give $\sqrt{(1 - 0.771)/1000} = \sqrt{0.000229} = 0.015$. To halve the error you need four times as many shots. This error, which comes from measuring a finite number of times and is present even on a perfect device, is called \textbf{shot noise}.
+\end{newconcept}
+
+\begin{newconcept}[: the error of a difference]
+If two estimates $A$ and $B$ have independent random errors with standard errors $\sigma_A$ and $\sigma_B$, the error of their difference $A - B$ has standard error $\sqrt{\sigma_A^2 + \sigma_B^2}$: the variances add, even though the values subtract. For two equal errors $\sigma$, the difference has error $\sqrt2\,\sigma\approx1.41\,\sigma$. Dividing a quantity by a number $d$ divides its error by $d$ too.
+\end{newconcept}
+
+%=====================================================================
+\section{Why backpropagation fails on hardware}\label{sec:backprop}
+On a quantum device the ``intermediate values'' are the quantum state between gates, and that state cannot be stored for reuse, for three separate reasons.
+\begin{enumerate}[leftmargin=*]
+\item \textbf{It is too big to read.} $N$ qubits are described by $2^N$ complex numbers (Block~1, Section~1). At 15 qubits that is 32,768 numbers, and the device never shows any of them.
+\item \textbf{Measuring destroys it.} A measurement returns one bit per qubit and collapses the state (Block~1, Section~4). After you look, the state you wanted to store is gone.
+\item \textbf{It cannot be copied.} The \emph{no-cloning theorem}~\cite{wootters1982} says there is no physical process that takes an unknown quantum state and produces two copies of it. So you cannot keep a spare copy to inspect later.
+\end{enumerate}
+
+\begin{newconcept}[: why copying is impossible, in one line]
+A copying machine would have to be a linear operation (all quantum operations are linear) that turns $\ket\psi\ket0$ into $\ket\psi\ket\psi$ for every $\ket\psi$. Apply it to $\ket0$ and $\ket1$, and linearity fixes what it does to $\ket+ = (\ket0 + \ket1)/\sqrt2$: it must give $(\ket{00} + \ket{11})/\sqrt2$. But a copy of $\ket+$ would be $\ket+\ket+ = (\ket{00} + \ket{01} + \ket{10} + \ket{11})/2$, a different state. So no machine can copy both $\ket0$ and $\ket+$.
+\end{newconcept}
+
+\paragraph{Simulators are the exception.} A classical simulator holds the full state vector in memory, so it \emph{can} store and reuse the intermediate states. Our noiseless PennyLane runs therefore use \textbf{adjoint differentiation}, a backpropagation-style method: one forward and one backward pass, giving exactly the same gradient as the parameter-shift rule, only faster~\cite{jones2020} (Block~2, Section~6). It stops being possible once the state no longer fits in memory: the state vector takes $16\times2^N$ bytes, which is 17\,GB at 30 qubits.
+
+%=====================================================================
+\section{The parameter-shift rule}\label{sec:shift}
+\begin{keyidea}[: what to say (slides 4, 14)]
+``Run the circuit twice, with one angle shifted up and down by a quarter-turn. Half the difference is the exact gradient.''
+\end{keyidea}
+
+For a rotation gate $R_P(\theta) = e^{-i\theta P/2}$ (the library convention, Block~1, Section~2.3):
+\begin{equation}
+\frac{\partial f}{\partial\theta} = \frac{f(\theta + \pi/2) - f(\theta - \pi/2)}{2}.
+\label{eq:shift}
+\end{equation}
+
+\begin{notation}[: equation (1)]
+\begin{itemize}[leftmargin=*]
+\item $f(\theta + \pi/2)$ means: run the whole circuit with \emph{only this one angle} increased by $\pi/2$ (a quarter of a full turn, $2\pi$), all the other angles unchanged, and measure the average. $f(\theta - \pi/2)$ is the same with the angle decreased.
+\item Each of the two values is a measured average, so on hardware each comes with shot noise (Section~\ref{sec:fd}).
+\item To get the whole gradient you repeat this for every weight, one weight at a time.
+\end{itemize}
+The paper writes its gates as $e^{-i\theta P}$, without the $\frac12$. In that convention the same circuit gives $f = \cos2\theta$, the shift is $\pm\pi/4$ and there is no division by 2. It is the same gradient written in different units, and the Block~E notes use that form.
+\end{notation}
+
+\begin{worked}[: one gate, by hand]
+Apply $R_Y(\theta)$ to $\ket0$ and measure $Z$. The output is $f(\theta) = \cos\theta$ (Block~1, Section~4). Take $\theta = 0.5$:
+\begin{center}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Step & Calculation & Value\\
+\midrule
+Shifted up & $\cos(0.5 + \pi/2) = \cos(2.071)$ & $-0.479$\\
+Shifted down & $\cos(0.5 - \pi/2) = \cos(-1.071)$ & $+0.479$\\
+Gradient & $(-0.479 - 0.479)/2$ & $\mathbf{-0.479}$\\
+Check & $-\sin(0.5)$ & $-0.479$ \checkmark\\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{worked}
+
+\subsection{Why the rule is exact, not an approximation}
+\begin{newconcept}[: shifting a sine wave by a quarter-turn]
+Moving a cosine or sine a quarter-turn along the axis turns one into the other: $\cos(\theta + \frac\pi2) = -\sin\theta$, $\cos(\theta - \frac\pi2) = \sin\theta$, $\sin(\theta + \frac\pi2) = \cos\theta$ and $\sin(\theta - \frac\pi2) = -\cos\theta$. Check at $\theta = 0.5$: $\cos(2.071) = -0.479 = -\sin0.5$. \checkmark
+\end{newconcept}
+
+\begin{enumerate}[leftmargin=*]
+\item \textbf{The output is a sine wave in each angle.} Change one rotation angle while holding everything else fixed, and the measured average always has the form
+\[
+f(\theta) = a + b\cos\theta + c\sin\theta ,
+\]
+where the numbers $a$, $b$ and $c$ depend on the rest of the circuit (Block~2, Proposition~2.1). In the worked example, $a = 0$, $b = 1$ and $c = 0$.
+\item \textbf{Its slope is} $f'(\theta) = -b\sin\theta + c\cos\theta$.
+\item \textbf{Shift and subtract.} Using the quarter-turn identities,
+\[
+f(\theta + \tfrac\pi2) - f(\theta - \tfrac\pi2) = b\big(-\sin\theta - \sin\theta\big) + c\big(\cos\theta + \cos\theta\big) = 2\big(-b\sin\theta + c\cos\theta\big) = 2f'(\theta).
+\]
+The constant $a$ cancels in the subtraction.
+\end{enumerate}
+So half the difference \emph{is} the slope, exactly, for every rotation gate, at any $\theta$, in any circuit, and you never need to know $a$, $b$ or $c$. Figure~\ref{fig:shift}(a) shows it on the worked example: the two shifted values differ by $-0.959$, which is exactly $2\times(-0.479)$. The rule goes back to Mitarai et al.\ and Schuld et al.~\cite{mitarai2018,schuld2019}.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figs/b10_shift_rule.pdf}
+\caption{(a) For $f = \cos\theta$ at $\theta = 0.5$, the runs at $\theta\pm\pi/2$ differ by $-0.959$, exactly twice the slope of the tangent. (b) 20,000 simulated gradient estimates at 1,000 shots per circuit run. Finite differences with $h = 0.01$ (grey) scatter by $\pm1.07$ and get the sign wrong 30\% of the time; the parameter-shift rule (red) scatters by $\pm0.02$ and never gets it wrong. The vertical scale is logarithmic.}
+\label{fig:shift}
+\end{figure}
+
+%=====================================================================
+\section{Why not finite differences?}\label{sec:fd}
+\begin{newconcept}[: the finite-difference approximation]
+The textbook way to estimate a slope numerically is to evaluate the function at two nearby points and divide by their distance: $f'(\theta)\approx\frac{f(\theta+h) - f(\theta-h)}{2h}$ for a small step $h$. Without noise it works well: at $h = 0.01$ the estimate for $\cos$ at $0.5$ is off by only $8\times10^{-6}$. The problem is the division by the tiny number $2h$, which magnifies any error in $f$.
+\end{newconcept}
+
+On hardware every value of $f$ carries shot noise. With 1,000 shots per run at $\theta = 0.5$ (true gradient $-0.479$):
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{@{}lXX@{}}
+\toprule
+& Finite difference, $h = 0.01$ & Parameter shift\\
+\midrule
+The two values of $f$ & about $0.878$ each & $-0.479$ and $+0.479$\\
+Error of each value & $\sqrt{(1 - 0.878^2)/1000} = 0.015$ & $\sqrt{(1 - 0.479^2)/1000} = 0.028$\\
+Error of the difference & $\sqrt2\times0.015 = 0.021$ & $\sqrt2\times0.028 = 0.039$\\
+Divided by & $2h = 0.02$ & 2\\
+Error of the gradient & $\mathbf{\pm1.07}$, larger than the gradient & $\mathbf{\pm0.020}$, about 4\% of it\\
+Wrong sign (simulated) & 30\% of estimates & none of 20,000\\
+\bottomrule
+\end{tabularx}
+\end{center}
+The parameter-shift values individually have \emph{more} noise ($0.028$ against $0.015$), but the rule divides by 2 instead of $0.02$, a hundred times less amplification. Making $h$ larger reduces the noise problem but then the approximation itself becomes wrong; the shift rule is the case where a large step is still exact. Figure~\ref{fig:shift}(b) shows the two spreads from 20,000 simulated estimates.
+
+%=====================================================================
+\section{The cost}\label{sec:cost}
+The rule needs 2 circuit runs per weight, so the cost grows with the number of weights $P$:
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{@{}Xl@{}}
+\toprule
+Setting & Circuit runs for one gradient\\
+\midrule
+Classifier, 15 qubits, $P = 300$ & $1 + 2\times300 = \mathbf{601}$ per image ($\times16$ images per batch $= 9{,}616$)\\
+Heisenberg, 8 qubits, $P = 64$, 3 measurement settings & $3\times(2\times64 + 1) = \mathbf{387}$ per step (slide 14)\\
+\bottomrule
+\end{tabularx}
+\end{center}
+The extra ``$+1$'' is the unshifted run that gives the loss itself. Each circuit run is in turn repeated over many shots (1,000 in E4), so one classifier batch at 1,000 shots per run takes about 9.6 million shots. Backpropagation's backward pass costs about one forward pass however many weights there are. This growth with $P$ is the main price of training on hardware.
+
+%=====================================================================
+\section{Adam with parameter-shift gradients}\label{sec:adam}
+\begin{keyidea}[: what to say (slides 8, 15)]
+``Adam keeps two running averages per weight and divides one by the square root of the other, so its steps are about the learning rate, whatever the gradient size.''
+\end{keyidea}
+
+\begin{newconcept}[: the exponential moving average]
+An exponential moving average updates a running estimate with each new value: $m_t = \beta\,m_{t-1} + (1-\beta)\,g_t$. Written out, $m_t = (1-\beta)\big(g_t + \beta g_{t-1} + \beta^2g_{t-2} + \cdots\big)$, an average in which older values count geometrically less. With $\beta = 0.9$ the weights are $0.1, 0.09, 0.081, 0.073,\dots$, so it effectively averages the last $1/(1-\beta) = 10$ values; with $\beta = 0.999$, the last 1,000. Starting from $m_0 = 0$ it is too small at first ($m_1 = 0.1\,g_1$), which is why Adam divides by $1 - \beta^t$ to correct it: $0.1\,g_1/(1 - 0.9) = g_1$.
+\end{newconcept}
+
+For each weight separately, with $g_t$ its gradient at step $t$, Adam~\cite{kingma2015} computes:
+\begin{align}
+m_t &= \beta_1m_{t-1} + (1-\beta_1)\,g_t, & v_t &= \beta_2v_{t-1} + (1-\beta_2)\,g_t^2, \label{eq:adam1}\\
+\hat m_t &= \frac{m_t}{1-\beta_1^t}, \quad \hat v_t = \frac{v_t}{1-\beta_2^t}, & \theta &\leftarrow\theta - \eta\,\frac{\hat m_t}{\sqrt{\hat v_t} + \epsilon}. \label{eq:adam2}
+\end{align}
+
+\begin{notation}[: equations (2) and (3)]
+\begin{itemize}[leftmargin=*]
+\item $m_t$: the moving average of the gradient, i.e.\ the \emph{direction}. $v_t$: the moving average of the squared gradient, i.e.\ its \emph{typical size} squared.
+\item $\hat m_t$, $\hat v_t$: the bias-corrected versions (the hat marks the correction from the moving-average box above). $\beta_1^t$ is a genuine power: $0.9$ to the $t$-th.
+\item $\eta = 0.01$ is the learning rate, $\beta_1 = 0.9$, $\beta_2 = 0.999$ (our settings), and $\epsilon = 10^{-8}$ only prevents division by zero.
+\end{itemize}
+\textbf{In words:} step in the direction of the recent average gradient, divided by its recent typical size. The size cancels, so each step is about $\eta$, whether the gradient is $5$ or $0.003$.
+\end{notation}
+
+\begin{worked}[: three Adam steps minimising $f(\theta) = \cos\theta$ from $\theta = 0.5$]
+Each $g$ comes from the parameter-shift rule (2 circuit runs). Numbers are rounded for display; the script carries full precision.
+\begin{center}
+\renewcommand{\arraystretch}{1.2}
+\small
+\begin{tabular}{@{}ccccccccc@{}}
+\toprule
+$t$ & $\theta$ & $g$ & $m$ & $v$ & $\hat m$ & $\hat v$ & step & new $\theta$\\
+\midrule
+1 & 0.500 & $-0.479$ & $-0.0479$ & 0.000230 & $-0.479$ & 0.230 & $-0.0100$ & 0.510\\
+2 & 0.510 & $-0.488$ & $-0.0920$ & 0.000468 & $-0.484$ & 0.234 & $-0.0100$ & 0.520\\
+3 & 0.520 & $-0.497$ & $-0.1325$ & 0.000714 & $-0.489$ & 0.238 & $-0.0100$ & 0.530\\
+\bottomrule
+\end{tabular}
+\end{center}
+Step 1 in detail: $m_1 = 0.1\times(-0.479) = -0.0479$; $v_1 = 0.001\times0.479^2 = 0.000230$; $\hat m_1 = -0.0479/0.1 = -0.479$; $\hat v_1 = 0.000230/0.001 = 0.230$; step $= 0.01\times(-0.479)/\sqrt{0.230} = 0.01\times(-0.479)/0.479 = -0.0100$. Subtracting a negative step raises $\theta$ to $0.510$.
+
+After 3 steps $f$ falls from $0.878$ to $0.863$. Only the $g$ column needs the quantum device; everything to its right is ordinary arithmetic on a classical computer.
+\end{worked}
+
+\begin{itemize}[leftmargin=*]
+\item \textbf{Adam costs no extra circuit runs.} Gradient descent and Adam use the same gradients, so both need the same 601 (or 387) runs per step. Adam only keeps two extra numbers, $m$ and $v$, per weight on the classical computer.
+\item \textbf{Why Adam helps with small gradients.} Suppose $g = 10^{-4}$, as near a barren plateau (Block~4). Gradient descent steps by $\eta g = 0.01\times10^{-4} = 10^{-6}$ and barely moves. Adam steps by about $\eta\cdot10^{-4}/(10^{-4} + 10^{-8})\approx0.01$, as if the gradient were normal.
+\end{itemize}
+
+%=====================================================================
+\section{What this means for Q4 (slide 15)}\label{sec:q4}
+\begin{keyidea}[: what to say]
+``Without noise Adam mostly rescues uniform. With device noise it narrows the gap but doesn't close it, because uniform's Adam solution is fragile.''
+\end{keyidea}
+
+\paragraph{Without noise.} At 15 qubits uniform initialisation's gradients are small but have not vanished. Adam rescales them into normal-sized steps, and uniform catches up. This matches the paper's Fig.~2~\cite{zhang2022}.
+
+\paragraph{With device noise (E4b-Adam, 5 qubits).}
+\begin{itemize}[leftmargin=*]
+\item The gap between uniform and Gaussian at 8 blocks is 2.19 with gradient descent and \textbf{1.66} with Adam.
+\item These runs used exact density matrices with \textbf{no shot noise}, so the gradients were exact. The remaining gap is therefore not caused by noisy gradient estimates.
+\item The real cause: uniform + Adam finds weights that are \emph{better} without noise ($-7.37$ against Gaussian's $-6.88$) but fall apart with noise ($-1.73$ against $-3.39$).
+\item Light-cone explanation (slide 13): the Gaussian start stays near the identity, so fewer noisy gates affect each measured term (Block~8, Section~4).
+\end{itemize}
+
+\paragraph{On real hardware there would be a second effect.} This was not tested, so present it as an expectation (``I'd expect''):
+\begin{itemize}[leftmargin=*]
+\item With 1,000 shots, a parameter-shift gradient has an error of about $\pm0.02$ (Section~\ref{sec:fd}).
+\item If the true gradient is $10^{-4}$, the estimate is almost pure noise: its sign is wrong with probability $0.498$, a coin flip.
+\item Adam would still rescale it into a full $0.01$ step, in a mostly random direction.
+\item A large starting gradient, which is what the Gaussian start provides, keeps the signal above the noise.
+\end{itemize}
+
+%=====================================================================
+\section{Be ready for these questions}
+\begin{itemize}[leftmargin=*]
+\item \emph{``If backprop doesn't work, how do you use Adam?''} Adam needs a gradient, not backprop. Parameter shift gives the gradient with two extra runs per weight, and Adam's update is unchanged.
+\item \emph{``Is parameter shift an approximation?''} No, it's exact. The output is a sine wave in each angle, and a quarter-turn either side gives exactly twice the slope.
+\item \emph{``Why not finite differences?''} Shot noise. At $h = 0.01$ and 1,000 shots the error is about $\pm1$ on a gradient of $0.48$. With parameter shift it's about $\pm0.02$.
+\item \emph{``Did you use parameter shift everywhere?''} In the noisy Qiskit runs and the shot-cost experiment, yes. In noiseless PennyLane runs I used adjoint differentiation, which gives the same gradients faster but only works in a simulator.
+\item \emph{``Does Adam need more circuit runs than gradient descent?''} No. Same gradients, so same runs. Adam's extra work is classical.
+\item \emph{``So why doesn't Adam close the gap under noise?''} Our noisy gradients were exact, so it isn't gradient noise. Uniform + Adam reaches a solution that's good without noise but fragile with it: $-7.37$ noiseless, $-1.73$ noisy.
+\end{itemize}
+
+%=====================================================================
+\section{Check your understanding}
+\begin{enumerate}[leftmargin=*]
+\item What are the two jobs in a training step, and which one does Adam do?
+\item Give the three reasons backpropagation can't run on a quantum device. Why could our noiseless runs still use adjoint differentiation?
+\item Compute the parameter-shift gradient of $\cos\theta$ at $\theta = 0.5$ by hand, and check it.
+\item Why is parameter shift exact? Why is it better than finite differences on hardware? Give the two error numbers.
+\item How many circuit runs does one gradient cost for the classifier, and for the 8-qubit shot-cost experiment?
+\item Do one Adam step by hand from $\theta = 0.5$ with $g = -0.479$. Why is the step $0.01$?
+\item Why does Adam rescue uniform without noise but not with device noise? Give the 8-block gaps and the $-7.37$ / $-1.73$ numbers.
+\end{enumerate}
+
+\subsection*{Answers}
+\begin{enumerate}[leftmargin=*]
+\item Job 1 computes the gradient (parameter shift or adjoint for us, backpropagation classically); job 2 uses it to update the weights. Adam is job 2 only.
+\item The state is too big to read ($2^N$ numbers), measuring it destroys it, and it can't be copied (no-cloning). A simulator holds the full state vector in memory, so it can store and reuse intermediate states, which is all adjoint differentiation needs.
+\item $\cos(2.071) = -0.479$ and $\cos(-1.071) = +0.479$; $(-0.479 - 0.479)/2 = -0.479 = -\sin0.5$.
+\item Each angle's output is $a + b\cos\theta + c\sin\theta$, and shifting by $\pm\pi/2$ and subtracting gives exactly $2f'(\theta)$. Finite differences divide the shot noise by $2h = 0.02$ instead of 2: errors $\pm1.07$ against $\pm0.020$ at 1,000 shots.
+\item Classifier: $1 + 2\times300 = 601$ per image. 8-qubit Heisenberg: $3\times(2\times64 + 1) = 387$ per step.
+\item $m_1 = -0.0479$, $v_1 = 0.000230$, $\hat m_1 = -0.479$, $\hat v_1 = 0.230$, step $= 0.01\times(-0.479)/0.479 = -0.01$, new $\theta = 0.510$. The step is $0.01$ because $\hat m_1/\sqrt{\hat v_1} = g/|g| = -1$: the gradient's size cancels.
+\item Without noise, uniform's gradients are small but real, and Adam scales them up. With device noise the gap only narrows, from 2.19 (gradient descent) to 1.66 (Adam) at 8 blocks, because uniform + Adam's weights are good noiselessly ($-7.37$) but fragile with noise ($-1.73$, against Gaussian's $-3.39$).
+\end{enumerate}
+
+%=====================================================================
+\begin{thebibliography}{99}
+\bibitem{mitarai2018} K.~Mitarai, M.~Negoro, M.~Kitagawa and K.~Fujii, ``Quantum circuit learning,'' \emph{Physical Review A} 98, 032309 (2018). \textbf{Read:} the derivation of the gradient from shifted circuits. \href{https://doi.org/10.1103/PhysRevA.98.032309}{doi:10.1103/PhysRevA.98.032309}
+\bibitem{schuld2019} M.~Schuld, V.~Bergholm, C.~Gogolin, J.~Izaac and N.~Killoran, ``Evaluating analytic gradients on quantum hardware,'' \emph{Physical Review A} 99, 032331 (2019). \textbf{Read:} the parameter-shift rule for gates with two eigenvalues. \href{https://doi.org/10.1103/PhysRevA.99.032331}{doi:10.1103/PhysRevA.99.032331}
+\bibitem{jones2020} T.~Jones and J.~Gacon, ``Efficient calculation of gradients in classical simulations of variational quantum algorithms,'' arXiv:2009.02823 (2020). \textbf{Read:} \S2 (the adjoint algorithm). \href{https://arxiv.org/abs/2009.02823}{arXiv:2009.02823}
+\bibitem{kingma2015} D.~P. Kingma and J.~Ba, ``Adam: a method for stochastic optimization,'' \emph{ICLR} (2015). \textbf{Read:} Algorithm~1 and \S2 (the update and its bias correction). \href{https://arxiv.org/abs/1412.6980}{arXiv:1412.6980}
+\bibitem{wootters1982} W.~K. Wootters and W.~H. Zurek, ``A single quantum cannot be cloned,'' \emph{Nature} 299, 802--803 (1982). \href{https://doi.org/10.1038/299802a0}{doi:10.1038/299802a0}
+\bibitem{zhang2022} K.~Zhang, L.~Liu, M.-H. Hsieh and D.~Tao, ``Escaping from the barren plateau via Gaussian initializations in deep variational quantum circuits,'' \emph{NeurIPS} 35 (2022). \textbf{Read:} Fig.~2 (the GD and Adam training curves). \href{https://arxiv.org/abs/2203.09376}{arXiv:2203.09376}
+\end{thebibliography}
+
+\end{document}

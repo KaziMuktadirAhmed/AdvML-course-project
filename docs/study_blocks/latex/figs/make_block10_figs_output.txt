@@ -1,0 +1,21 @@
+== backprop toy: x=2,w1=0.5,w2=3
+h 1.0 y 3.0 dy/dw2 1.0 dy/dw1 6
+== state size: 2^15 = 32768  bytes(complex128) at 30 qubits = 17179869184
+== shift rule at 0.5: up -0.4794 down 0.4794 grad -0.4794 exact -0.4794
+paper convention f=cos2t, shift pi/4: -0.958851077208406 = d/dt' cos(2t') at t'=0.25: -0.958851077208406
+== shots T=1000: SE of f near 0.878 = 0.0152; FD error = sqrt2*SE/(2h) = 1.072
+   SE of f near 0.479 = 0.0278; PS error = sqrt2*SE/2 = 0.0196  (4.1% of gradient)
+   FD truncation error at h=0.01: 7.99e-06
+   simulated 20000 estimates: FD mean -0.489 std 1.067; PS mean -0.4792 std 0.0197
+   FD wrong sign fraction 0.304; PS wrong sign 0.0000
+== cost: classifier 1+2*300 = 601  x16 = 9616 ; heisenberg 8q 3*(2*64+1) = 387
+   with 1000 shots/run, classifier batch shots = 9616000
+== Adam on f=cos from 0.5
+t=1 theta=0.500 g=-0.4794 m=-0.0479 v=0.000230 mh=-0.4794 vh=0.2298 step=-0.0100 new=0.510
+t=2 theta=0.510 g=-0.4882 m=-0.0920 v=0.000468 mh=-0.4840 vh=0.2341 step=-0.0100 new=0.520
+t=3 theta=0.520 g=-0.4969 m=-0.1325 v=0.000714 mh=-0.4888 vh=0.2384 step=-0.0100 new=0.530
+f: 0.8776 -> 0.8628
+== small g: GD step 1.0000000000000002e-06  Adam t=1 step 0.009999000099990003
+== EMA weights b=0.9: [0.1, 0.09, 0.081, 0.0729]  window 1/(1-b) = 10.000000000000002 999.9999999999991
+== noisy tiny gradient: true 1e-4, error 0.02 -> P(wrong sign) = 0.49800529690925915
+figure written
