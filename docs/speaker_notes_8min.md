@@ -2,27 +2,20 @@
 
 For the same 24-slide deck as the 10-minute version. The slides don't change, only the speech. The 10-minute notes and the full notes stay as backup for Q&A.
 
-- **Target:** about 7:10 spoken, which leaves about 50 seconds of slack for pointing at plots and slide changes.
-- **Length:** about 860 words. That's about 6:50 at a relaxed 125 words a minute, plus pauses at the plots.
-- **The split:** about 2:15 for background and setup (slides 1–8), about 4:20 for results (slides 9–17), and about 35 seconds to close (slides 18–19).
+- **Target:** about 7:15 spoken, which leaves about 45 seconds of slack for pointing at plots and slide changes.
+- **Length:** about 875 words. That's about 7:00 at a relaxed 125 words a minute, plus pauses at the plots.
+- **The split:** about 2:20 for background and setup (slides 1–8), about 4:20 for results (slides 9–17), and about 35 seconds to close (slides 18–19).
 - Slides 2, 4, 7, 11 and 16 are "pass-through" slides: one sentence, then move on.
 - Appendix slides 22–24 are for Q&A only.
-- *Dec 2 evening fixes:* slide 5 ("the proof"), slide 6 (0.05, not 10⁻²), slide 12 (Gaussian beats uniform, but zero has the lowest Adam loss), slide 19 (the shot saving had no device noise). Q&A sheet: `docs/qa_prep_dec3.md`.
+- *Dec 2 evening fixes:* slide 5 ("the proof"), slide 6 (0.05, not 10⁻²), slide 8 (one line on what the Heisenberg chain is), slide 12 (Gaussian beats uniform, but zero has the lowest Adam loss), slide 19 (the shot saving had no device noise). Q&A sheet: `claude/qa-prep-dec3.md`.
 
 | Part | Slides | Time |
 |---|---|---|
-| Opening and background | 1–8 | 2:15 |
+| Opening and background | 1–8 | 2:20 |
 | Reproduction (Q1, Q2) | 9–12 | 1:55 |
 | Extensions (Q3–Q5) | 13–17 | 2:25 |
 | Limitations and conclusion | 18–19 | 0:35 |
-| **Total** | | **7:10** |
-
----|---|---|
-| Opening and background | 1–8 | 1:55 |
-| Reproduction (Q1, Q2) | 9–12 | 1:55 |
-| Extensions (Q3–Q5) | 13–17 | 2:25 |
-| Limitations and conclusion | 18–19 | 0:35 |
-| **Total** | | **6:50** |
+| **Total** | | **7:15** |
 
 ---
 
@@ -47,8 +40,8 @@ So what's a measured term? On each run, every measured qubit gives plus or minus
 **7 · Research questions** [0:10]
 Five questions. Q1 and Q2 reproduce the paper. Q3 to Q5 go beyond it: device noise, the Adam optimizer, and other circuits.
 
-**8 · Experimental setup** [0:22]
-Two tasks, both on 15 qubits. The first is the paper's Heisenberg chain, where the loss is the energy and the target is minus 25.67. The second is MNIST 3 versus 8. Both use the same 300-weight circuit. I compare three starts, Gaussian, uniform and zero, with five seeds each.
+**8 · Experimental setup** [0:28]
+Two tasks, both on 15 qubits. The first is the paper's Heisenberg chain. It models 15 interacting quantum magnets in a row, and the goal is to find their lowest-energy state. So the loss is the energy, and the target is minus 25.67. The second is MNIST 3 versus 8. Both use the same 300-weight circuit. I compare three starts, Gaussian, uniform and zero, with five seeds each.
 
 **9 · Q1: Does Gaussian init stop gradients vanishing?** [0:35]
 This is the starting gradient size versus the number of qubits, on a log scale.
