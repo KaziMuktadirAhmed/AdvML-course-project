@@ -109,6 +109,27 @@ The noise itself breaks the symmetry. Zero sits on a plateau for about 15 to 20 
 **"Was the shot-cost experiment run with device noise?"** *(likely trap)*
 No. That's 8 qubits and 4 blocks, with shot noise only and no device noise. Each step costs 387 circuit runs, at 1,000 shots each. The 3.8× comes from steps: Gaussian reaches 70% in 15 steps, uniform in 55 to 61. At this size even 100 shots per circuit train as fast as exact gradients.
 
+**"Where does 387 circuit runs per step come from?"** (slide 14)
+It's 3 measurement settings × 129 circuits per setting.
+
+| Step | Count | Result |
+|---|---|---|
+| 1. Weights | 8 qubits × 4 blocks × 2 rotations (RX, RY) | **64** |
+| 2. Shifted circuits | 2 per weight (shift up, shift down) = 64 × 2 | **128** |
+| 3. Add the unshifted circuit | to measure the current energy: 128 + 1 | **129** |
+| 4. Measurement settings | X, Y and Z: 3 × 129 | **387** |
+
+- Formula: 3 × (2P + 1), with P = 64.
+- **Why 3 settings:** a shot measures each qubit in only one basis. The energy has XX, YY and ZZ terms. One Z-basis shot gives all 7 ZZ neighbour terms at once, and the same goes for X and Y.
+- **Why the +1:** the gradient needs only the 128 shifted circuits. The unshifted one measures the energy itself, which training records every step.
+- **Shots per step:** 387 × 1,000 = **387,000**.
+- **Check against slide 14:** 6.3M ÷ 387,000 ≈ 16 steps for Gaussian, and 24M ÷ 387,000 ≈ 62 steps for uniform. The results log says Gaussian reaches 70% in "15 steps", so the count is off by one somewhere. If asked, say "about 15 to 16 steps".
+- **Compare the classifier:** one qubit in one basis, so 1 setting. With 300 weights that's 1 × (2 × 300 + 1) = 601 runs per image.
+- **Say:** "64 weights, two shifted runs each plus one unshifted run, makes 129. Each is measured in three settings, X, Y and Z. So that's 387."
+
+**"What's a shot, and what's a circuit run?"** (slide 14)
+A circuit run is one set of angles measured in one setting. A shot is one execution of it: prepare the qubits, apply the gates, and measure each qubit once to get +1 or −1. Each circuit run is repeated for 1,000 shots, and averaging gives the expectation value. For example, if Z₀Z₁ comes out +1 in 620 shots and −1 in 380, the estimate is (620 − 380) / 1,000 = 0.24, with an error of about ±0.03.
+
 **"Why not run on real hardware?"**
 One noisy run at 8 blocks is 16,100 circuit runs, times the shots for each. That's the obvious next step, and it's the first limitation on slide 18.
 

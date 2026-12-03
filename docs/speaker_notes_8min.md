@@ -7,7 +7,8 @@ For the same 24-slide deck as the 10-minute version. The slides don't change, on
 - **The split:** about 2:20 for background and setup (slides 1–8), about 4:20 for results (slides 9–17), and about 35 seconds to close (slides 18–19).
 - Slides 2, 4, 7, 11 and 16 are "pass-through" slides: one sentence, then move on.
 - Appendix slides 22–24 are for Q&A only.
-- *Dec 2 evening fixes:* slide 5 ("the proof"), slide 6 (0.05, not 10⁻²), slide 8 (one line on what the Heisenberg chain is), slide 12 (Gaussian beats uniform, but zero has the lowest Adam loss), slide 19 (the shot saving had no device noise). Q&A sheet: `claude/qa-prep-dec3.md`.
+- *Dec 2 evening fixes:* slide 5 ("the proof"), slide 6 (0.05, not 10⁻²), slide 8 (one line on what the Heisenberg chain is), slide 12 (Gaussian beats uniform, but zero has the lowest Adam loss), slide 19 (the shot saving had no device noise). Q&A sheet: `docs/qa_prep_dec3.md`.
+- *Dec 3:* added the 387 calculation under slide 14, for Q&A only (not spoken).
 
 | Part | Slides | Time |
 |---|---|---|
@@ -78,6 +79,21 @@ My explanation is that a near-identity start lets fewer noisy gates affect each 
 **14 · Q3: What does it cost in measurements?** [0:25]
 On real hardware, every gradient is estimated from repeated measurements, called shots. To reach 70 percent of the target energy, Gaussian needs 6.3 million shots and uniform needs 24 million. That's 3.8 times fewer.
 
+> **If asked: where does "387 circuit runs per step" come from?** *(Q&A only, don't say this in the talk)*
+>
+> | Step | Count | Result |
+> |---|---|---|
+> | 1. Weights | 8 qubits × 4 blocks × 2 rotations (RX, RY) | **64** |
+> | 2. Shifted circuits | 2 per weight (shift up, shift down) = 64 × 2 | **128** |
+> | 3. Add the unshifted circuit | to measure the current energy: 128 + 1 | **129** |
+> | 4. Measurement settings | X, Y and Z, because a shot measures each qubit in only one basis: 3 × 129 | **387** |
+>
+> - Formula: 3 × (2P + 1), with P = 64.
+> - Each setting gives all 7 neighbour terms of its type (all XX, all YY or all ZZ) from the same shots.
+> - Each run uses 1,000 shots, so one step is 387 × 1,000 = **387,000 shots**.
+> - Check: 6.3M ÷ 387,000 ≈ 16 steps for Gaussian. 24M ÷ 387,000 ≈ 62 steps for uniform.
+> - **Say:** "64 weights, two shifted runs each plus one unshifted run, makes 129. Each is measured in three settings, X, Y and Z. So that's 387."
+
 **15 · Q4: Does Adam make the initialization irrelevant?** [0:25]
 Q4: doesn't Adam fix this?
 - **Without noise:** mostly yes. Uniform with Adam catches up.
@@ -110,7 +126,7 @@ Thank you, I'm happy to take questions.
 - **Slide 11:** the 392-qubit argument, two features per qubit, MSE loss.
 - **Slide 12:** the 44–47% starting accuracy.
 - **Slide 13:** the FakeManila name and the light-cone wording.
-- **Slide 14:** 8 qubits and 387 circuit runs per step.
+- **Slide 14:** 8 qubits and 387 circuit runs per step (calculation in the box under slide 14).
 - **Slide 15:** uniform's fragile Adam solution (−7.37 without noise, −1.73 with it).
 - **Slide 17:** the 0.73× figure for strongly entangling layers.
 - **Slide 18:** zero init is stuck only on Heisenberg, and Cerezo et al. on classical simulability.
