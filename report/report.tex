@@ -52,29 +52,15 @@ Quantum machine learning, quantum neural networks, parameter initialization, bar
 
 % ============================================================================
 \section{Introduction}
-\todo{[~450 words, 3 paragraphs + contribution list]
-\textbf{P1, problem.} A variational quantum circuit (VQC)~\cite{cerezo2021vqa} is trained like a neural network: rotation angles are the weights, a measured average is the output. Define in one clause each, with a citation: the output is the average of $\pm1$ readings over repeated runs called shots, error $\sim1/\sqrt{\text{shots}}$~\cite{nielsen2010quantum}; a barren plateau is when gradient variance falls like $2^{-N}$ in the number of qubits $N$~\cite{mcclean2018barren}, so the circuit loses its gradient as it gets \emph{wider}, not deeper. Number for scale: at 15 qubits a typical gradient is about 0.005, which needs roughly 33,000 shots per weight per step to resolve. QNN classifiers inherit the problem~\cite{thanasilp2023subtleties}, and so do global cost functions~\cite{cerezo2021cost} and hardware noise~\cite{wang2021noise}.
-\textbf{P2, the method.} Deep learning fixed its version partly by initialization (Xavier~\cite{glorot2010understanding}, He~\cite{he2015delving}). Zhang et al.~\cite{zhang2022escaping} do the same for VQCs: a small Gaussian start whose variance shrinks with depth, with a proof that the starting gradient does not vanish with $N$. They test it on a Heisenberg spin chain and a LiH molecule only, with noise modelled as Gaussian noise on gradients, and with plain GD and Adam on physics tasks.
-\textbf{P3, gap.} Open questions for an ML reader: does it help on an ML task, does it survive real device noise, does Adam make it irrelevant, does it work for other circuits? Frame them as Q1--Q5 (same as the talk).
-\textbf{Contributions} (the guidance asks the report to emphasise its ``contribution''; use an itemize):
-(i) an independent reproduction of the paper's gradient-scaling and training results (Q1, Q2);
-(ii) the first test, to our knowledge, on a deep QNN classifier where every initialization starts at chance (Q2);
-(iii) a calibrated device-noise study, on both the paper's task and the classifier, plus a hardware-cost study in shots and wall-clock time (Q3);
-(iv) the Adam question with and without noise (Q4);
-(v) a six-circuit comparison showing the benefit is circuit-specific (Q5).
-End with one sentence on the paper's layout.}
-
-% NO BACKGROUND SECTION (decided Dec 4). Each quantum term is defined ONCE, in a short clause with a
-% citation, where it first appears (REPORT_PLAN.md, Section 4 table). ~15 words per term, ~100 in total.
-
-% ============================================================================
-\section{Related Work}
-\todo{[~200 words] Group, don't list.
-(a) Initialization: identity-block initialization~\cite{grant2019initialization}; Gaussian initialization~\cite{zhang2022escaping}, the paper studied here.
-(b) Initialization for QNN classifiers: a 2026 benchmark~\cite{rahman2026benchmarking} used two-layer circuits, where it found no severe barren plateau, and no hardware noise.
-(c) Noise: noise itself causes barren plateaus~\cite{wang2021noise}; the closest noise-plus-initialization study uses idealized depolarizing noise and a different small-angle start~\cite{shen2026initialization}.
-(d) Caveat: circuits that provably avoid barren plateaus may be classically simulable~\cite{cerezo2023simulability}.
-Close with one sentence on where this report sits: calibrated device noise $\times$ deep classifier $\times$ optimizer choice.}
+% Dec 6 (Kazi): Related Work is merged into the Introduction (paragraph P3). There is no separate Related Work section.
+% Intro = P1 problem, P2 promise, P3 prior work and the gap, P4 the question, then the contribution bullets.
+\todo{[~550 words, 4 paragraphs + contribution list. No result numbers (the abstract has them).]
+\textbf{P1, the problem (~140).} A variational quantum circuit (VQC)~\cite{cerezo2021vqa} is trained like a neural network: rotation angles are the weights, a measured average over repeated runs (shots) is the output~\cite{nielsen2010quantum}. Barren plateau: with random initial angles the gradient variance falls like $2^{-N}$ in the number of qubits $N$~\cite{mcclean2018barren}, so the circuit loses its gradient as it gets \emph{wider}, not deeper. A vanishing gradient cannot be resolved from a finite number of shots. QNN classifiers inherit the problem~\cite{thanasilp2023subtleties}. End: the starting point of training decides whether a VQC can be trained at all.
+\textbf{P2, the promise (~110).} Deep learning eased its version partly by initialization: Xavier~\cite{glorot2010understanding} and He~\cite{he2015delving} scale the initial weights to the architecture. Zhang et al.~\cite{zhang2022escaping} propose the quantum counterpart: a zero-mean Gaussian start whose variance shrinks with depth, with a lower bound on the starting gradient that does not depend on $N$. End: a guarantee on the starting gradient is not a guarantee on training.
+\textbf{P3, prior work and the gap (~170, merged from Related Work).} Lead with the idea, not the author. (a) Barren plateaus have three known causes: random deep circuits~\cite{mcclean2018barren}, global cost functions~\cite{cerezo2021cost}, and hardware noise~\cite{wang2021noise}; initialization targets the first. (b) Other initializations: identity blocks~\cite{grant2019initialization}. The original study evaluates its rule on a Heisenberg chain and the LiH molecule, models noise as Gaussian noise added to gradients, and trains with GD and Adam on these physics tasks~\cite{zhang2022escaping}. (c) Closest work, each stated as good work then the one thing it does not do: a benchmark of initializations for QNN classifiers uses shallow circuits without a severe plateau and no hardware noise~\cite{rahman2026benchmarking}; the closest noise-plus-initialization study uses idealized depolarizing noise and a different small-angle start~\cite{shen2026initialization}. VERIFY (b)--(c) against the papers before writing. (d) The gap in one sentence: none tests a depth-scaled initialization on a deep classifier under calibrated device noise with both GD and Adam.
+\textbf{P4, the question (~90).} The bound speaks only about the noiseless gradient at the start. Practical use adds five conditions, one sentence each, each mapped to one experiment: real data (classifier), device noise (noisy hardware simulation), finite measurements (shot and wall-clock cost), adaptive optimizers (Adam), circuit choice (six designs). End: this work tests the initialization under each condition.
+\textbf{Contributions (~70, bullets, no numbers):} (i) an independent reproduction of the gradient-scaling and training results; (ii) a test on a deep VQC classifier for MNIST where every initialization starts at chance; (iii) an evaluation under noisy hardware simulation with calibrated IBM noise models, with the cost in shots and wall-clock time; (iv) the interaction with Adam, with and without noise; (v) a comparison across six circuit designs showing where the benefit stops.
+The classical-simulability caveat~\cite{cerezo2023simulability} is NOT here any more: it goes in the limitations sentence at the end of the results.}
 
 % ============================================================================
 \section{Method Under Study}
@@ -282,7 +268,7 @@ Limitations, one sentence each:
 (b) device noise is simulated with calibrated models, only up to 7 qubits and without shot noise; no real-hardware run;
 (c) small seed counts (3--5), so report the per-seed win counts rather than significance tests;
 (d) Theorem 4.2 and the LiH experiment were not reproduced;
-(e) circuits that start near the identity may be classically simulable~\cite{cerezo2023simulability}, an open question for this whole line of work.
+(e) circuits that start near the identity may be classically simulable~\cite{cerezo2023simulability}, an open question for this whole line of work (moved here from Related Work, Dec 6).
 Negative results are fine to state plainly (the guidance says so): Adam without noise, zero init on the classifier, Q5.}
 
 % ============================================================================

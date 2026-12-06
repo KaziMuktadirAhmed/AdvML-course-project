@@ -4,7 +4,7 @@
 ENGI 9882 final report, IEEE Transactions template, 6 pages including references. Due Mon Dec 7.
 
 How to use this file:
-- **The paragraphs are listed in the order we write them** (Dec 6), not the order they appear in the report. Each step says where the paragraph goes. Methodology and Conclusion come first, then Results, Problem Setting, Related Work, Introduction, and the abstract last. Lead-ins are written after the paragraphs they introduce.
+- **The paragraphs are listed in the order we write them** (Dec 6), not the order they appear in the report. Each step says where the paragraph goes. Methodology and Conclusion come first, then Results, Problem Setting, the Introduction (which now includes the prior work), and the abstract last. Lead-ins are written after the paragraphs they introduce.
 - One block per paragraph. Each block gives the paragraph's **job** in the story, its **key points**, the **numbers** (checked against the result files), the **citations**, and the **hand-off** line that leads into the next paragraph.
 - Write the paragraph, then send it to Claude to polish. Tick the box when it's in Overleaf.
 - Word counts are targets. The whole text must stay near **3,400 words**, or the report goes past 6 pages (space test, Dec 5).
@@ -20,12 +20,12 @@ The report tells one story: **a guarantee on paper, tested against practice, one
 | Act | Where | What the reader learns |
 |---|---|---|
 | **Setup: the problem** | I-P1 | VQCs lose their gradient as they grow wider. Where training starts decides whether it can succeed. |
-| **The promise** | I-P2, IV-B | A depth-scaled Gaussian initialization comes with a proof that the starting gradient survives. |
-| **The question** | I-P3, II-P4 | A proof about the starting gradient is not a promise about training. Does it hold under the conditions a practitioner meets? |
-| **Rising action: five stress tests, each more realistic** | V-B → V-G | 1. Check the guarantee itself (V-B). 2. Reproduce the paper's success (V-C). 3. Move to a real ML task (V-D). 4. Add device noise (V-E). 5. Count the hardware cost (V-F). |
-| **Climax: the strongest result** | V-E, V-G | Under noise the advantage *grows* with depth, and Adam, the obvious fix, cannot remove it. |
-| **Twist: the limit** | V-H | The benefit belongs to the paper's circuit. It does not transfer to every design. |
-| **Resolution** | VI | A useful default for the circuit family it was derived for, with a known scope, not a universal remedy. |
+| **The promise** | I-P2, III-B | A depth-scaled Gaussian initialization comes with a proof that the starting gradient survives. |
+| **The question** | I-P3, I-P4 | A proof about the starting gradient is not a promise about training. Does it hold under the conditions a practitioner meets? |
+| **Rising action: five stress tests, each more realistic** | IV-B → IV-G | 1. Check the guarantee itself (IV-B). 2. Reproduce the paper's success (IV-C). 3. Move to a real ML task (IV-D). 4. Add device noise (IV-E). 5. Count the hardware cost (IV-F). |
+| **Climax: the strongest result** | IV-E, IV-G | Under noise the advantage *grows* with depth, and Adam, the obvious fix, cannot remove it. |
+| **Twist: the limit** | IV-H | The benefit belongs to the paper's circuit. It does not transfer to every design. |
+| **Resolution** | V | A useful default for the circuit family it was derived for, with a known scope, not a universal remedy. |
 
 **Rule for every Results subsection:** open with the question it answers, say what we ran, point to the figure, give the numbers, state the answer in one sentence, then raise the next question. That last sentence is what carries the story forward.
 
@@ -35,49 +35,46 @@ The report tells one story: **a guarantee on paper, tested against practice, one
 
 | Step | Paragraph | Goes in | Words |
 |---|---|---|---|
-| 1 | IV-A-P1 | IV. Methodology › A. Model and Losses | 120 |
-| 2 | IV-B-P1 | IV. Methodology › B. Gaussian Initialization | 90 |
-| 3 | IV-B-P2 | IV. Methodology › B. Gaussian Initialization | 110 |
-| 4 | IV-C-P1 | IV. Methodology › C. Training and Gradient Estimation | 90 |
-| 5 | IV-Lead-in | IV. Methodology | 25 |
-| 6 | VI-P1 | VI. Conclusion | 150 |
-| 7 | V-A-P1 | V. Simulation Results › A. Simulation Settings | 130 |
-| 8 | V-A-P2 | V. Simulation Results › A. Simulation Settings | 120 |
-| 9 | V-B-P1 | V. Simulation Results › B. Gradient Magnitude at Initialization | 200 |
-| 10 | V-C-P1 | V. Simulation Results › C. Training on the Heisenberg Task | 200 |
-| 11 | V-D-P1 | V. Simulation Results › D. Training the VQC Classifier | 100 |
-| 12 | V-D-P2 | V. Simulation Results › D. Training the VQC Classifier | 150 |
-| 13 | V-E-P1 | V. Simulation Results › E. Robustness to Device Noise | 150 |
-| 14 | V-E-P2 | V. Simulation Results › E. Robustness to Device Noise | 120 |
-| 15 | V-F-P1 | V. Simulation Results › F. Measurement and Wall-Clock Cost | 150 |
-| 16 | V-G-P1 | V. Simulation Results › G. Interaction with Adaptive Optimizers | 150 |
-| 17 | V-H-P1 | V. Simulation Results › H. Dependence on Circuit Design | 110 |
-| 18 | V-H-P2 | V. Simulation Results › H. Dependence on Circuit Design | 40 |
-| 19 | V-Lead-in | V. Simulation Results | 40 |
-| 20 | III-P1 | III. Problem Setting | 90 |
-| 21 | III-P2 | III. Problem Setting | 100 |
-| 22 | III-P3 | III. Problem Setting | 80 |
-| 23 | III-Lead-in | III. Problem Setting | 30 |
-| 24 | II-P1 | II. Related Work | 70 |
-| 25 | II-P2 | II. Related Work | 80 |
-| 26 | II-P3 | II. Related Work | 90 |
-| 27 | II-P4 | II. Related Work | 60 |
-| 28 | I-P1 | I. Introduction | 150 |
-| 29 | I-P2 | I. Introduction | 130 |
-| 30 | I-P3 | I. Introduction | 130 |
-| 31 | I-Contributions | I. Introduction | 70 |
-| 32 | Abstract | Abstract | 180 |
-| 33 | Code availability, captions, keywords | end of report, figures | — |
+| 1 | III-A-P1 | III. Methodology › A. Model and Losses | 120 |
+| 2 | III-B-P1 | III. Methodology › B. Gaussian Initialization | 90 |
+| 3 | III-B-P2 | III. Methodology › B. Gaussian Initialization | 110 |
+| 4 | III-C-P1 | III. Methodology › C. Training and Gradient Estimation | 90 |
+| 5 | III-Lead-in | III. Methodology | 25 |
+| 6 | V-P1 | V. Conclusion | 150 |
+| 7 | IV-A-P1 | IV. Simulation Results › A. Simulation Settings | 130 |
+| 8 | IV-A-P2 | IV. Simulation Results › A. Simulation Settings | 120 |
+| 9 | IV-B-P1 | IV. Simulation Results › B. Gradient Magnitude at Initialization | 200 |
+| 10 | IV-C-P1 | IV. Simulation Results › C. Training on the Heisenberg Task | 200 |
+| 11 | IV-D-P1 | IV. Simulation Results › D. Training the VQC Classifier | 100 |
+| 12 | IV-D-P2 | IV. Simulation Results › D. Training the VQC Classifier | 150 |
+| 13 | IV-E-P1 | IV. Simulation Results › E. Robustness to Device Noise | 150 |
+| 14 | IV-E-P2 | IV. Simulation Results › E. Robustness to Device Noise | 120 |
+| 15 | IV-F-P1 | IV. Simulation Results › F. Measurement and Wall-Clock Cost | 150 |
+| 16 | IV-G-P1 | IV. Simulation Results › G. Interaction with Adaptive Optimizers | 150 |
+| 17 | IV-H-P1 | IV. Simulation Results › H. Dependence on Circuit Design | 110 |
+| 18 | IV-H-P2 | IV. Simulation Results › H. Dependence on Circuit Design | 40 |
+| 19 | IV-Lead-in | IV. Simulation Results | 40 |
+| 20 | II-P1 | II. Problem Setting | 90 |
+| 21 | II-P2 | II. Problem Setting | 100 |
+| 22 | II-P3 | II. Problem Setting | 80 |
+| 23 | II-Lead-in | II. Problem Setting | 30 |
+| 24 | I-P1 | I. Introduction | 140 |
+| 25 | I-P2 | I. Introduction | 110 |
+| 26 | I-P3 | I. Introduction | 170 |
+| 27 | I-P4 | I. Introduction | 90 |
+| 28 | I-Contributions | I. Introduction | 70 |
+| 29 | Abstract | Abstract | 180 |
+| 30 | Code availability, captions, keywords | end of report, figures | — |
 
 ---
 
-## Part: IV. Methodology (~400 words, lead-in + 3 subsections, Eqs. 1–6). **Formulas and the theorem only (Dec 6)**
+## Part: III. Methodology (~400 words, lead-in + 3 subsections, Eqs. 1–6). **Formulas and the theorem only (Dec 6)**
 
 *Methodology first: it fixes the notation and the promise every later section refers to.*
 
-**Rule (Kazi, Dec 6): this section holds only the formulation and the theorem under study, as symbols. No numerical values.** The worked numbers (γ² = 1/160 and 1/80, L = 18, the 526× variance ratio, the bound values, 42 terms, E₀, 387 circuit evaluations, Adam's β values) now sit in **Step 7–8 (V-A Settings, Table I)** and **Step 9 (V-B)**.
+**Rule (Kazi, Dec 6): this section holds only the formulation and the theorem under study, as symbols. No numerical values.** The worked numbers (γ² = 1/160 and 1/80, L = 18, the 526× variance ratio, the bound values, 42 terms, E₀, 387 circuit evaluations, Adam's β values) now sit in **Step 7–8 (IV-A Settings, Table I)** and **Step 9 (IV-B)**.
 
-**Narrative job:** turn Section III's plain-language model into the formal object the theorem talks about, state the promise precisely (the rule and its guarantee), and say what the promise does *not* cover. That last part sets up every extension in Section V.
+**Narrative job:** turn Section II's plain-language model into the formal object the theorem talks about, state the promise precisely (the rule and its guarantee), and say what the promise does *not* cover. That last part sets up every extension in Section IV.
 
 **Fixed notation (use these and nothing else):**
 - θ for the angles and P for the number of angles.
@@ -88,38 +85,38 @@ The report tells one story: **a guarantee on paper, tested against practice, one
 
 **Subsection: A. Model and Losses**
 
-### Step 1 · IV-A-P1
-*Goes in: IV. Methodology › A. Model and Losses*
+### Step 1 · III-A-P1
+*Goes in: III. Methodology › A. Model and Losses*
 
-- [ ] **Step 1 · IV-A-P1 (~120 words), Eqs. (1)–(3)**
+- [ ] **Step 1 · III-A-P1 (~120 words), Eqs. (1)–(3)**
   - **Job:** one equation covers both tasks, so the reader sees they are the same object.
   - **Key points:**
-    - **Eq. (1):** f(θ) = Tr[O V(θ) ρ_in V(θ)†]. You prepare ρ_in, run the circuit V(θ), and measure O. This is the original study's Eq. (1); cite it.
+    - **Eq. (1):** f(θ) = Tr[O IV(θ) ρ_in IV(θ)†]. You prepare ρ_in, run the circuit IV(θ), and measure O. This is the original study's Eq. (1); cite it.
     - **Gate convention**, one sentence: R_P(θ) = e^{−iθP}, as in the original study.
     - **Heisenberg task:** ρ_in = |0…0⟩ and O = H of **Eq. (2)**, an open chain. The loss is the energy f(θ).
     - **Classifier:** ρ_in = ρ(x) encodes image x, and O = Z₁. The prediction is sign f(x; θ). The loss is the MSE of **Eq. (3)** against labels y ∈ {−1, +1}.
     - **Define S:** the number of qubits one measured term acts on.
-  - **No numbers:** 42 terms and E₀ = −25.67 go in V-A and Table I.
+  - **No numbers:** 42 terms and E₀ = −25.67 go in IV-A and Table I.
   - **Hand-off:** S and the circuit depth decide the initialization.
 
 **Subsection: B. Gaussian Initialization**
 
-### Step 2 · IV-B-P1
-*Goes in: IV. Methodology › B. Gaussian Initialization*
+### Step 2 · III-B-P1
+*Goes in: III. Methodology › B. Gaussian Initialization*
 
-- [ ] **Step 2 · IV-B-P1 · The rule (~90 words), Eq. (4)**
+- [ ] **Step 2 · III-B-P1 · The rule (~90 words), Eq. (4)**
   - **Key points:**
     - **Eq. (4):** θⱼ ~ N(0, γ²), drawn independently, with γ² = 1/(4S(L+2)).
     - **Define L in words:** the number of rotation layers before the final two.
     - **Analogy:** as with Xavier and He, the architecture sets the variance. A deeper circuit gets a narrower start. Cite Glorot 2010 and He 2015.
     - **Intuition, one sentence:** small angles start every gate near the identity, so each measured term at first depends on only a few gates.
-  - **No numbers:** γ² = 1/160 and 1/80, L = 18 and the 526× ratio go in V-A and Table I.
+  - **No numbers:** γ² = 1/160 and 1/80, L = 18 and the 526× ratio go in IV-A and Table I.
   - **Hand-off:** "The rule comes with a guarantee."
 
-### Step 3 · IV-B-P2
-*Goes in: IV. Methodology › B. Gaussian Initialization*
+### Step 3 · III-B-P2
+*Goes in: III. Methodology › B. Gaussian Initialization*
 
-- [ ] **Step 3 · IV-B-P2 · The guarantee and what it leaves out (~110 words), Eq. (5)**
+- [ ] **Step 3 · III-B-P2 · The guarantee and what it leaves out (~110 words), Eq. (5)**
   - **Key points:**
     - **Eq. (5), Theorem 4.1 of the original study:** E_θ‖∇f‖² ≥ L / (S^S (L+2)^{S+1}) · Tr[σ′ρ_in]², for one measured Pauli term σ on S qubits. Here σ′ replaces each non-identity Pauli in σ by Z, and the expectation is over the initialization.
     - **Three points, in words only:**
@@ -128,28 +125,28 @@ The report tells one story: **a guarantee on paper, tested against practice, one
       3. The bound decays like S^−S, so it needs local measurements.
     - **Corollary 4.3**, one sentence: with gradients estimated from finitely many measurements, the expected squared gradient keeps a (1 − ε) fraction of its noiseless value once enough measurements are used.
     - **End on what the theory does not cover:** device noise, the optimizer and other circuit designs.
-  - **No numbers:** the bound value 5.6×10⁻⁴ goes in V-B (Step 9).
-  - **Hand-off:** these gaps are what Section V tests.
+  - **No numbers:** the bound value 5.6×10⁻⁴ goes in IV-B (Step 9).
+  - **Hand-off:** these gaps are what Section IV tests.
 
 **Subsection: C. Training and Gradient Estimation**
 
-### Step 4 · IV-C-P1
-*Goes in: IV. Methodology › C. Training and Gradient Estimation*
+### Step 4 · III-C-P1
+*Goes in: III. Methodology › C. Training and Gradient Estimation*
 
-- [ ] **Step 4 · IV-C-P1 (~90 words), Eq. (6)**
+- [ ] **Step 4 · III-C-P1 (~90 words), Eq. (6)**
   - **Key points:**
     - **Eq. (6), the parameter-shift rule** in the gate convention above: ∂f/∂θⱼ = f(θ + (π/4)eⱼ) − f(θ − (π/4)eⱼ). It is exact, not a finite difference. Cite the original study's Eq. (2) and Schuld 2019.
     - **Cost in symbols:** two circuit evaluations per angle, so one gradient of P angles costs 2P evaluations, each repeated over many shots.
     - **Updates:**
       - GD: θ ← θ − η∇ℒ.
       - Adam rescales each component by running estimates of its mean and magnitude. Cite Kingma & Ba.
-    - **Key sentence for V-F:** both optimizers use the same gradients, so a step costs the same for either optimizer and every initialization. The initialization changes how many steps are needed, not the cost of a step.
-  - **No numbers:** η = 0.01, β₁, β₂, ε, the 387 evaluations per step, and which runs used exact vs parameter-shift gradients all go in V-A and Table I.
+    - **Key sentence for IV-F:** both optimizers use the same gradients, so a step costs the same for either optimizer and every initialization. The initialization changes how many steps are needed, not the cost of a step.
+  - **No numbers:** η = 0.01, β₁, β₂, ε, the 387 evaluations per step, and which runs used exact vs parameter-shift gradients all go in IV-A and Table I.
 
-### Step 5 · IV-Lead-in
-*Goes in: IV. Methodology*
+### Step 5 · III-Lead-in
+*Goes in: III. Methodology*
 
-- [ ] **Step 5 · IV-Lead-in (~25 words)**
+- [ ] **Step 5 · III-Lead-in (~25 words)**
   - **Key points:** this section states the model and losses, then the Gaussian initialization and its guarantee, then how gradients are estimated and used.
 
 **Corrections kept from the Dec 6 check:**
@@ -159,16 +156,16 @@ The report tells one story: **a guarantee on paper, tested against practice, one
 
 ---
 
-## Part: VI. Conclusion (~150 words, 1 paragraph). **Claims checked Dec 6** against REPORT_PLAN §3
+## Part: V. Conclusion (~150 words, 1 paragraph). **Claims checked Dec 6** against REPORT_PLAN §3
 
 *Conclusion second, while the claims list is fresh: it pins down what Results must support.*
 
 **Narrative job:** close the arc. Promise → tested → where it holds → where it stops → what's next. No numbers, no p-values, nothing new.
 
-### Step 6 · VI-P1
-*Goes in: VI. Conclusion*
+### Step 6 · V-P1
+*Goes in: V. Conclusion*
 
-- [ ] **Step 6 · VI-P1 (~150 words)**
+- [ ] **Step 6 · V-P1 (~150 words)**
   1. **Restate the question (1 sentence):** whether a guarantee on the starting gradient of a VQC translates into trainability under the conditions of practical use.
   2. **What held (2–3 sentences), each true as stated:**
      - The guarantee holds in simulation, and the original training results reproduce.
@@ -180,26 +177,26 @@ The report tells one story: **a guarantee on paper, tested against practice, one
      - The gradient benefit is tied to the circuit family the rule was derived for. Strongly entangling layers gain nothing.
      - ⚠ Don't write "Adam removes the advantage". Without noise, Gaussian still has lower classifier MSE than uniform in 5 of 5 seeds. "Largely closes" is accurate.
   4. **Take-away (1 sentence):** Gaussian initialization is a sound default for the circuit family it was derived for, especially with plain gradient descent or on noisy devices, but not a general remedy for barren plateaus.
-  5. **Future work (1–2 sentences, directions only, each tied to a limitation stated in V-H):**
+  5. **Future work (1–2 sentences, directions only, each tied to a limitation stated in IV-H):**
      - a real hardware run (we only simulated noise);
      - noisy simulation at more qubits (we stopped at 7);
-     - initialization rules for other circuit families (from V-H);
-     - richer readouts or encodings to close the gap to logistic regression (from V-D).
+     - initialization rules for other circuit families (from IV-H);
+     - richer readouts or encodings to close the gap to logistic regression (from IV-D).
      - Write "will test" or "could extend". Never "will generalize".
-  - **Don't:** repeat numbers from the abstract, introduce anything not in Section V, or reuse the abstract's sentences word for word.
+  - **Don't:** repeat numbers from the abstract, introduce anything not in Section IV, or reuse the abstract's sentences word for word.
 
 ---
 
-## Part: V. Simulation Results (~1,600 words, lead-in + A–H)
+## Part: IV. Simulation Results (~1,600 words, lead-in + A–H)
 
 *Results next: the facts are fixed, and each subsection follows the same pattern. Lead-in last, once the subsections exist.*
 
 **Subsection: A. Simulation Settings (~250 words, Table I)**
 
-### Step 7 · V-A-P1
-*Goes in: V. Simulation Results › A. Simulation Settings*
+### Step 7 · IV-A-P1
+*Goes in: IV. Simulation Results › A. Simulation Settings*
 
-- [ ] **Step 7 · V-A-P1 · Settings and baselines (~130 words)**
+- [ ] **Step 7 · IV-A-P1 · Settings and baselines (~130 words)**
   - **Key points:**
     - Point to **Table I** for every parameter. Don't repeat the table in prose.
     - **Data:** MNIST 3 vs 8, 11,982 training and 1,984 test images. PCA fitted on training images only, 30 features (73% of the variance), scaled to [0, π]. Raw pixels would need 392 qubits.
@@ -215,10 +212,10 @@ The report tells one story: **a guarantee on paper, tested against practice, one
       - Classifier (S = 1): γ² = 1/80.
       - Heisenberg at N = 15: 42 terms, E₀ = −25.67.
 
-### Step 8 · V-A-P2
-*Goes in: V. Simulation Results › A. Simulation Settings*
+### Step 8 · IV-A-P2
+*Goes in: IV. Simulation Results › A. Simulation Settings*
 
-- [ ] **Step 8 · V-A-P2 · Protocol and software (~120 words)**
+- [ ] **Step 8 · IV-A-P2 · Protocol and software (~120 words)**
   - **Key points:**
     - Each initialization uses the same data and the same seeds. Error bars are SD across seeds.
     - Comparisons are reported as **k of n seeds**: 5 seeds noiseless, 3 under noise. The seed counts are too small for significance tests.
@@ -230,10 +227,10 @@ The report tells one story: **a guarantee on paper, tested against practice, one
 
 **Subsection: B. Gradient Magnitude at Initialization (~200 words, Fig. 2). *Stress test 1: does the guarantee hold?***
 
-### Step 9 · V-B-P1
-*Goes in: V. Simulation Results › B. Gradient Magnitude at Initialization*
+### Step 9 · IV-B-P1
+*Goes in: IV. Simulation Results › B. Gradient Magnitude at Initialization*
 
-- [ ] **Step 9 · V-B-P1 (~200 words)**
+- [ ] **Step 9 · IV-B-P1 (~200 words)**
   - **Opening question:** does Gaussian initialization keep the starting gradient from vanishing as qubits are added?
   - **What we ran:** Heisenberg loss, 20 blocks, 4–14 qubits. Squared gradient norm per parameter at initialization, averaged over random draws.
   - **Fig. 2:**
@@ -250,10 +247,10 @@ The report tells one story: **a guarantee on paper, tested against practice, one
 
 **Subsection: C. Training on the Heisenberg Task (~200 words, Fig. 3). *Stress test 2: does it reproduce?***
 
-### Step 10 · V-C-P1
-*Goes in: V. Simulation Results › C. Training on the Heisenberg Task*
+### Step 10 · IV-C-P1
+*Goes in: IV. Simulation Results › C. Training on the Heisenberg Task*
 
-- [ ] **Step 10 · V-C-P1 (~200 words)**
+- [ ] **Step 10 · IV-C-P1 (~200 words)**
   - **Opening question:** does the larger gradient give faster training, as the original study reports?
   - **What we ran:** 15 qubits, 10 blocks, 100 steps, 5 seeds.
   - **Fig. 3, GD:**
@@ -264,14 +261,14 @@ The report tells one story: **a guarantee on paper, tested against practice, one
   - **With Adam:** uniform catches up and ends lower (−23.50 vs −22.97). The original Fig. 2 shows the same crossover.
   - **Answer:** the training result reproduces.
   - **Hand-off:** "These results concern a physics task. The question for machine learning is whether the same holds when the circuit is a classifier."
-  - **Confirmed Dec 6:** `gnorm0` in `e2_summary.csv` is the gradient **norm** (`plot_e2.py`). Squared, Gaussian vs uniform is about 69× (27.9² vs 3.36²). Quote the squared value, so it matches V-B and V-D.
+  - **Confirmed Dec 6:** `gnorm0` in `e2_summary.csv` is the gradient **norm** (`plot_e2.py`). Squared, Gaussian vs uniform is about 69× (27.9² vs 3.36²). Quote the squared value, so it matches IV-B and IV-D.
 
 **Subsection: D. Training the VQC Classifier (~250 words, Fig. 4 spread + Table II; no training-curve figure). *Stress test 3: a real ML task (first extension)***
 
-### Step 11 · V-D-P1
-*Goes in: V. Simulation Results › D. Training the VQC Classifier*
+### Step 11 · IV-D-P1
+*Goes in: IV. Simulation Results › D. Training the VQC Classifier*
 
-- [ ] **Step 11 · V-D-P1 · Before training (~100 words), Fig. 4 (output spread)**
+- [ ] **Step 11 · IV-D-P1 · Before training (~100 words), Fig. 4 (output spread)**
   - **Opening question:** what changes when the circuit is a classifier?
   - **Fig. 4**, the circuit output on all 1,984 test images before training:
     - Under **uniform** initialization, every image gives an output near 0. The spread across images is 0.011.
@@ -282,10 +279,10 @@ The report tells one story: **a guarantee on paper, tested against practice, one
   - Wording: Gaussian's output **responds to the input**. Don't say it starts better (its MSE before training is 1.09).
   - **Hand-off:** "Table II shows the consequence for training."
 
-### Step 12 · V-D-P2
-*Goes in: V. Simulation Results › D. Training the VQC Classifier*
+### Step 12 · IV-D-P2
+*Goes in: IV. Simulation Results › D. Training the VQC Classifier*
 
-- [ ] **Step 12 · V-D-P2 · Training (~150 words), Table II** (Dec 6: the 15-qubit training-curve figure is dropped. The only classifier training figure is the 5-qubit Fig. 6 in V-E. Give the 15-qubit numbers from Table II.)
+- [ ] **Step 12 · IV-D-P2 · Training (~150 words), Table II** (Dec 6: the 15-qubit training-curve figure is dropped. The only classifier training figure is the 5-qubit Fig. 6 in IV-E. Give the 15-qubit numbers from Table II.)
   - **With GD:**
     - Uniform stays at MSE ≈ 1 for all 100 steps and ends at 58.8%.
     - Gaussian reaches 82.5%, with lower test MSE than uniform in 5 of 5 seeds.
@@ -300,10 +297,10 @@ The report tells one story: **a guarantee on paper, tested against practice, one
 
 **Subsection: E. Robustness to Device Noise (~270 words, Figs. 5–6). *Stress test 4: noise. The climax.***
 
-### Step 13 · V-E-P1
-*Goes in: V. Simulation Results › E. Robustness to Device Noise*
+### Step 13 · IV-E-P1
+*Goes in: IV. Simulation Results › E. Robustness to Device Noise*
 
-- [ ] **Step 13 · V-E-P1 · Heisenberg under noise (~150 words), Fig. 5**
+- [ ] **Step 13 · IV-E-P1 · Heisenberg under noise (~150 words), Fig. 5**
   - **Opening question:** does the advantage survive device noise, which the theory ignores?
   - **What we ran:** 5 qubits, FakeManilaV2 noise model, GD, 1–8 blocks, 3 seeds. E₀ = −7.71.
   - **Fig. 5:**
@@ -313,13 +310,13 @@ The report tells one story: **a guarantee on paper, tested against practice, one
   - **Interpretation**, written as "consistent with", not proven: a near-identity start keeps each measured term dependent on few gates, so fewer noisy gates affect it.
   - **7 qubits** (FakeNairobiV2, 2 and 3 blocks), one sentence: gaps of 0.62 and 0.80, with about 10× smaller spread across seeds. So the 5-qubit result is not a fluke.
 
-### Step 14 · V-E-P2
-*Goes in: V. Simulation Results › E. Robustness to Device Noise*
+### Step 14 · IV-E-P2
+*Goes in: IV. Simulation Results › E. Robustness to Device Noise*
 
-- [ ] **Step 14 · V-E-P2 · The classifier under noise (~120 words), Fig. 6** (Dec 6: the only classifier training figure, used as is)
+- [ ] **Step 14 · IV-E-P2 · The classifier under noise (~120 words), Fig. 6** (Dec 6: the only classifier training figure, used as is)
   - **What we ran:** 5 qubits, 10 PCA features (49% of the variance), 4 blocks (40 weights), FakeManilaV2 noise model, GD and Adam, 100 steps, 3 seeds.
   - **Fig. 6** (`figures/s3c_noisy_classifier.pdf`, the original S3c figure, as is): test MSE over training in all four settings, GD and Adam, noise off (top row) and on (bottom row). Point the reader to the comparison between rows: noise slows uniform under GD, and Adam narrows the gap.
-  - Say once that this is the 5-qubit, 4-block classifier. The 15-qubit classifier of V-D is in Table II.
+  - Say once that this is the 5-qubit, 4-block classifier. The 15-qubit classifier of IV-D is in Table II.
   - **Results (full test set, step 100):**
     - **GD:** Gaussian 76.9% vs uniform 66.5% (MSE 0.790 vs 0.932), Gaussian better in 3 of 3 seeds. Uniform barely moves: test MSE 1.02 → 0.93 in 100 steps.
     - **Adam:** 85.4% vs 83.5% (MSE 0.664 vs 0.708), Gaussian lower MSE in 3 of 3 seeds.
@@ -334,10 +331,10 @@ The report tells one story: **a guarantee on paper, tested against practice, one
 
 **Subsection: F. Measurement and Wall-Clock Cost (~150 words, Fig. 7). *Stress test 5: hardware cost***
 
-### Step 15 · V-F-P1
-*Goes in: V. Simulation Results › F. Measurement and Wall-Clock Cost*
+### Step 15 · IV-F-P1
+*Goes in: IV. Simulation Results › F. Measurement and Wall-Clock Cost*
 
-- [ ] **Step 15 · V-F-P1 (~150 words)**
+- [ ] **Step 15 · IV-F-P1 (~150 words)**
   - **Opening question:** what does the initialization save in hardware terms? This is the course's "hardware performance" comparison.
   - **Key principle first:** the cost of one step is the same for every initialization, so savings come only from fewer steps.
   - **Shots (Fig. 7):**
@@ -352,12 +349,12 @@ The report tells one story: **a guarantee on paper, tested against practice, one
 
 **Subsection: G. Interaction with Adaptive Optimizers (~150 words, Fig. 8). *The obvious objection***
 
-### Step 16 · V-G-P1
-*Goes in: V. Simulation Results › G. Interaction with Adaptive Optimizers*
+### Step 16 · IV-G-P1
+*Goes in: IV. Simulation Results › G. Interaction with Adaptive Optimizers*
 
-- [ ] **Step 16 · V-G-P1 (~150 words)**
+- [ ] **Step 16 · IV-G-P1 (~150 words)**
   - **Opening question:** does Adam make initialization irrelevant? Adam divides each gradient by its running size, so even tiny gradients give full-size steps.
-  - **Without noise:** largely yes. Uniform catches up on both tasks (V-C, V-D).
+  - **Without noise:** largely yes. Uniform catches up on both tasks (IV-C, IV-D).
   - **With noise (Fig. 8):** no.
     - Adam shrinks the 8-block gap from 2.19 to **1.66**, but doesn't close it, and the gap still grows with depth.
     - These noisy runs used exact gradients, so the remaining gap is not caused by noisy gradient estimates.
@@ -369,10 +366,10 @@ The report tells one story: **a guarantee on paper, tested against practice, one
 
 **Subsection: H. Dependence on Circuit Design (~150 words, Fig. 9 + limitations). *The twist***
 
-### Step 17 · V-H-P1
-*Goes in: V. Simulation Results › H. Dependence on Circuit Design*
+### Step 17 · IV-H-P1
+*Goes in: IV. Simulation Results › H. Dependence on Circuit Design*
 
-- [ ] **Step 17 · V-H-P1 (~110 words), Fig. 9**
+- [ ] **Step 17 · IV-H-P1 (~110 words), Fig. 9**
   - **Opening question:** does the benefit transfer to other circuit designs?
   - **What we ran:** six designs on MNIST, 10 qubits, Adam, 200 steps, 3 seeds. One line each:
     1. the circuit from the original study;
@@ -391,33 +388,33 @@ The report tells one story: **a guarantee on paper, tested against practice, one
   - **Answer:** the variance rule was derived for one circuit family, and its benefit does not transfer automatically.
   - **Citations:** Schuld 2020 (strongly entangling), Pérez-Salinas 2020 (re-uploading).
 
-### Step 18 · V-H-P2
-*Goes in: V. Simulation Results › H. Dependence on Circuit Design*
+### Step 18 · IV-H-P2
+*Goes in: IV. Simulation Results › H. Dependence on Circuit Design*
 
-- [ ] **Step 18 · V-H-P2 · Limitations (~40 words)**
+- [ ] **Step 18 · IV-H-P2 · Limitations (~40 words)**
   - One sentence each, kept short:
     - noise is simulated, not run on hardware, and only up to 7 qubits;
     - seed counts are small (3–5);
     - the LiH experiment and Theorem 4.2 of the original study were not reproduced.
-  - The classical-simulability caveat goes here if it isn't in II-P4.
+  - **The classical-simulability caveat goes here** (Cerezo 2025), moved from the old Related Work section on Dec 6. One sentence: circuits that start near the identity may be classically simulable, an open question for this whole line of work.
 
-### Step 19 · V-Lead-in
-*Goes in: V. Simulation Results*
+### Step 19 · IV-Lead-in
+*Goes in: IV. Simulation Results*
 
-- [ ] **Step 19 · V-Lead-in (~40 words)**
+- [ ] **Step 19 · IV-Lead-in (~40 words)**
   - The section evaluates Gaussian initialization against uniform and zero initialization, on both tasks, in five stress tests of increasing realism. It ends where the benefit stops.
-  - One sentence for the course grader: which results reproduce the original study (V-B, V-C) and which extend it (V-D to V-H).
+  - One sentence for the course grader: which results reproduce the original study (IV-B, IV-C) and which extend it (IV-D to IV-H).
 
 ---
 
-## Part: III. Problem Setting (~300 words, lead-in + 3 paragraphs, Fig. 1). **No equations or symbols here.**
+## Part: II. Problem Setting (~300 words, lead-in + 3 paragraphs, Fig. 1). **No equations or symbols here.**
 
 *Problem Setting after Results: you now know exactly which terms the reader needs. Lead-in last.*
 
-### Step 20 · III-P1
-*Goes in: III. Problem Setting*
+### Step 20 · II-P1
+*Goes in: II. Problem Setting*
 
-- [ ] **Step 20 · III-P1 · The model (~90 words), Fig. 1**
+- [ ] **Step 20 · II-P1 · The model (~90 words), Fig. 1**
   - **Key points:**
     - Qubits are the model's units. N qubits are described by 2^N numbers, which is why laptop simulation stops at about 15–18 qubits.
     - Each **block** has two layers. First, controlled-Z (CZ) gates link each qubit to its neighbour in a ring; they make the qubits interact. Then every qubit gets two rotation gates, R_X and R_Y, with trainable angles.
@@ -425,89 +422,44 @@ The report tells one story: **a guarantee on paper, tested against practice, one
     - **Cite Fig. 1 in the text** ("as in Fig. 1").
   - **Fig. 1:** the circuit, one block with the encoding. Use `vqc_s2d_15q_1block`, redrawn in paper style if time allows.
 
-### Step 21 · III-P2
-*Goes in: III. Problem Setting*
+### Step 21 · II-P2
+*Goes in: II. Problem Setting*
 
-- [ ] **Step 21 · III-P2 · Output and cost (~100 words)**
+- [ ] **Step 21 · II-P2 · Output and cost (~100 words)**
   - **Key points:**
     - **Output:** measuring a qubit gives +1 or −1. The circuit's output is the average over repeated runs (shots), and its error shrinks like 1/√shots.
     - **Gradients:** backpropagation can't run on a quantum device, because the intermediate state can't be stored or copied. The parameter-shift rule gives the exact gradient from two extra circuit runs per weight. So P weights cost 2P circuit evaluations per step.
     - **Noise:** real devices add gate errors, decay of the quantum state (T₁, T₂) and readout errors. IBM publishes noise models calibrated from its chips, so their effect can be simulated.
   - **Citations:** Nielsen & Chuang, Schuld 2019 (parameter shift), Javadi-Abhari 2024 (Qiskit).
 
-### Step 22 · III-P3
-*Goes in: III. Problem Setting*
+### Step 22 · II-P3
+*Goes in: II. Problem Setting*
 
-- [ ] **Step 22 · III-P3 · Two tasks (~80 words)**
+- [ ] **Step 22 · II-P3 · Two tasks (~80 words)**
   - **Key points:**
     - **Heisenberg task (the original study's):** find the lowest-energy state of a chain of interacting spins. The loss is the energy, and the target is the known ground energy.
     - **MNIST task (ours):** separate handwritten 3s from 8s. Images are compressed by PCA, and each feature sets one rotation angle. The prediction is read from one qubit, with **no classical layers** after the circuit, so the circuit does all the learning.
     - One sentence on why both: the physics task links to the original study, and the ML task is the new test.
 
-### Step 23 · III-Lead-in
-*Goes in: III. Problem Setting*
+### Step 23 · II-Lead-in
+*Goes in: II. Problem Setting*
 
-- [ ] **Step 23 · III-Lead-in (~30 words)**
+- [ ] **Step 23 · II-Lead-in (~30 words)**
   - "In this work, a VQC refers to …". Then one sentence on what the section covers: the model, how it is evaluated and trained on a device, and the two tasks.
 
 ---
 
-## Part: II. Related Work (~300 words, 4 paragraphs)
-
-*Related Work after that. Verify the papers first (see the section note).*
-
-Tell it as a story: what the field knows → the closest work → what it leaves open → the gap. Lead with the idea, not the author. **Before writing P2–P4, verify each description against the paper itself.** Rahman 2026, Shen 2026, Grant 2019 and Wang 2021 are still unchecked.
-
-### Step 24 · II-P1
-*Goes in: II. Related Work*
-
-- [ ] **Step 24 · II-P1 · Causes of barren plateaus (~70 words)**
-  - **Key points:**
-    - The plateau has three known sources: random deep circuits (McClean 2018), global cost functions that measure many qubits at once (Cerezo 2021 cost), and hardware noise (Wang 2021).
-    - Initialization addresses only the first.
-    - Mention the second because it explains why the bound needs local measurements (IV-B).
-  - **Hand-off:** "Initialization targets the first cause."
-
-### Step 25 · II-P2
-*Goes in: II. Related Work*
-
-- [ ] **Step 25 · II-P2 · Initialization strategies (~80 words)**
-  - **Key points:**
-    - Identity-block initialization makes the circuit start as the identity (Grant 2019).
-    - The depth-scaled Gaussian adds a provable bound (Zhang 2022).
-    - Zhang et al. evaluate it on a Heisenberg spin chain and the LiH molecule. They model noise as Gaussian noise added to gradients, and train with GD and Adam on these physics tasks.
-  - **Hand-off:** what this evaluation leaves out (ML tasks, device noise).
-
-### Step 26 · II-P3
-*Goes in: II. Related Work*
-
-- [ ] **Step 26 · II-P3 · The closest lines of work (~90 words)**
-  - **Key points:**
-    - Benchmarks of mitigation strategies on image classifiers exist (Rahman 2026). Characterize them by what they use: shallow circuits, where no severe plateau appears, and no noise. Verify this.
-    - The closest study that combines noise and initialization (Shen 2026) uses idealized depolarizing noise and a different small-angle initialization. Verify this.
-    - State each as good work, then name the one thing it does not do.
-
-### Step 27 · II-P4
-*Goes in: II. Related Work*
-
-- [ ] **Step 27 · II-P4 · The gap and a caveat (~60 words)**
-  - **Key points:**
-    - The gap in one sentence: none of these studies tests a depth-scaled initialization on a deep classifier, under calibrated device noise, with both GD and Adam.
-    - Caveat: circuits that provably avoid barren plateaus may also be efficiently simulable classically (Cerezo 2025). This is an open question for the whole line of work, including this one.
-  - **Open:** decide whether the caveat stays here or moves to the Conclusion.
-
----
-
-## Part: I. Introduction (~480 words, 3 paragraphs + contribution list)
+## Part: I. Introduction (~550 words, 4 paragraphs + contribution list). **Related Work merged in (Dec 6)**
 
 *Introduction near the end: it promises what the report delivers, so write it once the report exists.*
 
-ICC rules: no arguments about prior work (those go to Section II), no result numbers (the abstract has them), no organization paragraph.
+**Dec 6: there is no separate Related Work section.** Prior work and the gap live in **I-P3**. This departs from the ICC rule (no prior-work argument in the introduction) on purpose: the report has 6 pages. For a later ICC submission, I-P3 lifts out into its own section again.
+Still: no result numbers in the introduction (the abstract has them), and no organization paragraph.
 
-### Step 28 · I-P1
+### Step 24 · I-P1
 *Goes in: I. Introduction*
 
-- [ ] **Step 28 · I-P1 · The problem (~150 words)**
+- [ ] **Step 24 · I-P1 · The problem (~140 words)**
   - **Job:** establish the stakes in ML terms. End on "the starting point decides trainability".
   - **Key points:**
     - A variational quantum circuit (VQC) is a parameterized quantum circuit trained like a neural network. Rotation angles are the weights, and a measured average is the output. Define "measured average over repeated runs (shots)" here in one clause.
@@ -519,37 +471,54 @@ ICC rules: no arguments about prior work (those go to Section II), no result num
   - **Citations:** Cerezo 2021 (VQA review), McClean 2018, Thanasilp 2023, Nielsen & Chuang (shots).
   - **Hand-off:** "Where training starts therefore decides whether a VQC can be trained at all."
 
-### Step 29 · I-P2
+### Step 25 · I-P2
 *Goes in: I. Introduction*
 
-- [ ] **Step 29 · I-P2 · The promise (~130 words)**
+- [ ] **Step 25 · I-P2 · The promise (~110 words)**
   - **Job:** introduce the object of study as a principled fix, by analogy to deep learning.
   - **Key points:**
     - In deep learning, the analogous problem was eased partly by initialization. Xavier and He scale the initial weights to the architecture.
     - Zhang et al. propose the quantum counterpart. Each angle is drawn from a zero-mean Gaussian whose variance shrinks with circuit depth.
     - They prove a lower bound on the expected squared gradient norm at initialization that **does not depend on the number of qubits**.
     - That gives a guarantee, which is rare in this area.
-  - ⚠ Describe the method only. "They only tested Heisenberg and LiH" belongs in Related Work (II-P2).
+  - ⚠ Describe the method only here. "They only tested Heisenberg and LiH" belongs in I-P3.
   - **Citations:** Glorot 2010, He 2015, Zhang 2022.
   - **Hand-off:** "A guarantee on the starting gradient, however, is not a guarantee on training."
 
-### Step 30 · I-P3
+### Step 26 · I-P3
 *Goes in: I. Introduction*
 
-- [ ] **Step 30 · I-P3 · The question (~130 words)**
-  - **Job:** turn the promise into testable questions. Each property of real use maps to one experiment. This paragraph is the map of Section V.
-  - **Key points:** the bound speaks only about the gradient at the start of noiseless training. Practical use adds five conditions, one sentence each:
-    1. **Real data:** a classifier's inputs change what every gate sees, so the conditions differ from a physics task → the MNIST classifier (V-D).
-    2. **Device noise:** gate errors compound with depth, and the bound ignores them → noisy hardware simulation (V-E).
-    3. **Finite measurements:** gradients are estimated from shots, which cost device time → shot and wall-clock cost (V-F).
-    4. **Adaptive optimizers:** Adam rescales small gradients, which might make initialization irrelevant → Adam (V-G).
-    5. **Circuit choice:** the bound was derived for one circuit family → six circuit designs (V-H).
+- [ ] **Step 26 · I-P3 · Prior work and the gap (~170 words)** (merged from Related Work, Dec 6)
+  - **Job:** what the field knows → what the closest work leaves open → the gap in one sentence. Tell it as a story, idea first and author second.
+  - **⚠ Before writing:** check each description against the paper itself. Rahman 2026, Shen 2026, Grant 2019 and Wang 2021 are still unchecked. Prefer published versions.
+  - **Key points:**
+    - **Causes:** barren plateaus have three known causes. These are random deep circuits (McClean 2018), global cost functions that measure many qubits at once (Cerezo 2021 cost), and hardware noise (Wang 2021). Initialization targets the first.
+    - **Other initializations:** identity blocks make the circuit start as the identity (Grant 2019).
+    - **The original study's own evaluation:** a Heisenberg chain and the LiH molecule. Noise is modelled as Gaussian noise added to the gradients, and training uses GD and Adam on these physics tasks (Zhang 2022).
+    - **Closest work.** State each as good work, then the one thing it does not do:
+      - a benchmark of initializations for QNN classifiers uses shallow circuits, where no severe plateau appears, and no hardware noise (Rahman 2026);
+      - the closest noise-plus-initialization study uses idealized depolarizing noise and a different small-angle start (Shen 2026).
+    - **The gap, in one sentence:** none of these tests a depth-scaled initialization on a deep classifier, under calibrated device noise, with both GD and Adam.
+  - **Not here:** the classical-simulability caveat (Cerezo 2025) goes in the limitations sentence (IV-H-P2).
+  - **Hand-off:** "Closing this gap means asking what happens under the conditions of practical use."
+
+### Step 27 · I-P4
+*Goes in: I. Introduction*
+
+- [ ] **Step 27 · I-P4 · The question (~90 words)**
+  - **Job:** turn the promise into testable questions. Each property of real use maps to one experiment. This paragraph is the map of Section IV.
+  - **Key points (~90 words):** the bound speaks only about the gradient at the start of noiseless training. Practical use adds five conditions, one sentence each:
+    1. **Real data:** a classifier's inputs change what every gate sees, so the conditions differ from a physics task → the MNIST classifier (IV-D).
+    2. **Device noise:** gate errors compound with depth, and the bound ignores them → noisy hardware simulation (IV-E).
+    3. **Finite measurements:** gradients are estimated from shots, which cost device time → shot and wall-clock cost (IV-F).
+    4. **Adaptive optimizers:** Adam rescales small gradients, which might make initialization irrelevant → Adam (IV-G).
+    5. **Circuit choice:** the bound was derived for one circuit family → six circuit designs (IV-H).
   - End: "This work tests the initialization under each of these conditions."
 
-### Step 31 · I-Contributions
+### Step 28 · I-Contributions
 *Goes in: I. Introduction*
 
-- [ ] **Step 31 · I-Contributions (~70 words, 4–5 bullets, no numbers)**
+- [ ] **Step 28 · I-Contributions (~70 words, 4–5 bullets, no numbers)**
   - An independent reproduction of the original gradient-scaling and training results.
   - A test on a deep VQC classifier for MNIST, where every initialization starts at chance accuracy.
   - An evaluation under noisy hardware simulation with calibrated IBM noise models, with the cost in shots and wall-clock time.
@@ -562,10 +531,10 @@ ICC rules: no arguments about prior work (those go to Section II), no result num
 
 *Abstract last, from the final numbers.*
 
-### Step 32 · Abstract
+### Step 29 · Abstract
 *Goes in: Abstract*
 
-- [ ] **Step 32 · Abstract**
+- [ ] **Step 29 · Abstract**
   - **Job:** the whole arc in miniature. Problem → promise → our tests → what held → where it stops.
   - **Key points:**
     - VQCs are trained by gradient-based optimization. Their gradients can vanish exponentially with the number of qubits.
@@ -589,8 +558,8 @@ ICC rules: no arguments about prior work (those go to Section II), no result num
 
 ## Part: Finishing
 
-### Step 33 · Code availability, captions, keywords
-- [ ] **Step 33 · Code availability:** one line with the GitHub link. Make the repo public, or share it with the instructor, before submitting.
+### Step 30 · Code availability, captions, keywords
+- [ ] **Step 30 · Code availability:** one line with the GitHub link. Make the repo public, or share it with the instructor, before submitting.
 - [ ] **Captions:** one per figure and table. Name the exhibit and stop. Fig. 3 cites the original Fig. 2(a).
 - [ ] **Keywords:** Variational quantum circuits, parameter initialization, barren plateaus, quantum machine learning, noisy simulation.
 
@@ -600,32 +569,31 @@ ICC rules: no arguments about prior work (those go to Section II), no result num
 
 | # | Section | Content | Source | Status |
 |---|---|---|---|---|
-| Fig. 1 | III-P1 | Circuit, one block with encoding | `vqc_s2d_15q_1block` | slide version |
-| Fig. 2 | V-B | Squared gradient norm at init vs qubits | `results/e1_*` | slide version |
-| Fig. 3 | V-C | Heisenberg energy vs step (cites original Fig. 2a) | `results/e2_*` | slide version |
-| Fig. 4 | V-D-P1 | Classifier output before training (15 qubits) | `output_spread.py` → `plot_output_spread.py` | done |
-| Table I | V-A | Every parameter, with metric definitions | — | in skeleton, needs regrouping |
-| Table II | V-D-P2 | 15-qubit classifier results + baselines | `s2d_summary.csv` | in skeleton |
-| Fig. 5 | V-E-P1 | Final energy vs depth, noiseless / noisy | `results/e4b_*` | slide version |
-| Fig. 6 | V-E-P2 | **The** classifier training figure: 5 qubits, GD/Adam × noise off/on | `figures/s3c_noisy_classifier.pdf` (original, as is) | done |
-| Fig. 7 | V-F | Shots to 70% of E₀ | `results/e4_*` | slide version |
-| Fig. 8 | V-G | Noisy gap vs depth, GD and Adam | `results/e4b_adam_*` | slide version |
-| Fig. 9 | V-H | Circuit designs: accuracy and gradient gain | `results/ansatz_screen_*` | slide version |
+| Fig. 1 | II-P1 | Circuit, one block with encoding | `vqc_s2d_15q_1block` | slide version |
+| Fig. 2 | IV-B | Squared gradient norm at init vs qubits | `results/e1_*` | slide version |
+| Fig. 3 | IV-C | Heisenberg energy vs step (cites original Fig. 2a) | `results/e2_*` | slide version |
+| Fig. 4 | IV-D-P1 | Classifier output before training (15 qubits) | `output_spread.py` → `plot_output_spread.py` | done |
+| Table I | IV-A | Every parameter, with metric definitions | — | in skeleton, needs regrouping |
+| Table II | IV-D-P2 | 15-qubit classifier results + baselines | `s2d_summary.csv` | in skeleton |
+| Fig. 5 | IV-E-P1 | Final energy vs depth, noiseless / noisy | `results/e4b_*` | slide version |
+| Fig. 6 | IV-E-P2 | **The** classifier training figure: 5 qubits, GD/Adam × noise off/on | `figures/s3c_noisy_classifier.pdf` (original, as is) | done |
+| Fig. 7 | IV-F | Shots to 70% of E₀ | `results/e4_*` | slide version |
+| Fig. 8 | IV-G | Noisy gap vs depth, GD and Adam | `results/e4b_adam_*` | slide version |
+| Fig. 9 | IV-H | Circuit designs: accuracy and gradient gain | `results/ansatz_screen_*` | slide version |
 
 **Dec 6 decision:** one classifier training figure (Fig. 6, all four settings). The 15-qubit training-curve figure (`slide_s2d`) and the one-row noisy version (`plot_s3c_paper.py`) are dropped. Figures are kept as they are. Still 9 figures, so the Dec 5 space test (6 pages, ~150 words of slack) still applies. The 2×2 figure is a bit taller than the figure it replaces, so expect the slack to shrink slightly.
 
-## Word budget check
+## Word budget check (Dec 6: Related Work merged into the Introduction)
 
 | Section | Target |
 |---|---|
 | Abstract | 180 |
-| I | 480 |
-| II | 300 |
-| III | 300 |
-| IV | 400 |
-| V-lead-in + A | 290 |
-| V-B to V-H | 1,350 |
-| VI | 150 |
-| **Total** | **~3,450** |
+| I. Introduction (incl. prior work) | 550 |
+| II. Problem Setting | 300 |
+| III. Methodology | 400 |
+| IV. Results: lead-in + A | 290 |
+| IV-B to IV-H | 1,370 |
+| V. Conclusion | 150 |
+| **Total** | **~3,240** |
 
-At this total, with 9 figures and 2 tables, the space test came out at 6 pages with ~150 words to spare.
+The merge saves about 130 words and one section heading. That helps pay for the extra height of the 2×2 classifier figure.

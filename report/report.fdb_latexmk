@@ -1,13 +1,13 @@
 # Fdb version 4
-["bibtex report"] 1796588871.69133 "report.aux" "report.bbl" "report" 1796588872.97505 0
+["bibtex report"] 1796589272.75515 "report.aux" "report.bbl" "report" 1796589275.1793 0
   "./IEEEtran.bst" 1796413983 57748 7c8250ecf02814ce6ddc0cdbb63df1dd ""
   "./refs.bib" 1796413983 7428 a32e780a96e16f779bd6aad64b241880 ""
-  "report.aux" 1796588872 7378 75106317acb07fbab649a8218bb24c9d "pdflatex"
+  "report.aux" 1796589274 6532 894074420b9b290d6415bbe4865ce5c4 "pdflatex"
   (generated)
   "report.bbl"
   "report.blg"
   (rewritten before read)
-["pdflatex"] 1796588871.89707 "c:/Users/User/Documents/ENGI-9882 Advanced Machine Learning/Project/report/report.tex" "report.pdf" "report" 1796588872.97553 0
+["pdflatex"] 1796589274.17338 "c:/Users/User/Documents/ENGI-9882 Advanced Machine Learning/Project/report/report.tex" "report.pdf" "report" 1796589275.17979 2
   "C:/Users/User/AppData/Local/MiKTeX/fonts/map/pdftex/pdftex.map" 1793913476 82507 a9eef8696c92627b87e9975edea03b2a ""
   "C:/Users/User/AppData/Local/MiKTeX/miktex/data/le/pdftex/pdflatex.fmt" 1782434842 13366610 5eb8d8eef5286f104c8bfb95eae229ed ""
   "C:/Users/User/AppData/Local/Programs/MiKTeX/fonts/enc/dvips/base/8r.enc" 1458473887 4993 80dc9bab7f31fb78a000ccfed0e27cab ""
@@ -100,7 +100,7 @@
   "C:/Users/User/AppData/Local/Programs/MiKTeX/tex/latex/url/url.sty" 1388490452 12796 8edb7d69a20b857904dd0ea757c14ec9 ""
   "C:/Users/User/AppData/Local/Programs/MiKTeX/tex/latex/xcolor/xcolor.sty" 1729265222 55384 b454dec21c2d9f45ec0b793f0995b992 ""
   "IEEEtran.cls" 1796413983 281957 5b2e4fa15b0f7eabb840ebf67df4c0f7 ""
-  "c:/Users/User/Documents/ENGI-9882 Advanced Machine Learning/Project/report/report.tex" 1796588867 30752 b5e24b68c8300e483e99f0bdfef7c9df ""
+  "c:/Users/User/Documents/ENGI-9882 Advanced Machine Learning/Project/report/report.tex" 1796589269 31116 fb5f49e137da05ed65bd72e04f7b4fe8 ""
   "figures/output_spread.png" 1796519976 58646 0a29634f1f19bd35b5b3aaa33755e092 ""
   "figures/s3c_noisy_classifier.pdf" 1796585227 24892 ce126417c900e149700ebff6cee1a382 ""
   "figures/slide_ansatz_screen.pdf" 1796585232 33517 76120af27b673a8e71e26e0fa5319a53 ""
@@ -109,9 +109,9 @@
   "figures/slide_e4.pdf" 1796585231 16174 77c018b9b407a2e321d5c1379ffd859f ""
   "figures/slide_e4b.pdf" 1796585230 22548 1783aa77840a7bb70f0cf4d16aaf2f1b ""
   "figures/slide_e4b_adam.pdf" 1796585231 18861 7420c9a849f3eba2f1bf816d545b32d1 ""
-  "report.aux" 1796588872 7378 75106317acb07fbab649a8218bb24c9d "pdflatex"
-  "report.bbl" 1796588871 5281 498d4f74d40c4a27253bbce29ee8fae6 "bibtex report"
-  "report.tex" 1796588867 30752 b5e24b68c8300e483e99f0bdfef7c9df ""
+  "report.aux" 1796589274 6532 894074420b9b290d6415bbe4865ce5c4 "pdflatex"
+  "report.bbl" 1796589274 0 d41d8cd98f00b204e9800998ecf8427e "bibtex report"
+  "report.tex" 1796589269 31116 fb5f49e137da05ed65bd72e04f7b4fe8 ""
   (generated)
   "report.aux"
   "report.log"
