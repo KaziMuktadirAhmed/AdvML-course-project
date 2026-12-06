@@ -38,17 +38,16 @@
 \@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Q1. Mean squared gradient per parameter at initialization vs.\ number of qubits, Heisenberg loss, 20 blocks. {\color  {red}[Write: one more sentence: what the reader should see.]}}}{2}{}\protected@file@percent }
 \newlabel{fig:e1}{{1}{2}{}{figure.1}{}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-B}}Q2: Does a Larger Gradient Mean Better Training?}{2}{}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-C}}Q3: Does the Advantage Survive Device Noise?}{2}{}\protected@file@percent }
 \@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Q2, reproduction of~\cite  [Fig.~2(a)]{zhang2022escaping}. 15-qubit Heisenberg chain, gradient descent, mean $\pm $ std over 5 seeds. {\color  {red}[Write: one sentence.]}}}{3}{}\protected@file@percent }
 \newlabel{fig:e2}{{2}{3}{}{figure.2}{}}
 \@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Circuit output before training for the 1,984 MNIST test images, for one draw of Gaussian and of uniform initialization. Hatched bars are digit 8.}}{3}{}\protected@file@percent }
 \newlabel{fig:spread}{{3}{3}{}{figure.3}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces Q2, MNIST 3 vs.\ 8 classifier, 15 qubits, 10 blocks. Test MSE over training (mean $\pm $ std, 5 seeds). Left: GD. Right: Adam. {\color  {red}[Write: one sentence.]}}}{3}{}\protected@file@percent }
-\newlabel{fig:s2d}{{4}{3}{}{figure.4}{}}
 \@writefile{lot}{\contentsline {table}{\numberline {II}{\ignorespaces MNIST 3 vs.\ 8 classifier (15 qubits, 300 weights, 100 steps): starting gradient and final full-test results, mean $\pm $ std over 5 seeds.}}{3}{}\protected@file@percent }
 \newlabel{tab:s2d}{{II}{3}{}{table.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-C}}Q3: Does the Advantage Survive Device Noise?}{3}{}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces Test MSE of the 5-qubit VQC classifier trained with gradient descent and Adam, without and with noisy hardware simulation (FakeManilaV2). Lines show the mean over 3 seeds and bands one standard deviation.}}{3}{}\protected@file@percent }
+\newlabel{fig:s3c}{{4}{3}{}{figure.4}{}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-D}}Q3 (cont.): What Does It Cost in Hardware?}{3}{}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-E}}Q4: Does Adam Make the Initialization Irrelevant?}{3}{}\protected@file@percent }
 \citation{schuld2020circuit}
 \citation{perezsalinas2020reuploading}
 \citation{cerezo2023simulability}
@@ -56,13 +55,13 @@
 \newlabel{fig:e4}{{5}{4}{}{figure.5}{}}
 \@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces Q3. Final energy vs.\ circuit depth, Heisenberg chain, 5 qubits, IBM FakeManilaV2 noise model, GD, mean $\pm $ std over 3 seeds. Dashed: noiseless. Solid: with device noise. {\color  {red}[Write: one sentence.]}}}{4}{}\protected@file@percent }
 \newlabel{fig:e4b}{{6}{4}{}{figure.6}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-E}}Q4: Does Adam Make the Initialization Irrelevant?}{4}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-F}}Q5: Does It Work for Any Circuit?}{4}{}\protected@file@percent }
 \@writefile{lof}{\contentsline {figure}{\numberline {7}{\ignorespaces Q4. Gaussian advantage under device noise, $E_{\mathrm  {uniform}}-E_{\mathrm  {Gaussian}}$, vs.\ depth for GD and Adam (5 qubits, FakeManilaV2, 3 seeds). {\color  {red}[Write: one sentence.]}}}{4}{}\protected@file@percent }
 \newlabel{fig:adam}{{7}{4}{}{figure.7}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-F}}Q5: Does It Work for Any Circuit?}{4}{}\protected@file@percent }
 \@writefile{lof}{\contentsline {figure}{\numberline {8}{\ignorespaces Q5. Six circuit designs on MNIST 3 vs.\ 8 (10 qubits, Adam, 200 steps, 3 seeds). Left: test accuracy. Right: Gaussian/uniform ratio of the starting gradient (log scale). {\color  {red}[Write: one sentence.]}}}{4}{}\protected@file@percent }
 \newlabel{fig:ansatz}{{8}{4}{}{figure.8}{}}
 \@writefile{toc}{\contentsline {section}{\numberline {VI}Discussion and Limitations}{4}{}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {VII}Conclusion and Future Work}{4}{}\protected@file@percent }
 \bibstyle{IEEEtran}
 \bibdata{refs}
 \bibcite{cerezo2021vqa}{1}
@@ -85,5 +84,6 @@
 \bibcite{javadiabhari2024qiskit}{18}
 \bibcite{schuld2020circuit}{19}
 \bibcite{perezsalinas2020reuploading}{20}
+\@writefile{toc}{\contentsline {section}{\numberline {VII}Conclusion and Future Work}{5}{}\protected@file@percent }
 \@writefile{toc}{\contentsline {section}{References}{5}{}\protected@file@percent }
 \gdef \@abspage@last{5}

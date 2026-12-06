@@ -48,7 +48,7 @@ The report tells one story: **a guarantee on paper, tested against practice, one
 | 11 | V-D-P1 | V. Simulation Results › D. Training the VQC Classifier | 100 |
 | 12 | V-D-P2 | V. Simulation Results › D. Training the VQC Classifier | 150 |
 | 13 | V-E-P1 | V. Simulation Results › E. Robustness to Device Noise | 150 |
-| 14 | V-E-P2 | V. Simulation Results › E. Robustness to Device Noise | 100 |
+| 14 | V-E-P2 | V. Simulation Results › E. Robustness to Device Noise | 120 |
 | 15 | V-F-P1 | V. Simulation Results › F. Measurement and Wall-Clock Cost | 150 |
 | 16 | V-G-P1 | V. Simulation Results › G. Interaction with Adaptive Optimizers | 150 |
 | 17 | V-H-P1 | V. Simulation Results › H. Dependence on Circuit Design | 110 |
@@ -263,7 +263,7 @@ The report tells one story: **a guarantee on paper, tested against practice, one
   - **Hand-off:** "These results concern a physics task. The question for machine learning is whether the same holds when the circuit is a classifier."
   - **Confirmed Dec 6:** `gnorm0` in `e2_summary.csv` is the gradient **norm** (`plot_e2.py`). Squared, Gaussian vs uniform is about 69× (27.9² vs 3.36²). Quote the squared value, so it matches V-B and V-D.
 
-**Subsection: D. Training the VQC Classifier (~250 words, Fig. 4 spread, Fig. 5 training, Table II). *Stress test 3: a real ML task (first extension)***
+**Subsection: D. Training the VQC Classifier (~250 words, Fig. 4 spread + Table II; no training-curve figure). *Stress test 3: a real ML task (first extension)***
 
 ### Step 11 · V-D-P1
 *Goes in: V. Simulation Results › D. Training the VQC Classifier*
@@ -277,12 +277,12 @@ The report tells one story: **a guarantee on paper, tested against practice, one
   - **Why it matters:** an output stuck at 0 for every input gives MSE ≈ (0 − 1)² = 1 (measured 1.001), and the gradient has almost nothing to follow.
   - The squared gradient norm at initialization is 5.92 vs 0.031 (189×).
   - Wording: Gaussian's output **responds to the input**. Don't say it starts better (its MSE before training is 1.09).
-  - **Hand-off:** "Fig. 5 shows the consequence for training."
+  - **Hand-off:** "Table II shows the consequence for training."
 
 ### Step 12 · V-D-P2
 *Goes in: V. Simulation Results › D. Training the VQC Classifier*
 
-- [ ] **Step 12 · V-D-P2 · Training (~150 words), Fig. 5 + Table II**
+- [ ] **Step 12 · V-D-P2 · Training (~150 words), Table II** (Dec 6: the 15-qubit training-curve figure is dropped. The only classifier training figure is the 5-qubit Fig. 6 in V-E. Give the 15-qubit numbers from Table II.)
   - **With GD:**
     - Uniform stays at MSE ≈ 1 for all 100 steps and ends at 58.8%.
     - Gaussian reaches 82.5%, with lower test MSE than uniform in 5 of 5 seeds.
@@ -295,15 +295,15 @@ The report tells one story: **a guarantee on paper, tested against practice, one
   - **Hand-off:** "All of these results assume a noiseless device."
 - **Table II:** opt × init: squared gradient norm at start, test accuracy, test MSE. Plus the logistic regression and majority-class rows.
 
-**Subsection: E. Robustness to Device Noise (~250 words, Fig. 6). *Stress test 4: noise. The climax.***
+**Subsection: E. Robustness to Device Noise (~270 words, Figs. 5–6). *Stress test 4: noise. The climax.***
 
 ### Step 13 · V-E-P1
 *Goes in: V. Simulation Results › E. Robustness to Device Noise*
 
-- [ ] **Step 13 · V-E-P1 · Heisenberg under noise (~150 words), Fig. 6**
+- [ ] **Step 13 · V-E-P1 · Heisenberg under noise (~150 words), Fig. 5**
   - **Opening question:** does the advantage survive device noise, which the theory ignores?
   - **What we ran:** 5 qubits, FakeManilaV2 noise model, GD, 1–8 blocks, 3 seeds. E₀ = −7.71.
-  - **Fig. 6:**
+  - **Fig. 5:**
     - **Without noise** (dashed), the three initializations end close together. At 5 qubits there is no width-driven plateau to escape.
     - **With noise** (solid), Gaussian ends lower, and **the gap grows with depth**: from about 0 at 1 block to **2.19** at 8 blocks (−3.19 vs −1.00).
     - Zero follows Gaussian after a short delay.
@@ -313,14 +313,20 @@ The report tells one story: **a guarantee on paper, tested against practice, one
 ### Step 14 · V-E-P2
 *Goes in: V. Simulation Results › E. Robustness to Device Noise*
 
-- [ ] **Step 14 · V-E-P2 · The classifier under noise (~100 words)**
-  - **What we ran:** 5 qubits, 10 PCA features, 4 blocks, FakeManilaV2, GD, 3 seeds.
-  - **Results:**
-    - Gaussian 76.9% vs uniform 66.5%, better in 3 of 3 seeds.
-    - Noise cuts uniform's squared gradient norm at the start by about 3×.
-  - **Honest part:** zero initialization does best here, and at 5 qubits noise barely widens the gap.
+- [ ] **Step 14 · V-E-P2 · The classifier under noise (~120 words), Fig. 6** (Dec 6: the only classifier training figure, used as is)
+  - **What we ran:** 5 qubits, 10 PCA features (49% of the variance), 4 blocks (40 weights), FakeManilaV2 noise model, GD and Adam, 100 steps, 3 seeds.
+  - **Fig. 6** (`figures/s3c_noisy_classifier.pdf`, the original S3c figure, as is): test MSE over training in all four settings, GD and Adam, noise off (top row) and on (bottom row). Point the reader to the comparison between rows: noise slows uniform under GD, and Adam narrows the gap.
+  - Say once that this is the 5-qubit, 4-block classifier. The 15-qubit classifier of V-D is in Table II.
+  - **Results (full test set, step 100):**
+    - **GD:** Gaussian 76.9% vs uniform 66.5% (MSE 0.790 vs 0.932), Gaussian better in 3 of 3 seeds. Uniform barely moves: test MSE 1.02 → 0.93 in 100 steps.
+    - **Adam:** 85.4% vs 83.5% (MSE 0.664 vs 0.708), Gaussian lower MSE in 3 of 3 seeds.
+    - Over training, noise cuts uniform's mean squared gradient norm about 3× (0.54 → 0.17). This is the mean over training, not the value at the start.
+  - **Honest parts, one sentence each:**
+    - Gaussian starts **below chance** here (about 32% accuracy, MSE 1.24). Its near-identity start points the wrong way on these 10 features, and it only overtakes uniform around step 40 with GD.
+    - Zero initialization does best in every setting (GD 78.9%, Adam 85.4%, lowest MSE).
+    - With GD, noise does not widen the Gaussian–uniform gap (−0.145 without noise, −0.142 with). It widens slightly with Adam (−0.024 → −0.044).
   - A 15-qubit noisy run would need a 17 GB density matrix. Say so once.
-  - **Answer:** under noise the advantage holds, and on the physics task it grows with depth, exactly where deep circuits are needed.
+  - **Answer:** under noise the advantage over uniform holds on the classifier too. On the physics task it also grows with depth, which is exactly where deep circuits are needed.
   - **Hand-off:** "Noise also has a price in measurements."
 
 **Subsection: F. Measurement and Wall-Clock Cost (~150 words, Fig. 7). *Stress test 5: hardware cost***
@@ -587,21 +593,23 @@ ICC rules: no arguments about prior work (those go to Section II), no result num
 
 ---
 
-## Figures and tables in order
+## Figures and tables in order (Dec 6: 9 figures)
 
 | # | Section | Content | Source | Status |
 |---|---|---|---|---|
-| Fig. 1 | III-P1 | Circuit, one block with encoding | `vqc_s2d_15q_1block` | slide version, paper restyle pending |
-| Fig. 2 | V-B | Squared gradient norm at init vs qubits | `results/e1_*` | slide version, paper restyle pending |
-| Fig. 3 | V-C | Heisenberg energy vs step (cites original Fig. 2a) | `results/e2_*` | slide version, paper restyle pending |
-| Fig. 4 | V-D-P1 | Output before training | `output_spread.py` → `plot_output_spread.py` | **done** (style may change) |
-| Fig. 5 | V-D-P2 | Classifier test MSE vs step, GD and Adam | `results/s2d_*` | slide version, paper restyle pending |
+| Fig. 1 | III-P1 | Circuit, one block with encoding | `vqc_s2d_15q_1block` | slide version |
+| Fig. 2 | V-B | Squared gradient norm at init vs qubits | `results/e1_*` | slide version |
+| Fig. 3 | V-C | Heisenberg energy vs step (cites original Fig. 2a) | `results/e2_*` | slide version |
+| Fig. 4 | V-D-P1 | Classifier output before training (15 qubits) | `output_spread.py` → `plot_output_spread.py` | done |
 | Table I | V-A | Every parameter, with metric definitions | — | in skeleton, needs regrouping |
-| Table II | V-D-P2 | Classifier results + baselines | `s2d_summary.csv` | **in skeleton** |
-| Fig. 6 | V-E | Final energy vs depth, noiseless / noisy | `results/e4b_*` | slide version, paper restyle pending |
-| Fig. 7 | V-F | Shots to 70% of E₀ | `results/e4_*` | slide version, paper restyle pending |
-| Fig. 8 | V-G | Noisy gap vs depth, GD and Adam | `results/e4b_adam_*` | slide version, paper restyle pending |
-| Fig. 9 | V-H | Circuit designs: accuracy and gradient gain | `results/ansatz_screen_*` | slide version, paper restyle pending |
+| Table II | V-D-P2 | 15-qubit classifier results + baselines | `s2d_summary.csv` | in skeleton |
+| Fig. 5 | V-E-P1 | Final energy vs depth, noiseless / noisy | `results/e4b_*` | slide version |
+| Fig. 6 | V-E-P2 | **The** classifier training figure: 5 qubits, GD/Adam × noise off/on | `figures/s3c_noisy_classifier.pdf` (original, as is) | done |
+| Fig. 7 | V-F | Shots to 70% of E₀ | `results/e4_*` | slide version |
+| Fig. 8 | V-G | Noisy gap vs depth, GD and Adam | `results/e4b_adam_*` | slide version |
+| Fig. 9 | V-H | Circuit designs: accuracy and gradient gain | `results/ansatz_screen_*` | slide version |
+
+**Dec 6 decision:** one classifier training figure (Fig. 6, all four settings). The 15-qubit training-curve figure (`slide_s2d`) and the one-row noisy version (`plot_s3c_paper.py`) are dropped. Figures are kept as they are. Still 9 figures, so the Dec 5 space test (6 pages, ~150 words of slack) still applies. The 2×2 figure is a bit taller than the figure it replaces, so expect the slack to shrink slightly.
 
 ## Word budget check
 

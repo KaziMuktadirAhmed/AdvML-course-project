@@ -139,7 +139,7 @@ Q5 & MNIST 3 vs 8 & 10 & 10 & Adam, 200 & 3; six circuits \\
 \subsection{Q2: Does a Larger Gradient Mean Better Training?}
 \todo{[~400 words, two paragraphs]
 \textbf{Heisenberg (reproduction), Fig.~\ref{fig:e2}.} With GD, Gaussian reaches $-19.0$ after 10 steps and $-22.85$ after 100, against about $-19$ and $-22.8$ in the paper's Fig.~2(a). It reaches $-20$ in about 17 steps, uniform in about 71 (about 4$\times$ faster). The starting gradient is 27.9 for Gaussian vs.\ 3.4 for uniform. Zero init stays at $+14$: with every angle at zero the gradient is exactly zero (a symmetric saddle). Interesting extra: with the paper's Gaussian gradient noise (variance 0.01) the zero start escapes and reaches $-22.4$, so the noise breaks the symmetry. With Adam, uniform catches up and ends slightly lower ($-23.50$ vs.\ $-22.97$), which matches the crossover in the paper's own Fig.~2.
-\textbf{MNIST classifier, Fig.~\ref{fig:spread}, Fig.~\ref{fig:s2d} and Table~\ref{tab:s2d}.} Open with Fig.~\ref{fig:spread}: before training, uniform outputs sit near 0 for every image (spread 0.011 vs.\ 0.232 for Gaussian, about 20$\times$), so its MSE starts at about 1 and GD has nothing to follow. All three starts begin at chance (44--47\% test accuracy), so nobody gets a head start, but Gaussian's starting gradient is 189$\times$ uniform's. With GD, uniform stays at MSE $\approx1$ (chance) for all 100 steps and ends at 58.8\%. Gaussian reaches 82.5\% and has lower test MSE than uniform in 5/5 seeds. Zero init also trains here (79.6\%), because the data encoding breaks its symmetry; Gaussian still beats it on MSE in 5/5 seeds with GD. Be honest that zero's starting gradient (10.8) is larger than Gaussian's (5.9) on this task. With Adam, all three end at 87--88\%; Gaussian beats uniform on MSE in 5/5 seeds but zero beats Gaussian (0/5). Logistic regression gets 96.5\%, so the information is in the features; the question is trainability, not accuracy.}
+\textbf{MNIST classifier, Fig.~\ref{fig:spread} and Table~\ref{tab:s2d}.} (No training-curve figure for the 15-qubit classifier any more: its results are in Table~\ref{tab:s2d}; the training curves shown are the 5-qubit ones in Fig.~\ref{fig:s3c}.) Open with Fig.~\ref{fig:spread}: before training, uniform outputs sit near 0 for every image (spread 0.011 vs.\ 0.232 for Gaussian, about 20$\times$), so its MSE starts at about 1 and GD has nothing to follow. All three starts begin at chance (44--47\% test accuracy), so nobody gets a head start, but Gaussian's starting gradient is 189$\times$ uniform's. With GD, uniform stays at MSE $\approx1$ (chance) for all 100 steps and ends at 58.8\%. Gaussian reaches 82.5\% and has lower test MSE than uniform in 5/5 seeds. Zero init also trains here (79.6\%), because the data encoding breaks its symmetry; Gaussian still beats it on MSE in 5/5 seeds with GD. Be honest that zero's starting gradient (10.8) is larger than Gaussian's (5.9) on this task. With Adam, all three end at 87--88\%; Gaussian beats uniform on MSE in 5/5 seeds but zero beats Gaussian (0/5). Logistic regression gets 96.5\%, so the information is in the features; the question is trainability, not accuracy.}
 
 \begin{figure}[!t]
 \centering
@@ -158,14 +158,10 @@ Q5 & MNIST 3 vs 8 & 10 & 10 & Adam, 200 & 3; six circuits \\
 %   output spread (std across test images) Gaussian 0.232 vs uniform 0.011 (about 20x; every Gaussian draw wider
 %   than every uniform draw); test MSE before training uniform 1.001, Gaussian 1.09; sign accuracy ~50% for both;
 %   zero init spread 0.218 (close to Gaussian). Point to make: uniform outputs ~0 for every image, so the MSE starts
-%   at (0-1)^2 = 1 and GD has nothing to follow (flat uniform curve in Fig. s2d).
+%   at (0-1)^2 = 1 and GD has nothing to follow (uniform's flat GD curve; 15-qubit numbers in Table II).
 
-\begin{figure}[!t]
-\centering
-\includegraphics[width=\columnwidth]{figures/slide_s2d.pdf}
-\caption{Q2, MNIST 3 vs.\ 8 classifier, 15 qubits, 10 blocks. Test MSE over training (mean $\pm$ std, 5 seeds). Left: GD. Right: Adam. \todo{one sentence.}}
-\label{fig:s2d}
-\end{figure}
+% Dec 6: the 15-qubit training-curve figure (slide_s2d) was removed. Kazi: one classifier training figure only
+% (fig:s3c covers GD/Adam x noise off/on). The 15-qubit results stay in Table II.
 
 \begin{table}[!t]
 \caption{MNIST 3 vs.\ 8 classifier (15 qubits, 300 weights, 100 steps): starting gradient and final full-test results, mean $\pm$ std over 5 seeds.}
@@ -195,7 +191,18 @@ Adam & Zero     & 10.8  & $87.9\pm1.6$ & $0.467\pm0.016$ \\
 \todo{[~400 words, three short paragraphs]
 \textbf{Paper's task, 5 qubits, Fig.~\ref{fig:e4b}.} Heisenberg, IBM FakeManilaV2 noise (gate errors, $T_1/T_2$ decay, readout errors, real connectivity), GD, depth 1--8 blocks, 3 seeds, $E_0=-7.71$. Without noise (dashed) the three starts end close together: at 5 qubits there is no width-induced plateau. With noise (solid), Gaussian ends lower, and the gap (uniform minus Gaussian) grows from 0 at 1 block to 2.19 at 8 blocks ($-3.19$ vs.\ $-1.00$). Zero behaves like Gaussian after a short delay because noise breaks its symmetry. One-sentence explanation: a near-identity start keeps each measured term's light cone small, so fewer noisy gates affect it (state this as an interpretation, not a proven cause).
 \textbf{7 qubits.} FakeNairobiV2, 2 and 3 blocks: Gaussian also wins, gaps 0.62 and 0.80, with about 10$\times$ smaller spread across seeds and about half the noise penalty on the learned weights. So the result is not a 5-qubit fluke.
-\textbf{Classifier under noise.} 5 qubits, 10 PCA features, 4 blocks, FakeManilaV2, GD, 3 seeds: Gaussian 76.9\% vs.\ uniform 66.5\%, better in 3/3 seeds, and noise cuts uniform's starting gradient about 3$\times$. Honest part: zero init does best here, and at 5 qubits noise barely widens the gap. A 15-qubit noisy run would need a 17\,GB density matrix.}
+\textbf{Classifier under noise, Fig.~\ref{fig:s3c}.} 5 qubits, 10 PCA features, 4 blocks, FakeManilaV2, 3 seeds. Fig.~\ref{fig:s3c} shows all four settings (GD/Adam, noise off/on), so compare the top row (noise off) with the bottom row (noise on). With GD: Gaussian 76.9\% vs.\ uniform 66.5\% (test MSE 0.790 vs.\ 0.932), better in 3 of 3 seeds. Uniform barely moves (test MSE 1.02 to 0.93 in 100 steps). With Adam: 85.4\% vs.\ 83.5\%, Gaussian lower MSE in 3 of 3 seeds. Over training, noise cuts uniform's mean squared gradient norm about 3$\times$ (0.54 to 0.17). Honest parts: Gaussian starts below chance here (about 32\%, MSE 1.24) and only overtakes uniform around step 40 with GD; zero init does best in every setting; and with GD noise does not widen the Gaussian--uniform gap ($-0.145$ without noise, $-0.142$ with). A 15-qubit noisy run would need a 17\,GB density matrix.}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/s3c_noisy_classifier.pdf}
+\caption{Test MSE of the 5-qubit VQC classifier trained with gradient descent and Adam, without and with noisy hardware simulation (FakeManilaV2). Lines show the mean over 3 seeds and bands one standard deviation.}
+\label{fig:s3c}
+\end{figure}
+% ^ Dec 6. Kazi's original S3c figure (figures/s3c_noisy_classifier.pdf, from plot_s3c.py), used as is. It is the
+%   ONLY classifier training figure: it covers GD/Adam x noise off/on. Note it is the 5-qubit, 4-block classifier;
+%   the 15-qubit, 10-block classifier (Section V-D) is reported in Table II and Fig. spread only.
+%   The figure has its own title and a "chance level" label inside; captions may be adjusted later.
 
 \subsection{Q3 (cont.): What Does It Cost in Hardware?}
 \todo{[~250 words] This subsection is the course outline's ``hardware performance'' comparison.

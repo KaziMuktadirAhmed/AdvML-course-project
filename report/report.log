@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.29 (MiKTeX 26.5) (preloaded format=pdflatex 2026.6.25)  6 DEC 2026 04:11
+This is pdfTeX, Version 3.141592653-2.6-1.40.29 (MiKTeX 26.5) (preloaded format=pdflatex 2026.6.25)  6 DEC 2026 15:35
 entering extended mode
  restricted \write18 enabled.
  file:line:error style messages enabled.
@@ -330,46 +330,44 @@ File: figures/slide_e2.pdf Graphic file (type pdf)
 <use figures/slide_e2.pdf>
 Package pdftex.def Info: figures/slide_e2.pdf  used on input line 146.
 (pdftex.def)             Requested size: 231.83954pt x 147.08621pt.
-<figures/output_spread.png, id=21, 251.0178pt x 135.3858pt>
+[2 <./figures/slide_e1.pdf>]
+<figures/output_spread.png, id=77, 251.0178pt x 135.3858pt>
 File: figures/output_spread.png Graphic file (type png)
 <use figures/output_spread.png>
 Package pdftex.def Info: figures/output_spread.png  used on input line 153.
 (pdftex.def)             Requested size: 252.0pt x 135.91638pt.
-<figures/slide_s2d.pdf, id=23, 867.24031pt x 445.7728pt>
-File: figures/slide_s2d.pdf Graphic file (type pdf)
-<use figures/slide_s2d.pdf>
-Package pdftex.def Info: figures/slide_s2d.pdf  used on input line 165.
-(pdftex.def)             Requested size: 252.0pt x 129.52927pt.
-[2 <./figures/slide_e1.pdf>]
-<figures/slide_e4.pdf, id=80, 672.09346pt x 426.39421pt>
+<figures/s3c_noisy_classifier.pdf, id=79, 878.82576pt x 721.21844pt>
+File: figures/s3c_noisy_classifier.pdf Graphic file (type pdf)
+<use figures/s3c_noisy_classifier.pdf>
+Package pdftex.def Info: figures/s3c_noisy_classifier.pdf  used on input line 198.
+(pdftex.def)             Requested size: 252.0pt x 206.80396pt.
+ [3 <./figures/slide_e2.pdf> <./figures/output_spread.png> <./figures/s3c_noisy_classifier.pdf>]
+<figures/slide_e4.pdf, id=209, 672.09346pt x 426.39421pt>
 File: figures/slide_e4.pdf Graphic file (type pdf)
 <use figures/slide_e4.pdf>
-Package pdftex.def Info: figures/slide_e4.pdf  used on input line 208.
+Package pdftex.def Info: figures/slide_e4.pdf  used on input line 215.
 (pdftex.def)             Requested size: 214.20154pt x 135.89589pt.
-<figures/slide_e4b.pdf, id=81, 672.12941pt x 426.39758pt>
+<figures/slide_e4b.pdf, id=210, 672.12941pt x 426.39758pt>
 File: figures/slide_e4b.pdf Graphic file (type pdf)
 <use figures/slide_e4b.pdf>
-Package pdftex.def Info: figures/slide_e4b.pdf  used on input line 215.
+Package pdftex.def Info: figures/slide_e4b.pdf  used on input line 222.
 (pdftex.def)             Requested size: 231.83954pt x 147.07478pt.
- [3 <./figures/slide_e2.pdf> <./figures/output_spread.png> <./figures/slide_s2d.pdf>]
-<figures/slide_e4b_adam.pdf, id=214, 672.29207pt x 426.39299pt>
+<figures/slide_e4b_adam.pdf, id=211, 672.29207pt x 426.39299pt>
 File: figures/slide_e4b_adam.pdf Graphic file (type pdf)
 <use figures/slide_e4b_adam.pdf>
-Package pdftex.def Info: figures/slide_e4b_adam.pdf  used on input line 225.
+Package pdftex.def Info: figures/slide_e4b_adam.pdf  used on input line 232.
 (pdftex.def)             Requested size: 231.83954pt x 147.04066pt.
-<figures/slide_ansatz_screen.pdf, id=215, 805.59251pt x 649.2737pt>
+<figures/slide_ansatz_screen.pdf, id=212, 805.59251pt x 649.2737pt>
 File: figures/slide_ansatz_screen.pdf Graphic file (type pdf)
 <use figures/slide_ansatz_screen.pdf>
-Package pdftex.def Info: figures/slide_ansatz_screen.pdf  used on input line 235.
+Package pdftex.def Info: figures/slide_ansatz_screen.pdf  used on input line 242.
 (pdftex.def)             Requested size: 231.83954pt x 186.848pt.
  [4 <./figures/slide_e4.pdf> <./figures/slide_e4b.pdf> <./figures/slide_e4b_adam.pdf> <./figures/slide_ansatz_screen.pdf>] (report.bbl
 Underfull \hbox (badness 10000) in paragraph at lines 110--112
 []\OT1/ptm/m/n/8 A. Javadi-Abhari \OT1/ptm/m/it/8 et al.\OT1/ptm/m/n/8 , ``Quan-tum com-put-ing with Qiskit,''
  []
 
-) [5
-
-] (report.aux)
+) [5] (report.aux)
  ***********
 LaTeX2e <2026-06-01>
 L3 programming layer <2026-05-26>
@@ -377,16 +375,16 @@ L3 programming layer <2026-05-26>
  ) 
 Here is how much of TeX's memory you used:
  4398 strings out of 467509
- 71039 string characters out of 5409266
- 506938 words of memory out of 5000000
+ 71116 string characters out of 5409266
+ 500014 words of memory out of 5000000
  33581 multiletter control sequences out of 15000+600000
  669613 words of font info for 120 fonts, out of 8000000 for 9000
  1141 hyphenation exceptions out of 8191
- 57i,9n,65p,1189b,267s stack positions out of 10000i,1000n,20000p,200000b,200000s
+ 57i,9n,65p,1344b,267s stack positions out of 10000i,1000n,20000p,200000b,200000s
 <C:/Users/User/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmex10.pfb><C:/Users/User/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmmi10.pfb><C:/Users/User/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmmi6.pfb><C:/Users/User/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmmi7.pfb><C:/Users/User/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmmi8.pfb><C:/Users/User/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmmi9.pfb><C:/Users/User/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmr10.pfb><C:/Users/User/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmr6.pfb><C:/Users/User/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmr7.pfb><C:/Users/User/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmr8.pfb><C:/Users/User/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmr9.pfb><C:/Users/User/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmsy10.pfb><C:/Users/User/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmsy7.pfb><C:/Users/User/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmsy8.pfb><C:/Users/User/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmsy9.pfb><C:/Users/User/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/symbols/msbm10.pfb><C:/Users/User/AppData/Local/Programs/MiKTeX/fonts/type1/urw/times/utmb8a.pfb><C:/Users/User/AppData/Local/Programs/MiKTeX/fonts/type1/urw/times/utmbi8a.pfb><C:/Users/User/AppData/Local/Programs/MiKTeX/fonts/type1/urw/times/utmr8a.pfb><C:/Users/User/AppData/Local/Programs/MiKTeX/fonts/type1/urw/times/utmri8a.pfb>
-Output written on report.pdf (5 pages, 453692 bytes).
+Output written on report.pdf (5 pages, 453743 bytes).
 PDF statistics:
- 541 PDF objects out of 1000 (max. 8388607)
+ 538 PDF objects out of 1000 (max. 8388607)
  0 named destinations out of 1000 (max. 500000)
  41 words of extra memory for PDF output out of 10000 (max. 10000000)
 
