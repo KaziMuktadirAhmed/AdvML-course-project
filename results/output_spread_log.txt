@@ -1,0 +1,36 @@
+
+output_spread (2026-12-05 21:18): 1984 test images, 15 qubits, 10 blocks, gamma^2 = 0.01250
+check gaussian: max |numpy - PennyLane| over 8 test images = 7.3e-08
+check uniform : max |numpy - PennyLane| over 8 test images = 1.1e-08
+check zero    : max |numpy - PennyLane| over 8 test images = 1.5e-09
+
+output_spread (2026-12-05 21:18): 1984 test images, 15 qubits, 10 blocks, gamma^2 = 0.01250
+check gaussian: max |numpy - PennyLane| over 8 test images = 7.3e-08
+check uniform : max |numpy - PennyLane| over 8 test images = 1.1e-08
+check zero    : max |numpy - PennyLane| over 8 test images = 1.5e-09
+gaussian draw  0: std 0.1903, mean|f| 0.2721, acc(sign) 0.515, test MSE 1.1104  [32 s]
+gaussian draw  1: std 0.2735, mean|f| 0.2286, acc(sign) 0.238, test MSE 1.4011  [66 s]
+gaussian draw  2: std 0.1886, mean|f| 0.1838, acc(sign) 0.373, test MSE 1.1500  [91 s]
+gaussian draw  3: std 0.2203, mean|f| 0.2833, acc(sign) 0.590, test MSE 0.9712  [83 s]
+gaussian draw  4: std 0.2359, mean|f| 0.2046, acc(sign) 0.678, test MSE 0.8466  [36 s]
+gaussian draw  5: std 0.2051, mean|f| 0.3286, acc(sign) 0.468, test MSE 1.1671  [85 s]
+gaussian draw  6: std 0.2120, mean|f| 0.1840, acc(sign) 0.281, test MSE 1.2657  [88 s]
+gaussian draw  7: std 0.1843, mean|f| 0.1647, acc(sign) 0.625, test MSE 0.9001  [37 s]
+gaussian draw  8: std 0.3810, mean|f| 0.3300, acc(sign) 0.801, test MSE 0.6473  [31 s]
+gaussian draw  9: std 0.2323, mean|f| 0.2737, acc(sign) 0.624, test MSE 0.9100  [31 s]
+gaussian draw 10: std 0.3460, mean|f| 0.4385, acc(sign) 0.338, test MSE 1.6950  [31 s]
+gaussian draw 11: std 0.1179, mean|f| 0.0996, acc(sign) 0.467, test MSE 1.0100  [31 s]
+uniform  draw  0: std 0.0123, mean|f| 0.0152, acc(sign) 0.496, test MSE 1.0015  [31 s]
+uniform  draw  1: std 0.0094, mean|f| 0.0210, acc(sign) 0.484, test MSE 1.0079  [31 s]
+uniform  draw  2: std 0.0151, mean|f| 0.0159, acc(sign) 0.454, test MSE 1.0045  [31 s]
+uniform  draw  3: std 0.0113, mean|f| 0.0158, acc(sign) 0.561, test MSE 0.9915  [34 s]
+uniform  draw  4: std 0.0183, mean|f| 0.0214, acc(sign) 0.373, test MSE 1.0206  [32 s]
+uniform  draw  5: std 0.0090, mean|f| 0.0103, acc(sign) 0.528, test MSE 0.9984  [32 s]
+uniform  draw  6: std 0.0090, mean|f| 0.0114, acc(sign) 0.465, test MSE 1.0008  [32 s]
+uniform  draw  7: std 0.0078, mean|f| 0.0127, acc(sign) 0.509, test MSE 1.0015  [31 s]
+uniform  draw  8: std 0.0108, mean|f| 0.0094, acc(sign) 0.623, test MSE 0.9934  [31 s]
+uniform  draw  9: std 0.0116, mean|f| 0.0105, acc(sign) 0.544, test MSE 0.9961  [31 s]
+uniform  draw 10: std 0.0109, mean|f| 0.0088, acc(sign) 0.476, test MSE 1.0018  [32 s]
+uniform  draw 11: std 0.0107, mean|f| 0.0097, acc(sign) 0.665, test MSE 0.9920  [31 s]
+zero     draw  0: std 0.2177, mean|f| 0.1600, acc(sign) 0.451, test MSE 1.0782  [32 s]
+std ratio Gaussian/uniform = 20.5x, variance ratio = 431x
