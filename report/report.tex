@@ -10,7 +10,8 @@
 %   gradients, PCA, MSE, seeds). Define each quantum term ONCE in a short cited clause where it first appears.
 % STYLE (your rule): plain conversational sentences, no semicolon chains, don't pack many numbers
 %   into one sentence, keep technical terms but explain them where they first appear.
-% FIGURES: the slide figures from slides_beamer/figures (fonts are large enough at column width).
+% FIGURES: the slide figures, rebuilt WITHOUT their titles by run_report_figs.py into report/figures/ (Dec 6).
+%   Every figure title lives in its \caption here. Legends outside a plot sit at the bottom.
 %   Cite the paper in any caption that reproduces one of its figures (Fig. 2).
 % Delete every \todo{} before submitting. Remove xcolor/\todo when done.
 \documentclass[lettersize,journal]{IEEEtran}
@@ -77,15 +78,44 @@ Close with one sentence on where this report sits: calibrated device noise $\tim
 
 % ============================================================================
 \section{Method Under Study}
-\todo{[~300 words] Zhang et al.~\cite{zhang2022escaping}.
-\textbf{The rule:} draw every angle as $\theta\sim\mathcal{N}(0,\gamma^2)$ with $\gamma^2=1/(4S(L+2))$, where $L$ is the number of rotation layers (18 for our 10 blocks) and $S$ the number of qubits one measured term touches. Define ``measured term'' in one clause here: the loss is a sum of measured averages, and each one reads a few qubits. Heisenberg ($S=2$): $\gamma^2=1/160$, about 526$\times$ less variance than uniform on $[0,2\pi]$ (variance $\pi^2/3\approx3.29$). Classifier ($S=1$): $\gamma^2=1/80$. Like Xavier/He, the architecture sets the variance.
-\textbf{Why it works (one sentence of intuition):} small angles start every gate near the identity, so each measured term depends on few gates.
-\textbf{Theorem 4.1:} give Eq.~\eqref{eq:thm41}. The floor depends on $S$ and $L$, not on $N$. At $L=18$ it is $5.6\times10^{-4}$ for $S=2$ and $4.5\times10^{-2}$ for $S=1$. The catch: it falls like $S^{-S}$ ($2.2\times10^{-8}$ for $S=4$, about $10^{-38}$ for a 15-qubit global term), so the guarantee needs local measurements. Both our tasks use local terms.
-\textbf{Corollary 4.3:} with finite-shot (noisy) gradients the expected squared gradient keeps a $(1-\varepsilon)$ fraction, so finite shots suffice. Our shot study (Q3) is related but measures the total shot budget, not the inequality.
-Note what the theory does not cover: device noise and the choice of optimizer.}
+% Dec 6 (Kazi): this section holds ONLY the formulation and the theorem under study, as symbols.
+% No numerical values here (no gamma^2 = 1/160, no L = 18, no bound values, no circuit-evaluation counts).
+% Those numbers now live in Sec. Experimental Setup / Table I (settings) and in the results subsections (bound values).
+\todo{[~25 words, lead-in, write last] This section states the model and losses, then the Gaussian initialization and its guarantee, then how gradients are estimated and used.}
+
+\subsection{Model and Losses}
+\todo{[~120 words] Introduce Eq.~\eqref{eq:vqa}: a circuit $V(\theta)$ acts on an input state $\rho_{\mathrm{in}}$ and an observable $O$ is measured. Gate convention, one sentence: rotations are $R_P(\theta)=e^{-i\theta P}$, as in the original study~\cite{zhang2022escaping}. Heisenberg task: $\rho_{\mathrm{in}}=|0\cdots0\rangle\langle0\cdots0|$, $O=H$ of Eq.~\eqref{eq:heis}, and the loss is the energy $f(\theta)$. Classifier: $\rho_{\mathrm{in}}=\rho(x)$ encodes image $x$, $O=Z_1$, the prediction is $\operatorname{sign} f(x;\theta)$, and the loss is the MSE of Eq.~\eqref{eq:mse} against labels $y\in\{-1,+1\}$. Define $S$: the number of qubits one measured term acts on.}
 \begin{equation}
-\mathbb{E}_{\theta}\,\|\nabla_\theta \Loss\|^2 \;\ge\; \frac{L}{S^S\,(L+2)^{S+1}}
+f(\theta)=\operatorname{Tr}\!\left[O\,V(\theta)\,\rho_{\mathrm{in}}\,V(\theta)^{\dagger}\right]
+\label{eq:vqa}
+\end{equation}
+\begin{equation}
+H=\sum_{i=1}^{N-1}\left(X_iX_{i+1}+Y_iY_{i+1}+Z_iZ_{i+1}\right)
+\label{eq:heis}
+\end{equation}
+\begin{equation}
+\Loss(\theta)=\frac{1}{B}\sum_{b=1}^{B}\big(f(x_b;\theta)-y_b\big)^2
+\label{eq:mse}
+\end{equation}
+
+\subsection{Gaussian Initialization}
+\todo{[~90 words] The rule, Eq.~\eqref{eq:gauss}: every angle is drawn independently from a zero-mean Gaussian whose variance depends on $S$ and on $L$, the number of rotation layers. Define $L$ in words (rotation layers before the final two). As with Xavier and He initialization~\cite{glorot2010understanding,he2015delving}, the architecture sets the variance: a deeper circuit gets a narrower start. One sentence of intuition: small angles start every gate near the identity, so each measured term at first depends on only a few gates.}
+\begin{equation}
+\theta_j\sim\mathcal{N}\!\left(0,\gamma^2\right),\qquad \gamma^2=\frac{1}{4S(L+2)}
+\label{eq:gauss}
+\end{equation}
+
+\todo{[~110 words] Theorem 4.1 of~\cite{zhang2022escaping}, Eq.~\eqref{eq:thm41}, for one measured Pauli term $\sigma$ on $S$ qubits; $\sigma'$ replaces each non-identity Pauli in $\sigma$ by $Z$, and the expectation is over the initialization. Three points in words, no numbers: (i) $N$ does not appear, so the bound does not shrink as qubits are added; (ii) the factor $\operatorname{Tr}[\sigma'\rho_{\mathrm{in}}]^2$ equals 1 for the input $|0\cdots0\rangle$ but depends on the image $x$ for the classifier, so there the guarantee varies per input; (iii) the bound decays like $S^{-S}$, so it needs local measurements. Corollary 4.3, one sentence: with gradients estimated from finitely many measurements, the expected squared gradient keeps a $(1-\varepsilon)$ fraction of its noiseless value once enough measurements are used. End on what the theory does not cover: device noise, the optimizer, other circuit designs.}
+\begin{equation}
+\mathbb{E}_{\theta}\,\big\|\nabla_{\theta} f\big\|^2\;\ge\;\frac{L}{S^{S}\,(L+2)^{S+1}}\,\operatorname{Tr}\!\left[\sigma'\rho_{\mathrm{in}}\right]^2
 \label{eq:thm41}
+\end{equation}
+
+\subsection{Training and Gradient Estimation}
+\todo{[~90 words] Parameter-shift rule, Eq.~\eqref{eq:shift}, in the gate convention above~\cite{zhang2022escaping,schuld2019gradients}: exact, not a finite difference, and it costs two circuit evaluations per angle, so one gradient of $P$ angles costs $2P$ evaluations, each repeated over many shots. GD updates $\theta\leftarrow\theta-\eta\nabla\Loss$; Adam~\cite{kingma2015adam} rescales each component by running estimates of its mean and magnitude. Both use the same gradients, so a step costs the same for either optimizer and for every initialization: the initialization changes how many steps are needed, not the cost of a step.}
+\begin{equation}
+\frac{\partial f}{\partial\theta_j}=f\!\left(\theta+\tfrac{\pi}{4}\mathbf{e}_j\right)-f\!\left(\theta-\tfrac{\pi}{4}\mathbf{e}_j\right)
+\label{eq:shift}
 \end{equation}
 
 % ============================================================================
@@ -94,7 +124,7 @@ Note what the theory does not cover: device noise and the choice of optimizer.}
 \textbf{Circuit (both tasks):} 10 blocks, each a ring of CZ gates followed by $R_X$ and $R_Y$ on every qubit, the paper's design~\cite{zhang2022escaping}: 300 weights at 15 qubits. Clauses: $R_X$, $R_Y$ rotate one qubit by a trained angle and CZ makes two neighbouring qubits interact~\cite{nielsen2010quantum}; $N$ qubits are described by $2^N$ numbers, which is why laptop simulation stops near 15--18 qubits.
 \textbf{Task 1, Heisenberg chain}~\cite{zhang2022escaping}: loss is the energy $\langle H\rangle=\sum_i\langle X_iX_{i+1}\rangle+\langle Y_iY_{i+1}\rangle+\langle Z_iZ_{i+1}\rangle$, 42 two-qubit terms at 15 qubits; target is the ground energy $E_0=-25.67$.
 \textbf{Task 2, MNIST 3 vs 8}~\cite{lecun1998gradient}: 11,982 train and 1,984 test images. PCA (fitted on training images only) to 30 features, 73\% of the variance, each scaled to an angle in $[0,\pi]$. Raw pixels would need 392 qubits. Each qubit gets two features through $R_Y$ and $R_X$, then the 10 blocks. Output $\langle Z_0\rangle$, prediction is its sign, loss is MSE against labels $\pm1$, batch 16. No classical layers after the circuit, so the circuit does all the learning. Baseline: logistic regression on the same 30 features, 96.5\%.
-\textbf{Initializations:} Gaussian (the rule), uniform $[0,2\pi]$, zero.
+\textbf{Initializations:} Gaussian (the rule), uniform $[0,2\pi]$, zero. Numbers moved here from the Method section (Dec 6), and they also go in Table~\ref{tab:setup}: 10 blocks give $L=18$; Heisenberg $S=2$ gives $\gamma^2=1/160$ ($\sigma\approx0.079$\,rad, about 526$\times$ less variance than uniform, whose variance is $(2\pi)^2/12\approx3.29$); classifier $S=1$ gives $\gamma^2=1/80$. Heisenberg at $N=15$: 42 terms, $E_0=-25.67$. One Heisenberg gradient step at 8 qubits and 64 angles costs $3(2P+1)=387$ circuit evaluations. Adam: $\beta_1=0.9$, $\beta_2=0.999$, $\epsilon=10^{-8}$. Noiseless runs use exact simulator gradients (adjoint or backpropagation); noisy runs and the shot study use the parameter-shift rule. Some Heisenberg runs add the original study's $\mathcal{N}(0,0.01)$ noise to each gradient component.
 \textbf{Baselines:} uniform and zero starts (the paper's comparison), logistic regression on the same 30 features (96.5\%), majority class (50.9\%).
 \textbf{Optimizers:} GD and Adam~\cite{kingma2015adam}, learning rate 0.01. Gradients by the parameter-shift rule~\cite{schuld2019gradients}; clause: no backprop on hardware, each gradient entry costs two circuit runs, so $P$ weights cost $2P$ runs per step.
 \textbf{Metrics} (the course outline asks for both kinds): \emph{gradient}, every ``$\times$'' is the ratio of $\mathbb{E}\|\nabla\Loss\|^2$ at initialization, Gaussian over uniform; \emph{statistical performance}, steps to a target, final energy, test accuracy and MSE; \emph{hardware performance}, circuit runs and shots to a target, and wall-clock time per step.
@@ -127,7 +157,7 @@ Q5 & MNIST 3 vs 8 & 10 & 10 & Adam, 200 & 3; six circuits \\
 \section{Results}
 
 \subsection{Q1: Does Gaussian Initialization Stop Gradients Vanishing?}
-\todo{[~250 words] Fig.~\ref{fig:e1}: Heisenberg loss, 20 blocks, mean squared gradient per parameter at the start. Uniform halves with every extra qubit, as~\cite{mcclean2018barren} predicts. Gaussian stays flat, about 590$\times$ larger at 14 qubits (586$\times$ in the figure). Theorem 4.1 check on a single $Z_1Z_2$ term, 4--14 qubits, 100 draws per point: the average is 437$\times$ the floor at $L=2$, about 31,000$\times$ at our $L=18$, and about 223,000$\times$ at $L=38$. Even the smallest single draw stays above the floor. So the bound holds but is loose: the floor shrinks with depth while the measured gradient grows. (Optionally include thm41\_check.pdf if space allows; it's in figures/.)}
+\todo{[~250 words] Bound values moved here from the Method section (Dec 6): at $L=18$ the right side of Eq.~\eqref{eq:thm41} is $5.6\times10^{-4}$ for $S=2$ (trace factor 1). Fig.~\ref{fig:e1}: Heisenberg loss, 20 blocks, mean squared gradient per parameter at the start. Uniform halves with every extra qubit, as~\cite{mcclean2018barren} predicts. Gaussian stays flat, about 590$\times$ larger at 14 qubits (586$\times$ in the figure). Theorem 4.1 check on a single $Z_1Z_2$ term, 4--14 qubits, 100 draws per point: the average is 437$\times$ the floor at $L=2$, about 31,000$\times$ at our $L=18$, and about 223,000$\times$ at $L=38$. Even the smallest single draw stays above the floor. So the bound holds but is loose: the floor shrinks with depth while the measured gradient grows.}
 
 \begin{figure}[!t]
 \centering
@@ -196,13 +226,13 @@ Adam & Zero     & 10.8  & $87.9\pm1.6$ & $0.467\pm0.016$ \\
 \begin{figure}[!t]
 \centering
 \includegraphics[width=\columnwidth]{figures/s3c_noisy_classifier.pdf}
-\caption{Test MSE of the 5-qubit VQC classifier trained with gradient descent and Adam, without and with noisy hardware simulation (FakeManilaV2). Lines show the mean over 3 seeds and bands one standard deviation.}
+\caption{Test MSE of the VQC classifier on MNIST 3 vs.\ 8 (5 qubits, 4 blocks), trained with gradient descent and Adam, without and with noisy hardware simulation (FakeManilaV2 noise model). Lines show the mean over 3 seeds and bands one standard deviation.}
 \label{fig:s3c}
 \end{figure}
 % ^ Dec 6. Kazi's original S3c figure (figures/s3c_noisy_classifier.pdf, from plot_s3c.py), used as is. It is the
 %   ONLY classifier training figure: it covers GD/Adam x noise off/on. Note it is the 5-qubit, 4-block classifier;
 %   the 15-qubit, 10-block classifier (Section V-D) is reported in Table II and Fig. spread only.
-%   The figure has its own title and a "chance level" label inside; captions may be adjusted later.
+%   Report version (run_report_figs.py): no figure title (it is in this caption), legend at the bottom.
 
 \subsection{Q3 (cont.): What Does It Cost in Hardware?}
 \todo{[~250 words] This subsection is the course outline's ``hardware performance'' comparison.

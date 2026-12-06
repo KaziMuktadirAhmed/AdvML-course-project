@@ -36,9 +36,9 @@ The report tells one story: **a guarantee on paper, tested against practice, one
 | Step | Paragraph | Goes in | Words |
 |---|---|---|---|
 | 1 | IV-A-P1 | IV. Methodology › A. Model and Losses | 120 |
-| 2 | IV-B-P1 | IV. Methodology › B. Gaussian Initialization | 110 |
-| 3 | IV-B-P2 | IV. Methodology › B. Gaussian Initialization | 120 |
-| 4 | IV-C-P1 | IV. Methodology › C. Training and Gradient Estimation | 110 |
+| 2 | IV-B-P1 | IV. Methodology › B. Gaussian Initialization | 90 |
+| 3 | IV-B-P2 | IV. Methodology › B. Gaussian Initialization | 110 |
+| 4 | IV-C-P1 | IV. Methodology › C. Training and Gradient Estimation | 90 |
 | 5 | IV-Lead-in | IV. Methodology | 25 |
 | 6 | VI-P1 | VI. Conclusion | 150 |
 | 7 | V-A-P1 | V. Simulation Results › A. Simulation Settings | 130 |
@@ -71,18 +71,20 @@ The report tells one story: **a guarantee on paper, tested against practice, one
 
 ---
 
-## Part: IV. Methodology (~420 words, lead-in + 3 subsections, 5 paragraphs, Eqs. 1–6). **Verified Dec 6** against the paper notes (`claude/paper-explained-zhang2022.md`) and the code
+## Part: IV. Methodology (~400 words, lead-in + 3 subsections, Eqs. 1–6). **Formulas and the theorem only (Dec 6)**
 
 *Methodology first: it fixes the notation and the promise every later section refers to.*
 
-**Narrative job:** turn Section III's plain-language model into the formal object the theorem talks about, state the promise precisely (the rule and its guarantee), and say exactly what the promise does *not* cover. That last part sets up every extension in Section V.
+**Rule (Kazi, Dec 6): this section holds only the formulation and the theorem under study, as symbols. No numerical values.** The worked numbers (γ² = 1/160 and 1/80, L = 18, the 526× variance ratio, the bound values, 42 terms, E₀, 387 circuit evaluations, Adam's β values) now sit in **Step 7–8 (V-A Settings, Table I)** and **Step 9 (V-B)**.
+
+**Narrative job:** turn Section III's plain-language model into the formal object the theorem talks about, state the promise precisely (the rule and its guarantee), and say what the promise does *not* cover. That last part sets up every extension in Section V.
 
 **Fixed notation (use these and nothing else):**
 - θ for the angles and P for the number of angles.
 - N qubits, L rotation layers, and S for how many qubits a measured term acts on.
 - f for the circuit output, ℒ for a loss, and ρ for a state.
-- Z₁ is the Pauli Z on the first qubit (the figure uses this).
-- Gate convention: R_P(θ) = e^{−iθP} (the original study's, no ½).
+- Z₁ is the Pauli Z on the first qubit.
+- Gate convention: R_P(θ) = e^{−iθP}, the original study's, with no ½.
 
 **Subsection: A. Model and Losses**
 
@@ -92,11 +94,12 @@ The report tells one story: **a guarantee on paper, tested against practice, one
 - [ ] **Step 1 · IV-A-P1 (~120 words), Eqs. (1)–(3)**
   - **Job:** one equation covers both tasks, so the reader sees they are the same object.
   - **Key points:**
-    - **General form, Eq. (1):** f(θ) = Tr[O V(θ) ρ_in V(θ)†]. You prepare ρ_in, run the circuit V(θ) of Section III, and measure O. This is the original study's Eq. (1); cite it.
-    - **Gate convention:** rotations are R_P(θ) = e^{−iθP}, as in the original study. All variances below are in these units. (PennyLane and Qiskit use e^{−iθP/2}, so the code doubles every angle. Put that in V-A, not here.)
-    - **Heisenberg task, Eq. (2):** ρ_in = |0…0⟩ and O = H = Σᵢ₌₁^{N−1} (XᵢXᵢ₊₁ + YᵢYᵢ₊₁ + ZᵢZᵢ₊₁), an open chain. The loss is ℒ = f, the energy. At N = 15, H has 42 terms, and the ground energy is E₀ = −25.67, from exact diagonalization.
-    - **Classifier, Eq. (3):** ρ_in = ρ(x), the state that encodes image x. O = Z₁, so the output f(x; θ) ∈ [−1, 1]. The prediction is sign(f). The loss is the MSE against labels y = ±1: ℒ = (1/B) Σ (f(xᵦ; θ) − yᵦ)² over a batch of B images.
-    - **Define S here:** the number of qubits one measured term acts on. S = 2 for every term of H, and S = 1 for Z₁.
+    - **Eq. (1):** f(θ) = Tr[O V(θ) ρ_in V(θ)†]. You prepare ρ_in, run the circuit V(θ), and measure O. This is the original study's Eq. (1); cite it.
+    - **Gate convention**, one sentence: R_P(θ) = e^{−iθP}, as in the original study.
+    - **Heisenberg task:** ρ_in = |0…0⟩ and O = H of **Eq. (2)**, an open chain. The loss is the energy f(θ).
+    - **Classifier:** ρ_in = ρ(x) encodes image x, and O = Z₁. The prediction is sign f(x; θ). The loss is the MSE of **Eq. (3)** against labels y ∈ {−1, +1}.
+    - **Define S:** the number of qubits one measured term acts on.
+  - **No numbers:** 42 terms and E₀ = −25.67 go in V-A and Table I.
   - **Hand-off:** S and the circuit depth decide the initialization.
 
 **Subsection: B. Gaussian Initialization**
@@ -104,29 +107,28 @@ The report tells one story: **a guarantee on paper, tested against practice, one
 ### Step 2 · IV-B-P1
 *Goes in: IV. Methodology › B. Gaussian Initialization*
 
-- [ ] **Step 2 · IV-B-P1 · The rule (~110 words), Eq. (4)**
+- [ ] **Step 2 · IV-B-P1 · The rule (~90 words), Eq. (4)**
   - **Key points:**
-    - **Rule, Eq. (4):** θⱼ ~ N(0, γ²) independently, with γ² = 1/(4S(L+2)).
-    - **L counts rotation layers before the last two.** Each block has two rotation layers (R_X then R_Y), so 10 blocks give 20 layers and L = 20 − 2 = 18. This matches the original study's "(S, L) = (2, 18)" and `ansatz.py` (L = 2·blocks − 2).
-    - **Worked values:**
-      - Heisenberg: γ² = 1/(4·2·20) = 1/160, so σ ≈ 0.079 rad. That's about 526× less variance than uniform on [0, 2π], whose variance is (2π)²/12 ≈ 3.29.
-      - Classifier: γ² = 1/(4·1·20) = 1/80.
-    - **Analogy:** like Xavier and He, the architecture sets the variance. A deeper circuit gets a narrower start.
+    - **Eq. (4):** θⱼ ~ N(0, γ²), drawn independently, with γ² = 1/(4S(L+2)).
+    - **Define L in words:** the number of rotation layers before the final two.
+    - **Analogy:** as with Xavier and He, the architecture sets the variance. A deeper circuit gets a narrower start. Cite Glorot 2010 and He 2015.
     - **Intuition, one sentence:** small angles start every gate near the identity, so each measured term at first depends on only a few gates.
+  - **No numbers:** γ² = 1/160 and 1/80, L = 18 and the 526× ratio go in V-A and Table I.
   - **Hand-off:** "The rule comes with a guarantee."
 
 ### Step 3 · IV-B-P2
 *Goes in: IV. Methodology › B. Gaussian Initialization*
 
-- [ ] **Step 3 · IV-B-P2 · The guarantee and what it leaves out (~120 words), Eq. (5)**
+- [ ] **Step 3 · IV-B-P2 · The guarantee and what it leaves out (~110 words), Eq. (5)**
   - **Key points:**
-    - **Theorem 4.1 of the original study, Eq. (5)**, for a single measured Pauli term σ acting on S qubits: E_θ‖∇_θ f‖² ≥ L / (S^S (L+2)^{S+1}) · Tr[σ′ ρ_in]². Here σ′ replaces each non-identity Pauli in σ by Z. The expectation is over the random initialization.
-    - **No N appears.** The bound does not shrink as qubits are added.
-    - **Heisenberg:** ρ_in = |0…0⟩ makes the trace factor 1, so the bound is 18/(4·20³) ≈ 5.6×10⁻⁴.
-    - **⚠ Classifier: the factor is not 1.** It is ⟨Z₁⟩² of the encoded input, which depends on the image. So the rule fixes the variance, but the guaranteed level varies per input, at most 4.5×10⁻². Say this plainly. It's the first place the theory and our ML task part ways.
-    - **Limit 1:** the bound falls like S^−S, so it needs local measurements. Both tasks use local terms.
-    - **Corollary 4.3**, one sentence: with gradients estimated from finitely many measurements, the expected squared gradient stays within a (1 − ε) factor of the noiseless one, once the number of measurements is large enough. Our shot study (V-F) measures cost, not this inequality.
-    - **Limit 2, end on it:** the guarantee concerns the noiseless gradient at the start of training. It says nothing about device noise, the optimizer, or other circuit designs.
+    - **Eq. (5), Theorem 4.1 of the original study:** E_θ‖∇f‖² ≥ L / (S^S (L+2)^{S+1}) · Tr[σ′ρ_in]², for one measured Pauli term σ on S qubits. Here σ′ replaces each non-identity Pauli in σ by Z, and the expectation is over the initialization.
+    - **Three points, in words only:**
+      1. N does not appear, so the bound does not shrink as qubits are added.
+      2. The trace factor is 1 for the input |0…0⟩, but for the classifier it depends on the image. There the guarantee varies per input.
+      3. The bound decays like S^−S, so it needs local measurements.
+    - **Corollary 4.3**, one sentence: with gradients estimated from finitely many measurements, the expected squared gradient keeps a (1 − ε) fraction of its noiseless value once enough measurements are used.
+    - **End on what the theory does not cover:** device noise, the optimizer and other circuit designs.
+  - **No numbers:** the bound value 5.6×10⁻⁴ goes in V-B (Step 9).
   - **Hand-off:** these gaps are what Section V tests.
 
 **Subsection: C. Training and Gradient Estimation**
@@ -134,32 +136,26 @@ The report tells one story: **a guarantee on paper, tested against practice, one
 ### Step 4 · IV-C-P1
 *Goes in: IV. Methodology › C. Training and Gradient Estimation*
 
-- [ ] **Step 4 · IV-C-P1 (~110 words), Eq. (6)**
+- [ ] **Step 4 · IV-C-P1 (~90 words), Eq. (6)**
   - **Key points:**
-    - **Parameter-shift rule, Eq. (6)**, in the gate convention above: ∂f/∂θⱼ = f(θ + (π/4)eⱼ) − f(θ − (π/4)eⱼ), where eⱼ shifts only angle j. It is exact, not a finite difference. This is the original study's Eq. (2); cite it, and Schuld 2019.
-    - **Cost:** two circuit evaluations per angle. A step of the Heisenberg task measures 3 Pauli settings, so it costs 3(2P + 1) circuit evaluations, which is 387 for P = 64. Each evaluation is repeated over many shots.
+    - **Eq. (6), the parameter-shift rule** in the gate convention above: ∂f/∂θⱼ = f(θ + (π/4)eⱼ) − f(θ − (π/4)eⱼ). It is exact, not a finite difference. Cite the original study's Eq. (2) and Schuld 2019.
+    - **Cost in symbols:** two circuit evaluations per angle, so one gradient of P angles costs 2P evaluations, each repeated over many shots.
     - **Updates:**
       - GD: θ ← θ − η∇ℒ.
-      - Adam rescales each component by running estimates of its mean and size (β₁ = 0.9, β₂ = 0.999, ε = 10⁻⁸).
-      - Learning rate η = 0.01 for both. Cite Kingma & Ba.
-      - Both optimizers use the same gradients, so they cost the same per step.
-    - **Key sentence for V-F:** the initialization changes the number of steps, not the cost of a step.
-    - **How gradients are obtained, by run type:**
-      - Noisy runs and the shot study use the parameter-shift rule.
-      - Noiseless runs use exact simulator gradients (adjoint differentiation or backpropagation), which give the same values faster.
-    - **Original study's noisy-gradient variant:** following that study, some Heisenberg runs add independent N(0, 0.01) noise to every gradient component.
-
-**Corrections to the Dec 6 outline (now fixed above):**
-1. **Parameter-shift formula.** It is ±π/4 with no ½ in our convention, not [f(θ+π/2) − f(θ−π/2)]/2 (that is PennyLane's convention). Mixing the two would make γ² inconsistent with Eq. (6).
-2. **Theorem 4.1 has a trace factor**, Tr[σ′ρ_in]². It is 1 for Heisenberg, but data-dependent for the classifier. So "4.5×10⁻² for the classifier" is an upper value, not the bound.
-3. **V-C:** `gnorm0` in `e2_summary.csv` is the **norm** (`plot_e2.py`: grad_norm = √grad_sq_norm). Squared, the Gaussian/uniform ratio is about (27.9/3.36)² ≈ 69×. Quote squared values everywhere.
-4. Added the gate convention and the noisy-gradient variant, which the outline lacked.
+      - Adam rescales each component by running estimates of its mean and magnitude. Cite Kingma & Ba.
+    - **Key sentence for V-F:** both optimizers use the same gradients, so a step costs the same for either optimizer and every initialization. The initialization changes how many steps are needed, not the cost of a step.
+  - **No numbers:** η = 0.01, β₁, β₂, ε, the 387 evaluations per step, and which runs used exact vs parameter-shift gradients all go in V-A and Table I.
 
 ### Step 5 · IV-Lead-in
 *Goes in: IV. Methodology*
 
 - [ ] **Step 5 · IV-Lead-in (~25 words)**
-  - **Key points:** this section states the model and losses formally, then the initialization rule and its guarantee, then how gradients are computed and used.
+  - **Key points:** this section states the model and losses, then the Gaussian initialization and its guarantee, then how gradients are estimated and used.
+
+**Corrections kept from the Dec 6 check:**
+- The parameter-shift rule is ±π/4 with no ½, in our gate convention.
+- Theorem 4.1 includes the trace factor Tr[σ′ρ_in]².
+- `gnorm0` in `e2_summary.csv` is a norm, not a squared norm. Quote squared values (about 69× for Gaussian over uniform).
 
 ---
 
@@ -212,7 +208,12 @@ The report tells one story: **a guarantee on paper, tested against practice, one
       - *Zero*: all angles 0.
       - *Logistic regression* on the same 30 features: 96.5%.
       - *Majority class*: 50.9%.
-    - **Optimizers:** GD and Adam, learning rate 0.01.
+    - **Optimizers:** GD and Adam, learning rate 0.01. Adam β₁ = 0.9, β₂ = 0.999, ε = 10⁻⁸.
+    - **Numbers moved here from the Methodology (Dec 6):** say them in prose or put them in Table I.
+      - 10 blocks give L = 18.
+      - Heisenberg (S = 2): γ² = 1/160, σ ≈ 0.079 rad, about 526× less variance than uniform, whose variance is (2π)²/12 ≈ 3.29.
+      - Classifier (S = 1): γ² = 1/80.
+      - Heisenberg at N = 15: 42 terms, E₀ = −25.67.
 
 ### Step 8 · V-A-P2
 *Goes in: V. Simulation Results › A. Simulation Settings*
@@ -223,6 +224,7 @@ The report tells one story: **a guarantee on paper, tested against practice, one
     - Comparisons are reported as **k of n seeds**: 5 seeds noiseless, 3 under noise. The seed counts are too small for significance tests.
     - **Statistical performance:** steps to a target, final energy, test accuracy and MSE.
     - **Hardware performance:** shots and circuit evaluations to a target, and wall-clock time per step. The course outline asks for this.
+    - **Gradients:** noiseless runs use exact simulator gradients (adjoint or backpropagation). Noisy runs and the shot study use the parameter-shift rule, at 3(2P + 1) = 387 circuit evaluations per Heisenberg step at 8 qubits and 64 angles. Some Heisenberg runs add the original study's N(0, 0.01) noise to each gradient component.
     - **Software:** PennyLane for noiseless runs. Qiskit Aer density-matrix simulation with IBM FakeManilaV2 (5 qubits) and FakeNairobiV2 (7 qubits) for noise. Density-matrix memory grows as 4^N, which caps noisy runs at 7 qubits. The two simulators agree to 10⁻¹⁴ on the classifier.
 - **Table I:** every parameter, grouped as circuit / data / training / noise / evaluation, with the metric definitions in the table.
 
@@ -238,6 +240,7 @@ The report tells one story: **a guarantee on paper, tested against practice, one
     - Under uniform initialization, the value **halves with each added qubit**, as the barren-plateau theory predicts.
     - Under Gaussian it stays **flat**.
     - At 14 qubits Gaussian is **~590× larger** (586× in the data).
+  - **Bound value (moved from the Methodology, Dec 6):** at L = 18, the right side of Eq. (5) is 5.6×10⁻⁴ for S = 2 (trace factor 1).
   - **Theorem check**, single Z₁Z₂ term, 4–14 qubits:
     - every sampled value is above the bound;
     - at our depth (L = 18) the mean exceeds the bound by ~31,000×.

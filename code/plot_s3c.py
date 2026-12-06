@@ -2,6 +2,8 @@
 
 Same panels as run_s3c.py's report stage; the legend now sits above the panels so it never covers a curve.
 Usage: python code/plot_s3c.py   (writes figures/s3c_noisy_classifier.{png,pdf} and figures/slides/slide_s3c.{png,pdf})
+Report mode (Dec 6): REPORT_NO_TITLES=1 leaves out the figure title (it goes in the LaTeX caption), puts the legend
+under the panels, and writes only report/figures/s3c_noisy_classifier.{png,pdf}. Run it through run_report_figs.py.
 """
 import os
 import sys
@@ -11,6 +13,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) if len(sys.argv) < 2 else sys.argv[1]
+REPORT = os.environ.get("REPORT_NO_TITLES") == "1"
 d = pd.read_csv(os.path.join(ROOT, "results", "s3c_train.csv"))
 INITS = ("gaussian", "uniform", "zero")
 C = {"gaussian": "#d62728", "uniform": "#1f77b4", "zero": "#2ca02c"}
@@ -44,10 +47,16 @@ for r, noise in enumerate(noises):
             ax.set_ylabel("Test MSE")
 axs[0][0].text(0.98 * steps, 1.02, "chance level", ha="right", va="bottom", fontsize=14, color="0.35")
 handles, labels = axs[0][0].get_legend_handles_labels()
-fig.legend(handles, labels, loc="upper center", ncol=3, frameon=False, bbox_to_anchor=(0.5, 0.965))
-fig.suptitle(f"QNN classifier, MNIST 3 vs 8, {N} qubits, {blocks} blocks, {BACKEND} noise model", fontsize=19, y=0.995)
-fig.tight_layout(rect=(0, 0, 1, 0.935))
-for path in ("figures/s3c_noisy_classifier", "figures/slides/slide_s3c"):
+if REPORT:
+    fig.tight_layout(rect=(0, 0.06, 1, 1))
+    fig.legend(handles, labels, loc="lower center", ncol=3, frameon=False, bbox_to_anchor=(0.5, 0.0))
+    paths = ("report/figures/s3c_noisy_classifier",)
+else:
+    fig.legend(handles, labels, loc="upper center", ncol=3, frameon=False, bbox_to_anchor=(0.5, 0.965))
+    fig.suptitle(f"QNN classifier, MNIST 3 vs 8, {N} qubits, {blocks} blocks, {BACKEND} noise model", fontsize=19, y=0.995)
+    fig.tight_layout(rect=(0, 0, 1, 0.935))
+    paths = ("figures/s3c_noisy_classifier", "figures/slides/slide_s3c")
+for path in paths:
     full = os.path.join(ROOT, path)
     os.makedirs(os.path.dirname(full), exist_ok=True)
     for ext in ("png", "pdf"):

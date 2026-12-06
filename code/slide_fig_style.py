@@ -62,6 +62,10 @@ YLABELS = {"e4b_noise_FakeNairobiV2_7q": ["Training loss", "Final training loss"
                                           "Noiseless energy", r"$\|\nabla f\|^2$ at start"],
            "slide_s3c": ["Test MSE"] * 4}
 OUT = os.environ.get("SLIDE_FIG_OUT", ".")
+# REPORT mode (Dec 6, run_report_figs.py): the figure title (suptitle) and the title of a single-panel figure are
+# left out, because the report puts that text in the LaTeX caption. Panel titles of multi-panel figures stay.
+# A legend placed outside the plot (a figure legend) goes to the bottom. Off by default: slides are unchanged.
+REPORT = os.environ.get("REPORT_NO_TITLES") == "1"
 # figures whose script laid them out with tight_layout(rect=...)
 RECT = {"slide_e4b_7q": (0, 0, 1, 0.93)}
 _orig_savefig = Figure.savefig
@@ -194,6 +198,15 @@ def savefig(self, fname, *args, **kw):
         return None                                       # only the slide figures, once each
     sw, sh = SLOTS[name]
     path = os.path.join(OUT, name + ".pdf")
+    if REPORT:
+        if self._suptitle is not None:                    # figure title -> LaTeX caption
+            self._suptitle.remove()
+            self._suptitle = None
+        if len(self.axes) == 1:                           # single panel: its title is the figure title
+            self.axes[0].set_title("")
+        for lg in self.legends:                           # outside legend -> bottom centre
+            lg._loc = 8
+            lg.set_bbox_to_anchor((0.5, 0.0), transform=self.transFigure)
     _box(self)
     if name not in KEEP_AS_DRAWN:                         # more room between a plot and its title
         for ax in self.axes:
