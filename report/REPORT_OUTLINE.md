@@ -6,8 +6,8 @@ ENGI 9882 final report, IEEE Transactions template, 6 pages including references
 How to use this file:
 - **The paragraphs are listed in the order we write them** (Dec 6), not the order they appear in the report. Each step says where the paragraph goes. Methodology and Conclusion come first, then Results, Problem Setting, the Introduction (which now includes the prior work), and the abstract last. Lead-ins are written after the paragraphs they introduce.
 - One block per paragraph. Each block gives the paragraph's **job** in the story, its **key points**, the **numbers** (checked against the result files), the **citations**, and the **hand-off** line that leads into the next paragraph.
-- Write the paragraph, then send it to Claude to polish. Tick the box when it's in Overleaf.
-- Word counts are targets. The whole text must stay near **3,400 words**, or the report goes past 6 pages (space test, Dec 5).
+- Write the paragraph, then send it to Claude to polish. Tick the box when it is in `report.tex`.
+- Word counts are targets. The whole text must stay near **3,240 words**, or the report goes past 6 pages (space test Dec 5; budget revised Dec 6).
 - Style: formal IEEE register, short separate sentences, one idea per sentence. Define each term at first use. Use the fixed vocabulary in `REPORT_PLAN.md` §2 (for example "noisy hardware simulation", "block", "squared gradient norm at initialization").
 - What we can and can't claim: `REPORT_PLAN.md` §3. Every comparison is "in k of n seeds". No significance claims.
 

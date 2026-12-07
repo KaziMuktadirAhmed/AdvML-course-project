@@ -1,18 +1,21 @@
 % ENGI 9882 Final Project Report -- IEEE Transactions template (IEEEtran, journal mode), due Dec 7
 % Skeleton only: the RED [Write: ...] placeholders mark where YOUR text goes.
-% The hints inside them are facts and numbers to cover, not wording to copy. Every number here was
-% checked against results/*.csv / *_log.txt or the final slides (slides_beamer/slides.tex, Dec 3).
+% The hints inside them are facts and numbers to cover, not wording to copy. Every number was checked against
+% results/*.csv, *_log.txt or the code. Paragraph-by-paragraph plan, in writing order: REPORT_OUTLINE.md (Steps 1-30).
 %
-% LENGTH: 6 pages INCLUDING references (safe reading). Structure and budgets follow REPORT_PLAN.md (Dec 4).
-%   7 figures + 2 tables take ~1.6 pages, references ~0.5 page, which leaves ~3,600 words of text.
-%   Each section below has a word budget [~N words]. If you run long, cut words (not font or margins).
-% AUDIENCE: the instructor and TAs. No background section. Don't explain Adv. ML ideas (GD, Adam, initialization, vanishing
-%   gradients, PCA, MSE, seeds). Define each quantum term ONCE in a short cited clause where it first appears.
-% STYLE (your rule): plain conversational sentences, no semicolon chains, don't pack many numbers
-%   into one sentence, keep technical terms but explain them where they first appear.
-% FIGURES: the slide figures, rebuilt WITHOUT their titles by run_report_figs.py into report/figures/ (Dec 6).
-%   Every figure title lives in its \caption here. Legends outside a plot sit at the bottom.
-%   Cite the paper in any caption that reproduces one of its figures (Fig. 2).
+% STRUCTURE (Dec 6, matches REPORT_OUTLINE.md and REPORT_PLAN.md v3):
+%   I. Introduction (prior work merged in) / II. Problem Setting (plain text, no symbols) /
+%   III. Methodology (formulas and the theorem only, no numbers) / IV. Simulation Results (A. Settings, B-H findings,
+%   limitations at the end of H) / V. Conclusion (one paragraph) / Code Availability.
+% LENGTH: 6 pages INCLUDING references. 9 figures + 2 tables, so the text budget is ~3,240 words (outline word table).
+%   If you run long, cut words, never font, margins or figure size.
+% AUDIENCE: the instructor and TAs. Don't explain Adv. ML ideas (GD, Adam, initialization, vanishing gradients, PCA,
+%   MSE, seeds). Quantum terms are defined once, in plain words, in Sec. II.
+% STYLE: formal IEEE register, short separate sentences, one idea per sentence, no semicolon chains, not many numbers
+%   in one sentence. Fixed vocabulary: REPORT_PLAN.md Sec. 2 ("noisy hardware simulation", "block", "squared gradient
+%   norm at initialization", "Gaussian/uniform/zero initialization"). Comparisons as "in k of n seeds", no p-values.
+% FIGURES: report/figures/, rebuilt WITHOUT titles by run_report_figs.py (Dec 6). Every figure title lives in its
+%   \caption. Legends outside a plot sit at the bottom. Fig. 1 is the circuit diagram from the slides.
 % Delete every \todo{} before submitting. Remove xcolor/\todo when done.
 \documentclass[lettersize,journal]{IEEEtran}
 \usepackage{amsmath,amsfonts,amssymb}
@@ -43,16 +46,16 @@
 
 % ============================================================================
 \begin{abstract}
-\todo{[~150 words] (1) Quantum neural networks (QNNs) lose their gradients as qubits are added (barren plateaus), the quantum analogue of vanishing gradients. (2) Zhang et al.\ (NeurIPS 2022) propose a depth-scaled Gaussian initialization and prove a qubit-independent lower bound on the starting gradient. (3) We reproduce their 15-qubit Heisenberg result and extend it in three directions the paper does not test: an MNIST classifier, calibrated IBM device noise, and the Adam optimizer, plus a comparison of six circuit designs. (4) Headline results, pick 3--4: Gaussian start about 590$\times$ larger gradient at 14 qubits; reproduces the paper's $-22.8$ energy; MNIST with GD 82.5\% vs 58.8\% for uniform; under noise the advantage grows with depth (gap 2.19 at 8 blocks) and Adam narrows but does not close it; the benefit does not carry over to strongly entangling layers.}
+% Outline Step 29. Write last, from the final numbers. A Dec 5 draft is in the chat (three choices open).
+\todo{[~180 words] Problem: VQCs are trained by gradient-based optimization, but their gradients can vanish exponentially as qubits are added. Method in one sentence: a depth-scaled Gaussian initialization, with a proof that the initial gradient does not vanish with the number of qubits. What we did: reproduce its central results, then test it in four settings beyond the original study (deep VQC classifier on MNIST, noisy hardware simulation with calibrated IBM noise models, the Adam optimizer, six circuit designs). Headline numbers, as ranges where they vary: about 590$\times$ larger squared gradient norm at 14 qubits; 82.5\% vs.\ 58.8\% test accuracy with GD; under noise the advantage grows with depth; 3.8$\times$ fewer measurement shots to a target energy. Limits: Adam largely closes the gap without noise but not with it; the gradient gain depends on circuit design (0.3--55$\times$ across six designs). Define every term inside the abstract.}
 \end{abstract}
 
 \begin{IEEEkeywords}
-Quantum machine learning, quantum neural networks, parameter initialization, barren plateaus, vanishing gradients, noisy simulation.
+Variational quantum circuits, parameter initialization, barren plateaus, quantum machine learning, noisy simulation.
 \end{IEEEkeywords}
 
-% ============================================================================
 \section{Introduction}
-% Dec 6 (Kazi): Related Work is merged into the Introduction (paragraph P3). There is no separate Related Work section.
+% Outline Steps 24--28. Dec 6 (Kazi): Related Work is merged into the Introduction (paragraph P3). There is no separate Related Work section.
 % Intro = P1 problem, P2 promise, P3 prior work and the gap, P4 the question, then the contribution bullets.
 \todo{[~550 words, 4 paragraphs + contribution list. No result numbers (the abstract has them).]
 \textbf{P1, the problem (~140).} A variational quantum circuit (VQC)~\cite{cerezo2021vqa} is trained like a neural network: rotation angles are the weights, a measured average over repeated runs (shots) is the output~\cite{nielsen2010quantum}. Barren plateau: with random initial angles the gradient variance falls like $2^{-N}$ in the number of qubits $N$~\cite{mcclean2018barren}, so the circuit loses its gradient as it gets \emph{wider}, not deeper. A vanishing gradient cannot be resolved from a finite number of shots. QNN classifiers inherit the problem~\cite{thanasilp2023subtleties}. End: the starting point of training decides whether a VQC can be trained at all.
@@ -63,10 +66,28 @@ Quantum machine learning, quantum neural networks, parameter initialization, bar
 The classical-simulability caveat~\cite{cerezo2023simulability} is NOT here any more: it goes in the limitations sentence at the end of the results.}
 
 % ============================================================================
-\section{Method Under Study}
-% Dec 6 (Kazi): this section holds ONLY the formulation and the theorem under study, as symbols.
+\section{Problem Setting}
+% Outline Steps 20--23. Plain text, NO equations or symbols in this section (they come in Sec. III).
+\todo{[~30 words, lead-in, write last] One sentence starting ``In this work, a VQC refers to \ldots'', then one sentence on what the section covers: the model, how it is evaluated and trained on a device, and the two tasks.}
+
+\todo{[~90 words] The model, with Fig.~\ref{fig:circuit} (cite it in the text). Qubits are the model's units, and $N$ qubits are described by $2^N$ numbers, which is why laptop simulation stops near 15--18 qubits~\cite{nielsen2010quantum}. Each block has a ring of controlled-Z (CZ) gates that make neighbouring qubits interact, then two rotation gates on every qubit ($R_X$, $R_Y$) whose angles are trained. Blocks repeat in depth. This is the circuit of the original study~\cite{zhang2022escaping}.}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/vqc_s2d_15q_1block.pdf}
+\caption{The VQC classifier with one block shown: data encoding, then a ring of CZ gates and trainable $R_X$, $R_Y$ rotations on every qubit, then the readout. \todo{check against the figure; shorten.}}
+\label{fig:circuit}
+\end{figure}
+% ^ Dec 6: circuit diagram from slides_beamer/figures (draw_vqc_slide.py). No title in the image.
+
+\todo{[~100 words] Output and cost. Measuring a qubit gives $+1$ or $-1$; the output is the average over repeated runs (shots), and its error shrinks like one over the square root of the number of shots~\cite{nielsen2010quantum}. Backpropagation cannot run on a quantum device, because the intermediate state cannot be stored or copied; the parameter-shift rule gives the exact gradient from two extra circuit runs per angle~\cite{schuld2019gradients}. Real devices add gate errors, decay of the quantum state and readout errors; IBM publishes noise models calibrated from its chips, so their effect can be simulated~\cite{javadiabhari2024qiskit}.}
+
+\todo{[~80 words] The two tasks. Heisenberg task (the original study's): find the lowest-energy state of a chain of interacting spins; the loss is the energy and the target is the known ground energy. MNIST task (ours)~\cite{lecun1998gradient}: separate handwritten 3s from 8s; images are compressed by PCA, each feature sets one rotation angle, and the prediction is read from one qubit with no classical layers after the circuit, so the circuit does all the learning. One sentence on why both: the physics task links to the original study, the ML task is the new test.}
+
+\section{Methodology}
+% Outline Steps 1--5. Dec 6 (Kazi): this section holds ONLY the formulation and the theorem under study, as symbols.
 % No numerical values here (no gamma^2 = 1/160, no L = 18, no bound values, no circuit-evaluation counts).
-% Those numbers now live in Sec. Experimental Setup / Table I (settings) and in the results subsections (bound values).
+% Those numbers now live in Sec. IV-A / Table I (settings) and in Sec. IV-B (bound values).
 \todo{[~25 words, lead-in, write last] This section states the model and losses, then the Gaussian initialization and its guarantee, then how gradients are estimated and used.}
 
 \subsection{Model and Losses}
@@ -105,16 +126,15 @@ H=\sum_{i=1}^{N-1}\left(X_iX_{i+1}+Y_iY_{i+1}+Z_iZ_{i+1}\right)
 \end{equation}
 
 % ============================================================================
-\section{Experimental Setup}
-\todo{[~450 words] Point to Table~\ref{tab:setup} for the per-experiment settings and keep the prose to what the table can't say. Define each quantum term in ONE clause with a citation where it first appears here (gates, $2^N$ state, parameter shift, device noise, density matrix).
-\textbf{Circuit (both tasks):} 10 blocks, each a ring of CZ gates followed by $R_X$ and $R_Y$ on every qubit, the paper's design~\cite{zhang2022escaping}: 300 weights at 15 qubits. Clauses: $R_X$, $R_Y$ rotate one qubit by a trained angle and CZ makes two neighbouring qubits interact~\cite{nielsen2010quantum}; $N$ qubits are described by $2^N$ numbers, which is why laptop simulation stops near 15--18 qubits.
-\textbf{Task 1, Heisenberg chain}~\cite{zhang2022escaping}: loss is the energy $\langle H\rangle=\sum_i\langle X_iX_{i+1}\rangle+\langle Y_iY_{i+1}\rangle+\langle Z_iZ_{i+1}\rangle$, 42 two-qubit terms at 15 qubits; target is the ground energy $E_0=-25.67$.
-\textbf{Task 2, MNIST 3 vs 8}~\cite{lecun1998gradient}: 11,982 train and 1,984 test images. PCA (fitted on training images only) to 30 features, 73\% of the variance, each scaled to an angle in $[0,\pi]$. Raw pixels would need 392 qubits. Each qubit gets two features through $R_Y$ and $R_X$, then the 10 blocks. Output $\langle Z_0\rangle$, prediction is its sign, loss is MSE against labels $\pm1$, batch 16. No classical layers after the circuit, so the circuit does all the learning. Baseline: logistic regression on the same 30 features, 96.5\%.
-\textbf{Initializations:} Gaussian (the rule), uniform $[0,2\pi]$, zero. Numbers moved here from the Method section (Dec 6), and they also go in Table~\ref{tab:setup}: 10 blocks give $L=18$; Heisenberg $S=2$ gives $\gamma^2=1/160$ ($\sigma\approx0.079$\,rad, about 526$\times$ less variance than uniform, whose variance is $(2\pi)^2/12\approx3.29$); classifier $S=1$ gives $\gamma^2=1/80$. Heisenberg at $N=15$: 42 terms, $E_0=-25.67$. One Heisenberg gradient step at 8 qubits and 64 angles costs $3(2P+1)=387$ circuit evaluations. Adam: $\beta_1=0.9$, $\beta_2=0.999$, $\epsilon=10^{-8}$. Noiseless runs use exact simulator gradients (adjoint or backpropagation); noisy runs and the shot study use the parameter-shift rule. Some Heisenberg runs add the original study's $\mathcal{N}(0,0.01)$ noise to each gradient component.
-\textbf{Baselines:} uniform and zero starts (the paper's comparison), logistic regression on the same 30 features (96.5\%), majority class (50.9\%).
-\textbf{Optimizers:} GD and Adam~\cite{kingma2015adam}, learning rate 0.01. Gradients by the parameter-shift rule~\cite{schuld2019gradients}; clause: no backprop on hardware, each gradient entry costs two circuit runs, so $P$ weights cost $2P$ runs per step.
-\textbf{Metrics} (the course outline asks for both kinds): \emph{gradient}, every ``$\times$'' is the ratio of $\mathbb{E}\|\nabla\Loss\|^2$ at initialization, Gaussian over uniform; \emph{statistical performance}, steps to a target, final energy, test accuracy and MSE; \emph{hardware performance}, circuit runs and shots to a target, and wall-clock time per step.
-\textbf{Software:} PennyLane~\cite{bergholm2018pennylane} statevector for noiseless runs. Qiskit Aer density-matrix simulation with IBM FakeManilaV2 (5 qubits) and FakeNairobiV2 (7 qubits)~\cite{javadiabhari2024qiskit} for noisy runs. Clauses: device noise means gate errors, $T_1/T_2$ decay and readout errors, and the fake backends are noise models calibrated from real IBM chips; a density matrix simulates noise exactly but its memory grows as $4^N$, which limits noisy runs to 7 qubits. Exact expectations (no shot noise) except in the shot study, which samples shots. Validation: the Qiskit classifier matches PennyLane to $10^{-14}$. All runs on a laptop.}
+\section{Simulation Results}
+% Outline Steps 7--19. Subsections are named by finding. Each one: question -> what we ran -> figure -> numbers ->
+% one-sentence answer -> the next question (that last sentence carries the story).
+\todo{[~40 words, lead-in, write last] What is evaluated: Gaussian against uniform and zero initialization, on both tasks, in stress tests of increasing realism, ending where the benefit stops. One sentence for the course grader: Secs. IV-B and IV-C reproduce the original study, Secs. IV-D to IV-H extend it.}
+
+\subsection{Simulation Settings}
+\todo{[~130 words] Point to Table~\ref{tab:setup} for every parameter; never repeat the table in prose. Data: MNIST 3 vs.\ 8, 11,982 training and 1,984 test images; PCA fitted on training images only, 30 features (73\% of the variance), scaled to $[0,\pi]$; raw pixels would need 392 qubits. Baselines, one sentence each, names in italics: \emph{uniform} on $[0,2\pi]$; \emph{zero}; \emph{logistic regression} on the same 30 features (96.5\%); \emph{majority class} (50.9\%). Optimizers: GD and Adam~\cite{kingma2015adam}, learning rate 0.01, Adam $\beta_1=0.9$, $\beta_2=0.999$, $\epsilon=10^{-8}$. Numbers from Sec. III: 10 blocks give $L=18$; Heisenberg ($S=2$) $\gamma^2=1/160$, $\sigma\approx0.079$\,rad, about 526$\times$ less variance than uniform ($(2\pi)^2/12\approx3.29$); classifier ($S=1$) $\gamma^2=1/80$; Heisenberg at $N=15$ has 42 terms and $E_0=-25.67$.}
+
+\todo{[~120 words] Protocol and software. Same data and seeds for every initialization; error bars are SD across seeds; comparisons reported as $k$ of $n$ seeds (5 noiseless, 3 noisy), too few for significance tests. Statistical performance: steps to a target, final energy, test accuracy and MSE. Hardware performance (the course outline asks for it): shots and circuit evaluations to a target, wall-clock time per step. Gradients: exact simulator gradients (adjoint or backpropagation) in noiseless runs; the parameter-shift rule in noisy runs and the shot study, $3(2P+1)=387$ circuit evaluations per Heisenberg step at 8 qubits and 64 angles; some Heisenberg runs add the original study's $\mathcal{N}(0,0.01)$ noise to each gradient component. Software: PennyLane~\cite{bergholm2018pennylane} noiseless; Qiskit Aer density-matrix simulation with IBM FakeManilaV2 (5 qubits) and FakeNairobiV2 (7 qubits)~\cite{javadiabhari2024qiskit}; memory grows as $4^N$, which caps noisy runs at 7 qubits; the two simulators agree to $10^{-14}$. Code angles are doubled to match the gate convention of Sec. III.}
 
 \begin{table}[!t]
 \caption{Experiments. All use the paper's CZ + $R_X R_Y$ circuit unless noted. GD and Adam use learning rate 0.01.}
@@ -136,33 +156,37 @@ Q5 & MNIST 3 vs 8 & 10 & 10 & Adam, 200 & 3; six circuits \\
 \bottomrule
 \end{tabular}
 \end{table}
+% ^ TODO (plan): regroup into circuit / data / training / noise / evaluation with metric definitions, and drop the
+%   Q1--Q5 column (Q labels are not used in the report text).
 % ^ CHECK before submitting: Q1 draw count per point (e1 used 100 draws for the Thm 4.1 panel),
 %   and whether Q3 7-qubit runs used 2 and 3 blocks only (Appendix A2 on the slides says so).
 
 % ============================================================================
-\section{Results}
-
-\subsection{Q1: Does Gaussian Initialization Stop Gradients Vanishing?}
-\todo{[~250 words] Bound values moved here from the Method section (Dec 6): at $L=18$ the right side of Eq.~\eqref{eq:thm41} is $5.6\times10^{-4}$ for $S=2$ (trace factor 1). Fig.~\ref{fig:e1}: Heisenberg loss, 20 blocks, mean squared gradient per parameter at the start. Uniform halves with every extra qubit, as~\cite{mcclean2018barren} predicts. Gaussian stays flat, about 590$\times$ larger at 14 qubits (586$\times$ in the figure). Theorem 4.1 check on a single $Z_1Z_2$ term, 4--14 qubits, 100 draws per point: the average is 437$\times$ the floor at $L=2$, about 31,000$\times$ at our $L=18$, and about 223,000$\times$ at $L=38$. Even the smallest single draw stays above the floor. So the bound holds but is loose: the floor shrinks with depth while the measured gradient grows.}
+\subsection{Gradient Magnitude at Initialization}
+% Outline Step 9. Stress test 1: does the guarantee hold? (reproduction)
+\todo{[~200 words] Question: does Gaussian initialization keep the starting gradient from vanishing as qubits are added? Bound value (moved from Sec. III): at $L=18$ the right side of Eq.~\eqref{eq:thm41} is $5.6\times10^{-4}$ for $S=2$ (trace factor 1). Fig.~\ref{fig:e1}: Heisenberg loss, 20 blocks, mean squared gradient per parameter at initialization. Uniform halves with every extra qubit, as the barren-plateau theory predicts~\cite{mcclean2018barren}. Gaussian stays flat, about 590$\times$ larger at 14 qubits (586$\times$ in the data). Theorem check on a single $Z_1Z_2$ term, 4--14 qubits, 100 draws per point: every draw lies above the bound; at $L=18$ the mean exceeds it by about 31,000$\times$ (optional: 437$\times$ at $L=2$ and 223,000$\times$ at $L=38$). Answer: the guarantee holds and is loose. Hand-off: a larger starting gradient matters only if it leads to better training.}
 
 \begin{figure}[!t]
 \centering
 \includegraphics[width=0.92\columnwidth]{figures/slide_e1.pdf}
-\caption{Q1. Mean squared gradient per parameter at initialization vs.\ number of qubits, Heisenberg loss, 20 blocks. \todo{one more sentence: what the reader should see.}}
+\caption{Mean squared gradient per parameter at initialization vs.\ number of qubits, Heisenberg loss, 20 blocks. \todo{one more sentence: what the reader should see.}}
 \label{fig:e1}
 \end{figure}
 
-\subsection{Q2: Does a Larger Gradient Mean Better Training?}
-\todo{[~400 words, two paragraphs]
-\textbf{Heisenberg (reproduction), Fig.~\ref{fig:e2}.} With GD, Gaussian reaches $-19.0$ after 10 steps and $-22.85$ after 100, against about $-19$ and $-22.8$ in the paper's Fig.~2(a). It reaches $-20$ in about 17 steps, uniform in about 71 (about 4$\times$ faster). The starting gradient is 27.9 for Gaussian vs.\ 3.4 for uniform. Zero init stays at $+14$: with every angle at zero the gradient is exactly zero (a symmetric saddle). Interesting extra: with the paper's Gaussian gradient noise (variance 0.01) the zero start escapes and reaches $-22.4$, so the noise breaks the symmetry. With Adam, uniform catches up and ends slightly lower ($-23.50$ vs.\ $-22.97$), which matches the crossover in the paper's own Fig.~2.
-\textbf{MNIST classifier, Fig.~\ref{fig:spread} and Table~\ref{tab:s2d}.} (No training-curve figure for the 15-qubit classifier any more: its results are in Table~\ref{tab:s2d}; the training curves shown are the 5-qubit ones in Fig.~\ref{fig:s3c}.) Open with Fig.~\ref{fig:spread}: before training, uniform outputs sit near 0 for every image (spread 0.011 vs.\ 0.232 for Gaussian, about 20$\times$), so its MSE starts at about 1 and GD has nothing to follow. All three starts begin at chance (44--47\% test accuracy), so nobody gets a head start, but Gaussian's starting gradient is 189$\times$ uniform's. With GD, uniform stays at MSE $\approx1$ (chance) for all 100 steps and ends at 58.8\%. Gaussian reaches 82.5\% and has lower test MSE than uniform in 5/5 seeds. Zero init also trains here (79.6\%), because the data encoding breaks its symmetry; Gaussian still beats it on MSE in 5/5 seeds with GD. Be honest that zero's starting gradient (10.8) is larger than Gaussian's (5.9) on this task. With Adam, all three end at 87--88\%; Gaussian beats uniform on MSE in 5/5 seeds but zero beats Gaussian (0/5). Logistic regression gets 96.5\%, so the information is in the features; the question is trainability, not accuracy.}
+\subsection{Training on the Heisenberg Task}
+% Outline Step 10. Stress test 2: does it reproduce?
+\todo{[~200 words] Question: does the larger gradient give faster training, as the original study reports? 15 qubits, 10 blocks, 100 steps, 5 seeds. Fig.~\ref{fig:e2}, GD: Gaussian reaches $-19.0$ after 10 steps and $-22.85$ after 100, matching about $-19$ and $-22.8$ in~\cite[Fig.~2(a)]{zhang2022escaping}. It reaches $-20$ in about 17 steps, against about 71 for uniform (about 4$\times$ fewer). Squared gradient norm at initialization about 69$\times$ larger (norms 27.9 vs.\ 3.36 in e2\_summary, so square them). Zero initialization stays at $+14$: every angle at zero gives an exactly zero gradient, a symmetric saddle point; optional: with the original study's gradient noise (variance 0.01) it escapes and reaches $-22.4$. With Adam, uniform catches up and ends lower ($-23.50$ vs.\ $-22.97$), the same crossover as the original Fig.~2. Answer: the training result reproduces. Hand-off: does the same hold when the circuit is a classifier?}
 
 \begin{figure}[!t]
 \centering
 \includegraphics[width=0.92\columnwidth]{figures/slide_e2.pdf}
-\caption{Q2, reproduction of~\cite[Fig.~2(a)]{zhang2022escaping}. 15-qubit Heisenberg chain, gradient descent, mean $\pm$ std over 5 seeds. \todo{one sentence.}}
+\caption{Reproduction of~\cite[Fig.~2(a)]{zhang2022escaping}. 15-qubit Heisenberg chain, gradient descent, mean $\pm$ std over 5 seeds. \todo{one sentence.}}
 \label{fig:e2}
 \end{figure}
+
+\subsection{Training the VQC Classifier}
+% Outline Steps 11--12. Stress test 3: a real ML task (first extension). 15 qubits, 10 blocks.
+\todo{[~100 words] Before training, Fig.~\ref{fig:spread}: uniform outputs sit near 0 for every test image (spread across images 0.011), while Gaussian outputs spread over about $-0.7$ to $+0.4$ (spread 0.232, about 20$\times$; every Gaussian draw wider than every uniform draw). Both start at chance (about 50\% sign accuracy). An output stuck at 0 gives MSE $\approx(0-1)^2=1$ for every image (measured 1.001), so GD has almost nothing to follow. Squared gradient norm at initialization 5.92 vs.\ 0.031 (189$\times$). Wording: Gaussian's output responds to the input; do not say it starts better (its MSE before training is 1.09). Hand-off: Table~\ref{tab:s2d} shows the consequence for training.}
 
 \begin{figure}[!t]
 \centering
@@ -176,8 +200,7 @@ Q5 & MNIST 3 vs 8 & 10 & 10 & Adam, 200 & 3; six circuits \\
 %   zero init spread 0.218 (close to Gaussian). Point to make: uniform outputs ~0 for every image, so the MSE starts
 %   at (0-1)^2 = 1 and GD has nothing to follow (uniform's flat GD curve; 15-qubit numbers in Table II).
 
-% Dec 6: the 15-qubit training-curve figure (slide_s2d) was removed. Kazi: one classifier training figure only
-% (fig:s3c covers GD/Adam x noise off/on). The 15-qubit results stay in Table II.
+\todo{[~150 words] Training, Table~\ref{tab:s2d} (no training-curve figure for the 15-qubit classifier; the only classifier curves are the 5-qubit ones in Fig.~\ref{fig:s3c}). GD: uniform stays at MSE $\approx1$ for all 100 steps and ends at 58.8\%; Gaussian reaches 82.5\%, with lower test MSE than uniform in 5 of 5 seeds. Zero also trains (79.6\%) because the data encoding breaks its symmetry; its output spread before training (0.218) is close to Gaussian's; Gaussian still has lower MSE than zero in 5 of 5 seeds with GD; say plainly that zero's starting gradient is larger (10.8 vs.\ 5.92). Adam: all three end at 87--88\% (a tie); Gaussian lower MSE than uniform in 5 of 5 seeds; zero lower MSE than Gaussian in 5 of 5. Logistic regression 96.5\%: the information is in the features; the question is trainability, not accuracy. Answer: with GD, Gaussian initialization makes an untrainable classifier trainable. Hand-off: all of this assumes a noiseless device.}
 
 \begin{table}[!t]
 \caption{MNIST 3 vs.\ 8 classifier (15 qubits, 300 weights, 100 steps): starting gradient and final full-test results, mean $\pm$ std over 5 seeds.}
@@ -203,11 +226,18 @@ Adam & Zero     & 10.8  & $87.9\pm1.6$ & $0.467\pm0.016$ \\
 \end{tabular}
 \end{table}
 
-\subsection{Q3: Does the Advantage Survive Device Noise?}
-\todo{[~400 words, three short paragraphs]
-\textbf{Paper's task, 5 qubits, Fig.~\ref{fig:e4b}.} Heisenberg, IBM FakeManilaV2 noise (gate errors, $T_1/T_2$ decay, readout errors, real connectivity), GD, depth 1--8 blocks, 3 seeds, $E_0=-7.71$. Without noise (dashed) the three starts end close together: at 5 qubits there is no width-induced plateau. With noise (solid), Gaussian ends lower, and the gap (uniform minus Gaussian) grows from 0 at 1 block to 2.19 at 8 blocks ($-3.19$ vs.\ $-1.00$). Zero behaves like Gaussian after a short delay because noise breaks its symmetry. One-sentence explanation: a near-identity start keeps each measured term's light cone small, so fewer noisy gates affect it (state this as an interpretation, not a proven cause).
-\textbf{7 qubits.} FakeNairobiV2, 2 and 3 blocks: Gaussian also wins, gaps 0.62 and 0.80, with about 10$\times$ smaller spread across seeds and about half the noise penalty on the learned weights. So the result is not a 5-qubit fluke.
-\textbf{Classifier under noise, Fig.~\ref{fig:s3c}.} 5 qubits, 10 PCA features, 4 blocks, FakeManilaV2, 3 seeds. Fig.~\ref{fig:s3c} shows all four settings (GD/Adam, noise off/on), so compare the top row (noise off) with the bottom row (noise on). With GD: Gaussian 76.9\% vs.\ uniform 66.5\% (test MSE 0.790 vs.\ 0.932), better in 3 of 3 seeds. Uniform barely moves (test MSE 1.02 to 0.93 in 100 steps). With Adam: 85.4\% vs.\ 83.5\%, Gaussian lower MSE in 3 of 3 seeds. Over training, noise cuts uniform's mean squared gradient norm about 3$\times$ (0.54 to 0.17). Honest parts: Gaussian starts below chance here (about 32\%, MSE 1.24) and only overtakes uniform around step 40 with GD; zero init does best in every setting; and with GD noise does not widen the Gaussian--uniform gap ($-0.145$ without noise, $-0.142$ with). A 15-qubit noisy run would need a 17\,GB density matrix.}
+\subsection{Robustness to Device Noise}
+% Outline Steps 13--14. Stress test 4: noise (the climax).
+\todo{[~150 words] Question: does the advantage survive device noise, which the theory ignores? Heisenberg, 5 qubits, FakeManilaV2, GD, 1--8 blocks, 3 seeds, $E_0=-7.71$. Fig.~\ref{fig:e4b}: without noise (dashed) the three initializations end close together (no width-driven plateau at 5 qubits); with noise (solid) Gaussian ends lower and the gap grows with depth, from about 0 at 1 block to 2.19 at 8 blocks ($-3.19$ vs.\ $-1.00$); zero follows Gaussian after a short delay. Interpretation, written as ``consistent with'': a near-identity start keeps each measured term dependent on few gates, so fewer noisy gates affect it. 7 qubits (FakeNairobiV2, 2 and 3 blocks), one sentence: gaps 0.62 and 0.80, about 10$\times$ smaller spread across seeds.}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.92\columnwidth]{figures/slide_e4b.pdf}
+\caption{Final energy vs.\ circuit depth, Heisenberg chain, 5 qubits, IBM FakeManilaV2 noise model, GD, mean $\pm$ std over 3 seeds. Dashed: noiseless. Solid: with device noise. \todo{one sentence.}}
+\label{fig:e4b}
+\end{figure}
+
+\todo{[~120 words] The classifier under noise, Fig.~\ref{fig:s3c} (the only classifier training figure: GD and Adam, noise off and on; say once that it is the 5-qubit, 4-block classifier, 10 PCA features). Noise on, step 100: GD Gaussian 76.9\% vs.\ uniform 66.5\% (MSE 0.790 vs.\ 0.932), better in 3 of 3 seeds; uniform barely moves (MSE 1.02 to 0.93). Adam 85.4\% vs.\ 83.5\%, Gaussian lower MSE in 3 of 3. Over training, noise cuts uniform's mean squared gradient norm about 3$\times$ (0.54 to 0.17). Honest parts, one sentence each: Gaussian starts below chance here (about 32\%, MSE 1.24) and overtakes uniform only around step 40 with GD; zero does best in every setting; with GD noise does not widen the gap ($-0.145$ without, $-0.142$ with), only slightly with Adam ($-0.024$ to $-0.044$). A 15-qubit noisy run would need a 17\,GB density matrix. Answer: the advantage over uniform holds under noise, and on the physics task it grows with depth. Hand-off: noise also has a price in measurements.}
 
 \begin{figure}[!t]
 \centering
@@ -220,60 +250,45 @@ Adam & Zero     & 10.8  & $87.9\pm1.6$ & $0.467\pm0.016$ \\
 %   the 15-qubit, 10-block classifier (Section V-D) is reported in Table II and Fig. spread only.
 %   Report version (run_report_figs.py): no figure title (it is in this caption), legend at the bottom.
 
-\subsection{Q3 (cont.): What Does It Cost in Hardware?}
-\todo{[~250 words] This subsection is the course outline's ``hardware performance'' comparison.
-\textbf{Key point first:} the initialization does not change the cost of one step. It changes how many steps you need. So the hardware saving is the step saving times the per-step cost.
-\textbf{Shots, Fig.~\ref{fig:e4}.} 8 qubits, 4 blocks, 64 weights, gradients from sampled shots (the setting of Corollary 4.3). One step costs $3(2P+1)=387$ circuit runs. At 1,000 shots per circuit, reaching 70\% of $E_0$ takes 6.3M shots with Gaussian, 9.8M with zero and 24.0M with uniform: 3.8$\times$ fewer for Gaussian. The ranking is the same at 100 and 10,000 shots.
-\textbf{Wall-clock (simulator).} About 0.22\,s per step on 15-qubit Heisenberg for every start, so reaching $-20$ takes about 3.7\,s with Gaussian (17 steps) vs.\ about 15.7\,s with uniform (71 steps). About 2.2\,s per classifier step (3.6\,min per 100-step run). Density-matrix noise makes each 5-qubit run about 4--5$\times$ slower (9\,s vs.\ 2\,s at 1 block). On a real device the per-step cost is circuit runs $\times$ shots, so the step saving carries over directly.}
+\subsection{Measurement and Wall-Clock Cost}
+% Outline Step 15. Stress test 5: hardware cost (the course outline's "hardware performance" comparison).
+\todo{[~150 words] Key principle first: one step costs the same for every initialization, so savings come only from fewer steps. Shots, Fig.~\ref{fig:e4}: 8 qubits, 4 blocks, 64 angles, gradients from sampled shots, 387 circuit evaluations per step; at 1,000 shots per circuit, reaching 70\% of $E_0$ takes 6.3M shots with Gaussian, 9.8M with zero and 24.0M with uniform (3.8$\times$ fewer for Gaussian); same ordering at 100 and 10,000 shots. Wall-clock (simulator): about 0.22\,s per step on the 15-qubit Heisenberg task for every initialization, so reaching $-20$ takes about 3.7\,s vs.\ 15.7\,s; density-matrix noise makes each 5-qubit run about 4--5$\times$ slower. Answer: fewer steps mean fewer shots and less device time. Hand-off: could a better optimizer give the same savings?}
 
 \begin{figure}[!t]
 \centering
 \includegraphics[width=0.85\columnwidth]{figures/slide_e4.pdf}
-\caption{Q3, hardware cost. Total shots needed to reach 70\% of the ground energy, Heisenberg chain, 8 qubits, 4 blocks, 1,000 shots per circuit, GD, 3 seeds. \todo{one sentence.}}
+\caption{Total shots needed to reach 70\% of the ground energy, Heisenberg chain, 8 qubits, 4 blocks, 1,000 shots per circuit, GD, 3 seeds. \todo{one sentence.}}
 \label{fig:e4}
 \end{figure}
 
-\begin{figure}[!t]
-\centering
-\includegraphics[width=0.92\columnwidth]{figures/slide_e4b.pdf}
-\caption{Q3. Final energy vs.\ circuit depth, Heisenberg chain, 5 qubits, IBM FakeManilaV2 noise model, GD, mean $\pm$ std over 3 seeds. Dashed: noiseless. Solid: with device noise. \todo{one sentence.}}
-\label{fig:e4b}
-\end{figure}
-
-\subsection{Q4: Does Adam Make the Initialization Irrelevant?}
-\todo{[~200 words] Adam rescales each gradient component, so tiny gradients still give full-size steps. Without noise: mostly yes. On Heisenberg, uniform with Adam catches up (the paper saw this too); on MNIST all three end at 87--88\%. With device noise (Fig.~\ref{fig:adam}): no. Adam shrinks Gaussian's lead at 8 blocks from 2.19 to 1.66 but does not close it, and the lead still grows with depth. Fragility: with Adam, uniform's learned weights score $-7.37$ when evaluated without noise, better than Gaussian's $-6.88$, but only $-1.73$ under noise (Gaussian $-3.39$). So uniform with Adam finds solutions that are good on paper and fragile on hardware. Take-away: on realistic hardware the starting point matters even with a good optimizer.}
+\subsection{Interaction with Adaptive Optimizers}
+% Outline Step 16. The obvious objection.
+\todo{[~150 words] Question: does Adam make initialization irrelevant? Adam divides each gradient by its running size, so tiny gradients still give full-size steps. Without noise: largely yes; uniform catches up on both tasks (Secs.~IV-C, IV-D). With noise, Fig.~\ref{fig:adam}: no; Adam shrinks the 8-block gap from 2.19 to 1.66 but does not close it, and the gap still grows with depth; these noisy runs used exact gradients, so the gap is not caused by noisy gradient estimates. Why: uniform's Adam solution is fragile; its learned weights score $-7.37$ without noise (better than Gaussian's $-6.88$) but $-1.73$ under noise (Gaussian $-3.39$). Answer: on noisy devices the starting point still matters with a good optimizer. Hand-off: so far one circuit design; does the benefit carry over?}
 
 \begin{figure}[!t]
 \centering
 \includegraphics[width=0.92\columnwidth]{figures/slide_e4b_adam.pdf}
-\caption{Q4. Gaussian advantage under device noise, $E_{\mathrm{uniform}}-E_{\mathrm{Gaussian}}$, vs.\ depth for GD and Adam (5 qubits, FakeManilaV2, 3 seeds). \todo{one sentence.}}
+\caption{Gaussian advantage under device noise, $E_{\mathrm{uniform}}-E_{\mathrm{Gaussian}}$, vs.\ depth for GD and Adam (5 qubits, FakeManilaV2, 3 seeds). \todo{one sentence.}}
 \label{fig:adam}
 \end{figure}
 
-\subsection{Q5: Does It Work for Any Circuit?}
-\todo{[~200 words] Six circuits on MNIST, 10 qubits, Adam, 200 steps, 3 seeds (Fig.~\ref{fig:ansatz}). Describe each in a few words: (1) paper's circuit; (2) strongly entangling layers~\cite{schuld2020circuit}, three rotations and CNOT links with varying range; (3) paper's circuit with readout averaged over all qubits; (4) data re-uploading~\cite{perezsalinas2020reuploading} with each upload scaled by 1/10; (5) no entanglement; (6) plain re-uploading. Results: strongly entangling layers are most accurate (92.8\%) but get no gradient boost from the Gaussian start (0.73$\times$). The paper's circuit gets 89.4\%, the lowest MSE, and a 55$\times$ boost. All-qubit readout 88.7\% (28$\times$). Scaled re-uploading 85.4\% (43$\times$). No entanglement 73.2\% (1.5$\times$). Plain re-uploading fails at 59.1\% (0.3$\times$). Conclusion: the variance rule was derived for one circuit family and the benefit does not transfer automatically. That's why the paper's circuit is used everywhere else.}
+\subsection{Dependence on Circuit Design}
+% Outline Steps 17--18. The twist, then the limitations.
+\todo{[~110 words] Question: does the benefit transfer to other circuit designs? Six designs on MNIST, 10 qubits, Adam, 200 steps, 3 seeds, Fig.~\ref{fig:ansatz}; one line each: (1) the circuit of the original study; (2) strongly entangling layers~\cite{schuld2020circuit}; (3) the original circuit with its output averaged over all qubits; (4) data re-uploading~\cite{perezsalinas2020reuploading} scaled by 1/10; (5) no entanglement; (6) plain re-uploading. Results (accuracy, gradient gain over uniform): strongly entangling highest accuracy (92.8\%) but no gain (0.73$\times$); original circuit 89.4\%, 55$\times$, lowest MSE; all-qubit readout 88.7\%, 28$\times$; scaled re-uploading 85.4\%, 43$\times$; no entanglement 73.2\%, 1.5$\times$; plain re-uploading 59.1\%, 0.3$\times$. Answer: the variance rule was derived for one circuit family, and its benefit does not transfer automatically.}
 
 \begin{figure}[!t]
 \centering
 \includegraphics[width=0.92\columnwidth]{figures/slide_ansatz_screen.pdf}
-\caption{Q5. Six circuit designs on MNIST 3 vs.\ 8 (10 qubits, Adam, 200 steps, 3 seeds). Left: test accuracy. Right: Gaussian/uniform ratio of the starting gradient (log scale). \todo{one sentence.}}
+\caption{Six circuit designs on MNIST 3 vs.\ 8 (10 qubits, Adam, 200 steps, 3 seeds). Left: test accuracy. Right: Gaussian/uniform ratio of the starting gradient (log scale). \todo{one sentence.}}
 \label{fig:ansatz}
 \end{figure}
 
-% ============================================================================
-\section{Discussion and Limitations}
-\todo{[~250 words] Turn the five answers into one picture: the Gaussian start removes the width-driven loss of gradient (Q1), which matters most when the optimizer can't compensate (GD, Q2) or when noise punishes deep, spread-out circuits (Q3, Q4). It is not a universal fix (Q5), and exactly-zero is a trap only when nothing breaks the symmetry (Heisenberg without gradient noise).
-Limitations, one sentence each:
-(a) the classifier trails logistic regression (88\% vs.\ 96.5\%); the study is about trainability, not quantum advantage;
-(b) device noise is simulated with calibrated models, only up to 7 qubits and without shot noise; no real-hardware run;
-(c) small seed counts (3--5), so report the per-seed win counts rather than significance tests;
-(d) Theorem 4.2 and the LiH experiment were not reproduced;
-(e) circuits that start near the identity may be classically simulable~\cite{cerezo2023simulability}, an open question for this whole line of work (moved here from Related Work, Dec 6).
-Negative results are fine to state plainly (the guidance says so): Adam without noise, zero init on the classifier, Q5.}
+\todo{[~40 words] Limitations, one short sentence each: noise is simulated, not run on hardware, and only up to 7 qubits; seed counts are small (3--5); the LiH experiment and Theorem 4.2 of the original study were not reproduced; circuits that start near the identity may be classically simulable~\cite{cerezo2023simulability}, an open question for this line of work.}
 
 % ============================================================================
-\section{Conclusion and Future Work}
-\todo{[~120 words] One sentence per question (Q1 yes; Q2 yes with GD; Q3 yes, grows with depth and saves shots; Q4 not under noise; Q5 no). Future work: a run on real IBM hardware, richer encodings and readouts to raise accuracy, and initialization rules for other circuit families such as strongly entangling layers.}
+\section{Conclusion}
+% Outline Step 6. One paragraph, no numbers, nothing new.
+\todo{[~150 words] (1) Restate the question: whether a guarantee on the starting gradient of a VQC translates into trainability under the conditions of practical use. (2) What held: the guarantee holds in simulation and the original training results reproduce; with GD, Gaussian initialization makes a deep VQC classifier trainable where uniform is not; under noisy hardware simulation of the Heisenberg task its advantage grows with depth, and it reaches a target energy with fewer shots (scope: depth growth shown on the Heisenberg task, not on the noisy classifier). (3) Where it stops: Adam largely closes the gap without noise, but not under noise (not ``removes''); the gradient benefit is tied to the circuit family the rule was derived for. (4) Take-away: a sound default for that circuit family, especially with plain GD or on noisy devices, not a general remedy for barren plateaus. (5) Future work as directions tied to stated limitations: a real hardware run; noisy simulation at more qubits; initialization rules for other circuit families; richer readouts or encodings to close the gap to logistic regression.}
 
 \section*{Code Availability}
 All code, raw results and figures are available at \url{https://github.com/KaziMuktadirAhmed/AdvML-course-project}.

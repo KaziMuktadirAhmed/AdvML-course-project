@@ -1,13 +1,13 @@
 # Fdb version 4
-["bibtex report"] 1796589272.75515 "report.aux" "report.bbl" "report" 1796589275.1793 0
+["bibtex report"] 1796608926.46454 "report.aux" "report.bbl" "report" 1796608926.74867 2
   "./IEEEtran.bst" 1796413983 57748 7c8250ecf02814ce6ddc0cdbb63df1dd ""
   "./refs.bib" 1796413983 7428 a32e780a96e16f779bd6aad64b241880 ""
-  "report.aux" 1796589274 6532 894074420b9b290d6415bbe4865ce5c4 "pdflatex"
+  "report.aux" 1796608925 6953 14cff8d8aee517aa00cf0cbc67af38cf "pdflatex"
   (generated)
   "report.bbl"
   "report.blg"
   (rewritten before read)
-["pdflatex"] 1796589274.17338 "c:/Users/User/Documents/ENGI-9882 Advanced Machine Learning/Project/report/report.tex" "report.pdf" "report" 1796589275.17979 2
+["pdflatex"] 1796608924.7413 "c:/Users/User/Documents/ENGI-9882 Advanced Machine Learning/Project/report/report.tex" "report.pdf" "report" 1796608926.74896 0
   "C:/Users/User/AppData/Local/MiKTeX/fonts/map/pdftex/pdftex.map" 1793913476 82507 a9eef8696c92627b87e9975edea03b2a ""
   "C:/Users/User/AppData/Local/MiKTeX/miktex/data/le/pdftex/pdflatex.fmt" 1782434842 13366610 5eb8d8eef5286f104c8bfb95eae229ed ""
   "C:/Users/User/AppData/Local/Programs/MiKTeX/fonts/enc/dvips/base/8r.enc" 1458473887 4993 80dc9bab7f31fb78a000ccfed0e27cab ""
@@ -49,12 +49,10 @@
   "C:/Users/User/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmmi6.pfb" 1247596666 37166 8ab3487cbe3ab49ebce74c29ea2418db ""
   "C:/Users/User/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmmi7.pfb" 1247596667 36281 c355509802a035cadc5f15869451dcee ""
   "C:/Users/User/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmmi8.pfb" 1247596666 35469 dcf3a5f2fc1862f5952e3ee5eb1d98c4 ""
-  "C:/Users/User/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmmi9.pfb" 1247596667 36094 798f80770b3b148ceedd006d487db67c ""
   "C:/Users/User/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmr10.pfb" 1247596667 35752 024fb6c41858982481f6968b5fc26508 ""
   "C:/Users/User/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmr6.pfb" 1247596667 32734 69e00a6b65cedb993666e42eedb3d48f ""
   "C:/Users/User/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmr7.pfb" 1247596667 32762 7fee39e011c23b3589931effd97b9702 ""
   "C:/Users/User/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmr8.pfb" 1247596667 32726 39f0f9e62e84beb801509898a605dbd5 ""
-  "C:/Users/User/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmr9.pfb" 1247596666 33993 9b89b85fd2d9df0482bd47194d1d3bf3 ""
   "C:/Users/User/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmsy10.pfb" 1247596667 32569 5e5ddc8df908dea60932f3c484a54c0d ""
   "C:/Users/User/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmsy7.pfb" 1247596666 32716 08e384dc442464e7285e891af9f45947 ""
   "C:/Users/User/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmsy8.pfb" 1247596667 32626 5abc8bb2f28aa647d4c70f8ea38cc0d3 ""
@@ -100,7 +98,7 @@
   "C:/Users/User/AppData/Local/Programs/MiKTeX/tex/latex/url/url.sty" 1388490452 12796 8edb7d69a20b857904dd0ea757c14ec9 ""
   "C:/Users/User/AppData/Local/Programs/MiKTeX/tex/latex/xcolor/xcolor.sty" 1729265222 55384 b454dec21c2d9f45ec0b793f0995b992 ""
   "IEEEtran.cls" 1796413983 281957 5b2e4fa15b0f7eabb840ebf67df4c0f7 ""
-  "c:/Users/User/Documents/ENGI-9882 Advanced Machine Learning/Project/report/report.tex" 1796589269 31116 fb5f49e137da05ed65bd72e04f7b4fe8 ""
+  "c:/Users/User/Documents/ENGI-9882 Advanced Machine Learning/Project/report/report.tex" 1796608922 33394 034f198c08b567dc6f1bb1aaac62bdf2 ""
   "figures/output_spread.png" 1796519976 58646 0a29634f1f19bd35b5b3aaa33755e092 ""
   "figures/s3c_noisy_classifier.pdf" 1796585227 24892 ce126417c900e149700ebff6cee1a382 ""
   "figures/slide_ansatz_screen.pdf" 1796585232 33517 76120af27b673a8e71e26e0fa5319a53 ""
@@ -109,9 +107,10 @@
   "figures/slide_e4.pdf" 1796585231 16174 77c018b9b407a2e321d5c1379ffd859f ""
   "figures/slide_e4b.pdf" 1796585230 22548 1783aa77840a7bb70f0cf4d16aaf2f1b ""
   "figures/slide_e4b_adam.pdf" 1796585231 18861 7420c9a849f3eba2f1bf816d545b32d1 ""
-  "report.aux" 1796589274 6532 894074420b9b290d6415bbe4865ce5c4 "pdflatex"
-  "report.bbl" 1796589274 0 d41d8cd98f00b204e9800998ecf8427e "bibtex report"
-  "report.tex" 1796589269 31116 fb5f49e137da05ed65bd72e04f7b4fe8 ""
+  "figures/vqc_s2d_15q_1block.pdf" 1796608922 25679 6c4d47f156aa6a80de9e16a48163613c ""
+  "report.aux" 1796608925 6953 14cff8d8aee517aa00cf0cbc67af38cf "pdflatex"
+  "report.bbl" 1796608926 5281 3d648f6056559f7a485324f1e20ac7f0 "bibtex report"
+  "report.tex" 1796608922 33394 034f198c08b567dc6f1bb1aaac62bdf2 ""
   (generated)
   "report.aux"
   "report.log"

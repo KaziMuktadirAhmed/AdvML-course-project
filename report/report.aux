@@ -1,0 +1,105 @@
+\relax 
+\citation{cerezo2021vqa}
+\citation{nielsen2010quantum}
+\citation{mcclean2018barren}
+\citation{thanasilp2023subtleties}
+\citation{glorot2010understanding}
+\citation{he2015delving}
+\citation{zhang2022escaping}
+\citation{mcclean2018barren}
+\citation{cerezo2021cost}
+\citation{wang2021noise}
+\citation{grant2019initialization}
+\citation{zhang2022escaping}
+\citation{rahman2026benchmarking}
+\citation{shen2026initialization}
+\citation{cerezo2023simulability}
+\citation{nielsen2010quantum}
+\citation{zhang2022escaping}
+\citation{nielsen2010quantum}
+\citation{schuld2019gradients}
+\citation{javadiabhari2024qiskit}
+\citation{lecun1998gradient}
+\@writefile{toc}{\contentsline {section}{\numberline {I}Introduction}{1}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {II}Problem Setting}{1}{}\protected@file@percent }
+\citation{zhang2022escaping}
+\citation{glorot2010understanding,he2015delving}
+\citation{zhang2022escaping}
+\citation{zhang2022escaping,schuld2019gradients}
+\citation{kingma2015adam}
+\citation{kingma2015adam}
+\citation{bergholm2018pennylane}
+\citation{javadiabhari2024qiskit}
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces The VQC classifier with one block shown: data encoding, then a ring of CZ gates and trainable $R_X$, $R_Y$ rotations on every qubit, then the readout. {\color  {red}[Write: check against the figure; shorten.]}}}{2}{}\protected@file@percent }
+\newlabel{fig:circuit}{{1}{2}}
+\@writefile{toc}{\contentsline {section}{\numberline {III}Methodology}{2}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-A}}Model and Losses}{2}{}\protected@file@percent }
+\newlabel{eq:vqa}{{1}{2}}
+\newlabel{eq:heis}{{2}{2}}
+\newlabel{eq:mse}{{3}{2}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-B}}Gaussian Initialization}{2}{}\protected@file@percent }
+\newlabel{eq:gauss}{{4}{2}}
+\newlabel{eq:thm41}{{5}{2}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-C}}Training and Gradient Estimation}{2}{}\protected@file@percent }
+\newlabel{eq:shift}{{6}{2}}
+\@writefile{toc}{\contentsline {section}{\numberline {IV}Simulation Results}{2}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-A}}Simulation Settings}{2}{}\protected@file@percent }
+\citation{mcclean2018barren}
+\citation{zhang2022escaping}
+\citation{zhang2022escaping}
+\citation{zhang2022escaping}
+\@writefile{lot}{\contentsline {table}{\numberline {I}{\ignorespaces Experiments. All use the paper's CZ + $R_X R_Y$ circuit unless noted. GD and Adam use learning rate 0.01.}}{3}{}\protected@file@percent }
+\newlabel{tab:setup}{{I}{3}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-B}}Gradient Magnitude at Initialization}{3}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-C}}Training on the Heisenberg Task}{3}{}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Mean squared gradient per parameter at initialization vs.\ number of qubits, Heisenberg loss, 20 blocks. {\color  {red}[Write: one more sentence: what the reader should see.]}}}{3}{}\protected@file@percent }
+\newlabel{fig:e1}{{2}{3}}
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Reproduction of\nobreakspace  {}\cite  [Fig.\nobreakspace  {}2(a)]{zhang2022escaping}. 15-qubit Heisenberg chain, gradient descent, mean $\pm $ std over 5 seeds. {\color  {red}[Write: one sentence.]}}}{3}{}\protected@file@percent }
+\newlabel{fig:e2}{{3}{3}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-D}}Training the VQC Classifier}{3}{}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces Circuit output before training for the 1,984 MNIST test images, for one draw of Gaussian and of uniform initialization. Hatched bars are digit 8.}}{4}{}\protected@file@percent }
+\newlabel{fig:spread}{{4}{4}}
+\@writefile{lot}{\contentsline {table}{\numberline {II}{\ignorespaces MNIST 3 vs.\ 8 classifier (15 qubits, 300 weights, 100 steps): starting gradient and final full-test results, mean $\pm $ std over 5 seeds.}}{4}{}\protected@file@percent }
+\newlabel{tab:s2d}{{II}{4}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-E}}Robustness to Device Noise}{4}{}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces Final energy vs.\ circuit depth, Heisenberg chain, 5 qubits, IBM FakeManilaV2 noise model, GD, mean $\pm $ std over 3 seeds. Dashed: noiseless. Solid: with device noise. {\color  {red}[Write: one sentence.]}}}{4}{}\protected@file@percent }
+\newlabel{fig:e4b}{{5}{4}}
+\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces Test MSE of the VQC classifier on MNIST 3 vs.\ 8 (5 qubits, 4 blocks), trained with gradient descent and Adam, without and with noisy hardware simulation (FakeManilaV2 noise model). Lines show the mean over 3 seeds and bands one standard deviation.}}{4}{}\protected@file@percent }
+\newlabel{fig:s3c}{{6}{4}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-F}}Measurement and Wall-Clock Cost}{4}{}\protected@file@percent }
+\citation{schuld2020circuit}
+\citation{perezsalinas2020reuploading}
+\citation{cerezo2023simulability}
+\@writefile{lof}{\contentsline {figure}{\numberline {7}{\ignorespaces Total shots needed to reach 70\% of the ground energy, Heisenberg chain, 8 qubits, 4 blocks, 1,000 shots per circuit, GD, 3 seeds. {\color  {red}[Write: one sentence.]}}}{5}{}\protected@file@percent }
+\newlabel{fig:e4}{{7}{5}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-G}}Interaction with Adaptive Optimizers}{5}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-H}}Dependence on Circuit Design}{5}{}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {8}{\ignorespaces Gaussian advantage under device noise, $E_{\mathrm  {uniform}}-E_{\mathrm  {Gaussian}}$, vs.\ depth for GD and Adam (5 qubits, FakeManilaV2, 3 seeds). {\color  {red}[Write: one sentence.]}}}{5}{}\protected@file@percent }
+\newlabel{fig:adam}{{8}{5}}
+\@writefile{lof}{\contentsline {figure}{\numberline {9}{\ignorespaces Six circuit designs on MNIST 3 vs.\ 8 (10 qubits, Adam, 200 steps, 3 seeds). Left: test accuracy. Right: Gaussian/uniform ratio of the starting gradient (log scale). {\color  {red}[Write: one sentence.]}}}{5}{}\protected@file@percent }
+\newlabel{fig:ansatz}{{9}{5}}
+\@writefile{toc}{\contentsline {section}{\numberline {V}Conclusion}{5}{}\protected@file@percent }
+\bibstyle{IEEEtran}
+\bibdata{refs}
+\bibcite{cerezo2021vqa}{1}
+\bibcite{nielsen2010quantum}{2}
+\bibcite{mcclean2018barren}{3}
+\bibcite{thanasilp2023subtleties}{4}
+\bibcite{glorot2010understanding}{5}
+\bibcite{he2015delving}{6}
+\bibcite{zhang2022escaping}{7}
+\bibcite{cerezo2021cost}{8}
+\bibcite{wang2021noise}{9}
+\bibcite{grant2019initialization}{10}
+\bibcite{rahman2026benchmarking}{11}
+\bibcite{shen2026initialization}{12}
+\bibcite{cerezo2023simulability}{13}
+\bibcite{schuld2019gradients}{14}
+\bibcite{javadiabhari2024qiskit}{15}
+\bibcite{lecun1998gradient}{16}
+\bibcite{kingma2015adam}{17}
+\bibcite{bergholm2018pennylane}{18}
+\bibcite{schuld2020circuit}{19}
+\bibcite{perezsalinas2020reuploading}{20}
+\@writefile{toc}{\contentsline {section}{References}{6}{}\protected@file@percent }
+\gdef \@abspage@last{6}

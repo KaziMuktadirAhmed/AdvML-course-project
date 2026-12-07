@@ -1,27 +1,26 @@
-# Report Plan v2: written as a future paper (ENGI 9882, due Mon Dec 7, 23:59)
+# Report Plan v3 (ENGI 9882, due Mon Dec 7, 23:59)
 
-**Dec 5, 00:10.** The report is now written as the first draft of a paper submission. It follows two of Kazi's skills:
-- **icc-paper-rewrite:** structure, style, claims, figures, space, sanity check. Its rules win wherever the two skills disagree.
-- **academic-section-writing:** plan each section first, then draft one paragraph at a time, and check every sentence about another paper against that paper.
+**Dec 6, 22:30.** The structure has changed since v2, so this plan is updated to match. **The step-by-step plan for every paragraph, in writing order, is `REPORT_OUTLINE.md` (Steps 1–30).** This file holds the rules: constraints, vocabulary, claims, structure, figures, space and open items. `report.tex` follows the same structure.
 
-The course rules from v1 still hold. See §1.
+The report is still written to paper standard (Kazi's **icc-paper-rewrite** and **academic-section-writing** skills), so it can later become a submission.
 
 ---
 
-## 0. What changed from v1
+## 0. What changed from v2 (Dec 5 → Dec 6)
 
-| Where | v1 said | v2 says | Rule (skill) |
+| Where | v2 said | v3 says | Why |
 |---|---|---|---|
-| Introduction | Funnel with problem, method, gap; "33,000 shots" in P1 | 4 paragraphs, ~480 words. **No prior-work argument and no result numbers** | ICC §2 |
-| Gap ("the paper only tested Heisenberg/LiH") | Introduction P2–P3 | **Related Work**, which ends on the gap | ICC §2 |
-| Quantum terms | One clause each, scattered | Defined in **III. Problem Setting**, plain text with no notation. Symbols go in **IV** | ICC §2 (System Model) |
-| Setup | Its own section | **V-A Simulation Settings** inside Results, with **one table holding every parameter and the metric definitions** | ICC §2 |
-| Discussion and Limitations | Its own section | One **limitations sentence** in Results. The rest goes into a one-paragraph Conclusion | ICC §2 |
-| Results subsections | Named by question (Q1–Q5) | **Named by finding**. Q1–Q5 stay only as the logic of the contribution bullets | ICC §2 |
-| Figures | Slide figures with titles and large fonts | **Regenerated paper figures**: no titles, legend below, muted colours, PNG at full `\columnwidth` | ICC §5 |
-| Statistics | "5/5 seeds" here and there | Every comparison states **k of n seeds**, ties are written as ties, no p-values (see §3) | ICC §4 |
-| Tone | Conversational plain sentences | **Formal IEEE register, in short separate sentences**, one idea each | ICC §3 |
-| Numbers | Taken from summaries and slides | **Recomputed by script from the raw result files** before submission | ICC §4, §8 |
+| Related Work | Its own section (~300 words) | **Merged into the Introduction as I-P3** (~170 words, prior work and the gap) | Kazi, Dec 6. Saves a heading and about 130 words. This breaks the ICC rule against prior-work arguments in the introduction on purpose; for an ICC submission, I-P3 lifts out again |
+| Sections | I. Intro, II. Related Work, III. Problem Setting, IV. Methodology, V. Results, VI. Conclusion | **I. Introduction, II. Problem Setting, III. Methodology, IV. Simulation Results, V. Conclusion** | Follows from the merge |
+| Methodology | Formulas plus worked values | **Formulas and the theorem only, no numbers.** The numbers moved to IV-A / Table I and IV-B | Kazi, Dec 6 |
+| Methodology details | Parameter shift with ½ and ±π/2; Theorem 4.1 without its trace factor | Parameter shift **±π/4 with no ½** (the paper's gate convention); Theorem 4.1 **with Tr[σ′ρ_in]²** | Checked against the paper and code, Dec 6 |
+| Simulability caveat (Cerezo 2025) | End of Related Work | **Limitations paragraph** at the end of IV-H | The caveat isn't part of the gap |
+| Classifier figures | 15-qubit training curves + output spread | **Output spread (15 qubits)** + **one training figure: the 2×2 noisy-classifier figure** (5 qubits, GD/Adam × noise off/on). The 15-qubit training results are in Table II only | Kazi, Dec 6: one classifier training figure, no redundancy |
+| Figure style | Regenerate everything in a new paper style | **Keep the slide figures as they are, with the in-image titles removed** (`run_report_figs.py`). Titles live in the LaTeX captions, and outside legends sit at the bottom | Kazi, Dec 6: the redrawn figures looked worse, and titles waste space |
+| Working method | Claude drafts with 2–3 wordings | **Kazi writes, Claude polishes.** Everything stays on the PC | Kazi, Dec 6 |
+| Word budget | ~3,400 words | **~3,240 words** | The merge saves about 130 words |
+
+v1 → v2 changes (Dec 5), still in force: Problem Setting holds the plain-language terms; Settings sit inside Results with one parameter table; Results subsections are named by finding; statistics are given as k of n seeds; the register is formal IEEE in short sentences; numbers are recomputed from the raw files before submission.
 
 ---
 
@@ -38,10 +37,10 @@ The course rules from v1 still hold. See §1.
 - The venue isn't decided yet. Most IEEE conferences (ICC, QCE, Globecom) use 6 pages in the conference template, so this draft moves over by changing the class option.
 - What a submission needs beyond this report is listed in §9.
 
-**Working method** (ICC §0):
-- Kazi edits Overleaf. Claude keeps `report.tex` as the local mirror and gives numbered find/replace instructions.
-- For each paragraph, Claude offers 2–3 wordings. Claude states word counts before and after any replacement.
-- When Kazi sends his own text, Claude only polishes it: grammar and word choice, no restructuring.
+**Working method** (updated Dec 6):
+- **Everything stays on Kazi's PC.** All files live in the course folder. Computations are scripts Kazi runs.
+- **Kazi writes each paragraph himself**, following `REPORT_OUTLINE.md` step by step. Claude then polishes it: grammar, word choice and dressed-up phrasing only. No added sentences and no restructuring, and the changes are listed.
+- Claude keeps `report.tex` and the outline in sync with what Kazi applies, and recompiles `report_skeleton_preview.pdf` on the PC.
 
 ---
 
@@ -49,7 +48,7 @@ The course rules from v1 still hold. See §1.
 
 | Use | Never |
 |---|---|
-| variational quantum circuit (VQC). "VQC classifier" for the MNIST model | QNN after the first mention, "quantum model", "ansatz" in prose. "Circuit design" in V-H |
+| variational quantum circuit (VQC). "VQC classifier" for the MNIST model | QNN after the first mention, "quantum model", "ansatz" in prose. "Circuit design" in IV-H |
 | Gaussian initialization, uniform initialization, zero initialization | "init", "Gaussian start" |
 | block (one CZ ring plus an R_X R_Y layer) | "layer" for a block. Reserve "layer" for L in the theorem |
 | Heisenberg task, MNIST task | "E2", "S2d", any experiment ID |
@@ -84,11 +83,13 @@ A paired Wilcoxon test at n = 5 cannot go below p = 0.0625 (two-sided). So **we 
 | C7 | With Adam and no noise, accuracy is comparable across all three initializations (86.8–87.9%). Gaussian has lower MSE than uniform in 5 of 5 seeds. Zero has lower MSE than Gaussian in 5 of 5 seeds | **Comparable is a tie. Don't write "slightly"** |
 | C8 | Under noisy hardware simulation, the final-energy gap between uniform and Gaussian grows with depth, from about 0 at 1 block to 2.19 at 8 blocks | 5 qubits, FakeManilaV2, GD, 3 seeds |
 | C9 | The same ordering holds at 7 qubits, with gaps of 0.62 and 0.80 | FakeNairobiV2, **2 and 3 blocks only (check)** |
-| C10 | Noisy VQC classifier: Gaussian beats uniform in 3 of 3 seeds (76.9% against 66.5%). Zero initialization does best | 5 qubits, 10 PCA features, 4 blocks |
+| C10 | Noisy VQC classifier: Gaussian beats uniform in 3 of 3 seeds (GD 76.9% against 66.5%; Adam 85.4% against 83.5%). Zero initialization does best. With GD, noise does not widen the gap | 5 qubits, 10 PCA features, 4 blocks. Gaussian starts **below chance** here (about 32%) |
 | C11 | To reach 70% of E₀ at 1,000 shots per circuit, Gaussian needs 3.8× fewer shots than uniform, with the same ordering at 100 and 10,000 shots | 8 qubits, 4 blocks, **at the 70% threshold only** |
 | C12 | Per-step cost is the same for every initialization, so savings in wall-clock time and circuit evaluations follow the step count | Simulator wall-clock only |
 | C13 | Adam reduces the 8-block noisy gap from 2.19 to 1.66 but doesn't close it | 5 qubits, 3 seeds |
 | C14 | The gain in squared gradient norm depends on the circuit design: 55× for the paper's circuit, 0.73× for strongly entangling layers | 10 qubits, Adam, 3 seeds |
+| C15 | Before training, uniform outputs sit near 0 for every test image (spread 0.011 vs 0.232 for Gaussian, about 20×; every Gaussian draw wider than every uniform draw), so its MSE starts at about 1 | 15-qubit classifier, 12 draws, 1,984 test images. **Both start at chance**: don't say Gaussian "starts better" (its MSE before training is 1.09) |
+| C16 | Heisenberg, 15 qubits: squared gradient norm at initialization about 69× larger for Gaussian | `gnorm0` in `e2_summary.csv` is a **norm**; square it (27.9² vs 3.36²) |
 
 **Cannot claim**
 - Any quantum advantage, or any advantage over classical ML (the logistic regression baseline gets 96.5%).
@@ -97,9 +98,10 @@ A paired Wilcoxon test at n = 5 cannot go below p = 0.0625 (two-sided). So **we 
 - Anything about real hardware. Write "noisy hardware simulation".
 - "Gaussian initialization is the best initialization". Zero matches or beats it on the classifier.
 - The light-cone mechanism as proven. Write "consistent with".
-- "Adam makes initialization irrelevant" in general. That holds only noiseless, at these sizes.
+- "Adam makes initialization irrelevant" or "removes the advantage". Even noiseless, Gaussian keeps lower classifier MSE than uniform in 5 of 5 seeds. Write "largely closes the gap without noise".
+- That the noise advantage grows with depth on the classifier. That is shown on the Heisenberg task only.
 - That we verified Corollary 4.3. We measured total shot cost, not the inequality.
-- "The first" unless Related Work has been checked against Rahman 2026 and Shen 2026. Even then, "to our knowledge".
+- "The first" unless the prior-work paragraph (I-P3) has been checked against Rahman 2026 and Shen 2026. Even then, "to our knowledge".
 - Speed-up at any threshold other than the one stated.
 
 ---
@@ -108,188 +110,85 @@ A paired Wilcoxon test at n = 5 cannot go below p = 0.0625 (two-sided). So **we 
 
 | Section | Words | Floats |
 |---|---|---|
-| Abstract | ~170 | |
-| I. Introduction (4 paragraphs + contribution bullets) | ~480 | |
-| II. Related Work | ~300 | |
-| III. Problem Setting (plain text, no notation) | ~300 | Fig. 1 circuit (`vqc_s2d_15q_1block`) |
-| IV. Methodology | ~400 | Eq. (1)–(4) |
-| V. Simulation Results: lead-in + A. Simulation Settings | ~250 | Table I (every parameter, grouped, with metric definitions) |
-| V-B … V-H (seven findings) | ~1,350 | Figs. 2–8, Table II |
-| VI. Conclusion (one paragraph) | ~150 | |
-| **Text** | **~3,400** | 8 figures + 2 tables ≈ 2 pages, references ≈ 0.5 page |
+| Abstract | ~180 | |
+| I. Introduction: P1 problem, P2 promise, **P3 prior work and the gap**, P4 the question, contribution bullets | ~550 | |
+| II. Problem Setting (plain text, no symbols) | ~300 | Fig. 1 circuit |
+| III. Methodology (formulas and theorem only) | ~400 | Eqs. (1)–(6) |
+| IV. Simulation Results: lead-in + A. Simulation Settings | ~290 | Table I |
+| IV-B … IV-H (seven findings, limitations at the end of H) | ~1,370 | Figs. 2–9, Table II |
+| V. Conclusion (one paragraph) | ~150 | |
+| **Text** | **~3,240** | 9 figures + 2 tables, references ≈ 0.5 page |
 
-**Space risk:** 9 figures in 6 pages is tight (output-spread figure added Dec 5; pay for it by keeping only the L = 18 multiple of Theorem 4.1 in V-B). Figures are never the lever (ICC §6), so if we run over, prose gets cut first. The order to cut is in §6.
+**Space:** the Dec 5 space test (9 figures, ~3,450 words) came out at 6 pages with ~150 words of slack. Since then the 2×2 classifier figure replaced a shorter one (+), the merge saved ~130 words (−), and the figure titles were removed (−). Re-check the page count once real text is in.
 
 ---
 
 ## 5. Paragraph plan
 
-Each line is **[idea] → what it does → citations → hand-off to the next paragraph**.
+**See `REPORT_OUTLINE.md`.** Every paragraph has a step there with its job, key points, numbers, citations and hand-off, in writing order. In short:
 
-### Abstract (~170 words, one paragraph)
-- Problem: VQCs lose their gradient as qubits are added.
-- The method in one sentence.
-- What we do: reproduce, then test on a classifier, under noisy hardware simulation, with Adam, and across circuits.
-- Headline numbers **as ranges across conditions**, e.g. "gaps of 0.6–2.2 that grow with depth".
-- One-line take-away.
-- Define every term inside the abstract itself.
+| Section | Paragraphs | Outline steps |
+|---|---|---|
+| III. Methodology | A. Model and Losses · B. Gaussian Initialization (rule; Theorem 4.1 and its limits) · C. Training and Gradient Estimation · lead-in | 1–5 |
+| V. Conclusion | one paragraph | 6 |
+| IV. Simulation Results | A. Settings (2 paras) · B. Gradient Magnitude at Initialization · C. Training on the Heisenberg Task · D. Training the VQC Classifier (2 paras) · E. Robustness to Device Noise (2 paras) · F. Measurement and Wall-Clock Cost · G. Interaction with Adaptive Optimizers · H. Dependence on Circuit Design + limitations · lead-in | 7–19 |
+| II. Problem Setting | model (Fig. 1) · output and cost · the two tasks · lead-in | 20–23 |
+| I. Introduction | problem · promise · prior work and the gap · the question · contributions | 24–28 |
+| Abstract | one paragraph | 29 |
+| Finishing | code availability, captions, keywords | 30 |
 
-### I. Introduction (~480 words)
-1. **[VQCs are trained like neural networks, and their gradients vanish as they get wider]** → *establishes* → Cerezo 2021 VQA, McClean 2018, Thanasilp 2023 → ends on "the starting point of training decides whether a VQC can be trained at all."
-2. **[Initialization is the cheapest lever, and a depth-scaled Gaussian initialization comes with a qubit-independent guarantee]** → *introduces the object of study* → Glorot 2010, He 2015, Zhang 2022 → ends on "this paper asks whether that guarantee translates into trainability under conditions an ML practitioner faces."
-   - ⚠ **Your call:** this paragraph names Zhang et al.'s method. That's unavoidable in a reproduction paper. But "they only tested X" stays out of it; that sentence belongs in Related Work.
-3. **[Five properties of the practical setting, each mapped to one experiment]** → *narrows* → no citations, or one each → ends on the evaluation approach.
-   - Real tasks have data inputs, which break the symmetry of a zero start → the classifier.
-   - Devices are noisy, and noise compounds with depth → noisy hardware simulation.
-   - Gradients come from shots → shot cost.
-   - Practitioners use adaptive optimizers → Adam.
-   - The theory covers one circuit family → the circuit comparison.
-4. **[Contributions]** → bullets, each about as short as a Q line, **no numbers**:
-   - an independent reproduction;
-   - the deep-classifier test;
-   - noisy hardware simulation and shot cost;
-   - the Adam interaction;
-   - the circuit-design dependence.
-
-   No organization paragraph.
-
-### II. Related Work (~300 words, a story, idea first and author second)
-1. **[Barren plateaus have several causes]**: width, global costs, noise. Ends on "initialization targets the first."
-   - McClean 2018, Cerezo 2021 cost, Wang 2021.
-2. **[Initialization strategies]**: identity blocks (Grant 2019), the depth-scaled Gaussian (Zhang 2022). What Zhang et al. evaluated: Heisenberg and LiH, Gaussian gradient noise, GD and Adam on physics tasks.
-3. **[Closest lines of work]**:
-   - Classifier benchmarks of initializations use shallow circuits without a severe plateau and without noise (Rahman 2026).
-   - The nearest noise-plus-initialization study uses idealized depolarizing noise and a different small-angle start (Shen 2026).
-   - **Both must be verified against the papers before drafting.**
-4. **[Gap, then caveat]**: none of them tests a depth-scaled initialization on a deep classifier under calibrated device noise with both optimizers. Then the caveat: provably trainable circuits may be classically simulable (Cerezo 2025).
-   - Kazi decides whether the caveat stays here or moves to the Conclusion.
-
-### III. Problem Setting (~300 words, plain text, NO symbols)
-- **Lead-in:** "In this work, a VQC refers to …", and what the section covers.
-- **P1 [the model]:**
-  - rotation gates with trainable angles;
-  - CZ gates between neighbouring qubits;
-  - a block structure repeated in depth;
-  - cite Fig. 1 in the text.
-- **P2 [output and cost]:**
-  - the output is a measured average over shots;
-  - gradients come from the parameter-shift rule, at two circuit evaluations per weight;
-  - device noise (gate errors, decay, readout) and the IBM calibrated noise models.
-- **P3 [the two tasks in words]:**
-  - the Heisenberg task: find the lowest energy of a spin chain;
-  - the MNIST task: separate digits 3 and 8 after PCA, with the circuit's only output read from one qubit and no classical layers after it.
-
-### IV. Methodology (~400 words + equations)
-- **Lead-in:** one sentence.
-- **A. Loss Functions**:
-  - the Heisenberg energy, Eq. (1);
-  - the classifier output and MSE loss, Eq. (2);
-  - define S here as the number of qubits one measured term touches.
-- **B. Gaussian Initialization**:
-  - the rule, Eq. (3), with its worked values (1/160 and 1/80, and 526× less variance than uniform);
-  - Theorem 4.1, Eq. (4), with floors of 5.6×10⁻⁴ and 4.5×10⁻²;
-  - the S^-S caveat;
-  - Corollary 4.3 in one sentence;
-  - what the theory does not cover.
-- **C. Training and Gradient Estimation**:
-  - the parameter-shift formula;
-  - the GD and Adam updates in one line each;
-  - the cost per step, 3(2P+1) circuit evaluations for the Heisenberg task;
-  - that the initialization changes the step count, not the cost per step.
-
-### V. Simulation Results
-- **Lead-in:** what is evaluated, on which tasks, and against which baselines.
-- **A. Simulation Settings (~250 words + Table I).**
-  - **Table I**, grouped as circuit / tasks and data / training / noise / evaluation / metrics:
-    - every parameter: qubits, blocks, weights, learning rate, steps, batch, seeds, PCA dimension, shots, backends;
-    - the metric definitions: gradient ratio, steps-to-target, test accuracy and MSE, shots-to-target, wall-clock per step.
-  - **Prose:**
-    - the data split;
-    - the baselines in one sentence each, names in italics: *uniform*, *zero*, *logistic regression*, *majority class*;
-    - the protocol: same data, same seeds across initializations; error bars are SD across seeds; comparisons are reported as k of n seeds;
-    - the software, and the Qiskit–PennyLane agreement to 10⁻¹⁴.
-  - **Never repeat the table in prose.**
-- **Findings**, each subsection opening with its figure reference:
-
-| Sub | Title (by finding) | Claims | Floats | Words |
-|---|---|---|---|---|
-| B | Gradient Magnitude at Initialization | C1, C2 | Fig. 2 | ~200 |
-| C | Training on the Heisenberg Task | C3, C4, Adam crossover | Fig. 3 | ~200 |
-| D | Training the VQC Classifier | C5, C6, C7, output spread (numbers from `plot_output_spread.py`) | Fig. 4, Fig. 4b, Table II | ~250 |
-| E | Robustness to Device Noise | C8, C9, C10 | Fig. 5 | ~250 |
-| F | Measurement and Wall-Clock Cost | C11, C12 | Fig. 6 | ~150 |
-| G | Interaction with Adaptive Optimizers | C13, uniform's fragility (−7.37 clean against −1.73 noisy) | Fig. 7 | ~150 |
-| H | Dependence on Circuit Design | C14 | Fig. 8 | ~150 |
-
-- **Limitations sentence** at the end of H: noise is simulated, sizes are small, seed counts are small, LiH and Theorem 4.2 are not reproduced.
-
-### VI. Conclusion (~150 words, one paragraph)
-- Restate the question.
-- Give the findings as plain statements without numbers or p-values.
-- Future work as directions, each following from a limitation already stated:
-  - a real hardware run;
-  - more qubits under noise;
-  - initialization rules for other circuit families;
-  - richer readouts.
+**Narrative arc:** a guarantee on paper, tested against practice one realistic condition at a time. Problem (I-P1) → promise (I-P2, III-B) → the question (I-P3, I-P4) → five stress tests (IV-B to IV-F) → the objection, "just use Adam" (IV-G) → the twist, it doesn't transfer to other circuits (IV-H) → resolution, a sound default with a known scope (V).
 
 ---
 
 ## 6. If we run over 6 pages: what to cut, in order
 1. Sentences that restate Table I, the abstract or a contribution bullet.
-2. Merge the closest-work paragraph (II-3) into the gap paragraph (II-4).
-3. Merge III P2 into P1.
-4. The Corollary 4.3 sentence in IV-B.
-5. The 7-qubit sentence (C9) becomes a clause in E.
+2. The optional sentences already marked in the outline: the 437× and 223,000× multiples (IV-B), and the zero-escape-with-noise sentence (IV-C).
+3. The 7-qubit result becomes a clause in IV-E-P1.
+4. Merge II-P2 (output and cost) into II-P1.
+5. The Corollary 4.3 sentence in III-B.
 
 Never cut by shrinking figures, fonts or margins.
 
 ---
 
-## 7. Figures (ICC §5)
+## 7. Figures (Dec 6)
 
-Regenerate every result figure with a new `code/plot_paper.py`, one function per figure. **Style rules:**
-- No titles on single-panel figures. No rotated y-labels. The metric goes in the panel title or the caption.
-- The legend sits below, in rows.
-- Line width 0.4–0.6 pt. Error bars show SD across seeds.
-- **Colours, one meaning across all figures:**
-  - Gaussian: blue `#0072BD`;
-  - uniform: black / grey;
-  - zero: orange `#D95319`;
-  - noiseless: dashed; noisy: solid.
-- Output is PNG with `pad_inches=0`, included at full `\columnwidth`.
-- Check the printed font size is at least body size.
+**Kept as they are, without in-image titles.** `python run_report_figs.py` rebuilds the slide figures through the same scripts, with titles off and outside legends at the bottom, into `report/figures/`. The slide versions aren't touched. Every title is in its LaTeX `\caption`.
 
-| Fig. | Content | Data | Replaces |
-|---|---|---|---|
-| 1 | Circuit, one block with encoding | `vqc_s2d_15q_1block.pdf` (check the style) | new |
-| 2 | Squared gradient norm at initialization against qubits | `results/e1_*` | slide_e1 |
-| 3 | Heisenberg energy against step, GD (panel a) and Adam (panel b) | `results/e2_*` | slide_e2 |
-| 4 | Classifier test MSE against step, GD and Adam | `results/s2d_*` | slide_s2d |
-| 4b | **Classifier output before training, Gaussian vs uniform** (Dec 5): uniform squeezes every image to ≈0, so MSE ≈ (0 − 1)² = 1, which explains the flat uniform GD curve | `results/output_spread_*` from `code/output_spread.py`, plot `code/plot_output_spread.py` (paper style, `paper_fig_style.py`) | new; replaces the Block 7 digits version |
-| 5 | Final energy against depth, noiseless dashed and noisy solid | `results/e4b_*` | slide_e4b |
-| 6 | Shots to 70% of E₀ | `results/e4_*` | slide_e4 |
-| 7 | Noisy gap against depth, GD and Adam | `results/e4b_adam_*` | slide_e4b_adam |
-| 8 | Circuit designs: accuracy and gradient gain | `results/ansatz_screen_*` | slide_ansatz_screen |
+| Fig. | Section | Content | File in `report/figures/` | Made by |
+|---|---|---|---|---|
+| 1 | II | Circuit, one block with encoding | `vqc_s2d_15q_1block.pdf` | `draw_vqc_slide.py` (slide diagram, no title) |
+| 2 | IV-B | Squared gradient norm at initialization vs qubits | `slide_e1.pdf` | `run_report_figs.py` |
+| 3 | IV-C | Heisenberg energy vs step, GD (cites the original Fig. 2a) | `slide_e2.pdf` | `run_report_figs.py` |
+| 4 | IV-D | Classifier output before training, 15 qubits | `output_spread.png` | `output_spread.py` → `plot_output_spread.py` |
+| 5 | IV-E | Final energy vs depth, noiseless / noisy | `slide_e4b.pdf` | `run_report_figs.py` |
+| 6 | IV-E | **The** classifier training figure, 5 qubits, GD/Adam × noise off/on | `s3c_noisy_classifier.pdf` | `run_report_figs.py` (via `plot_s3c.py`) |
+| 7 | IV-F | Shots to 70% of E₀ | `slide_e4.pdf` | `run_report_figs.py` |
+| 8 | IV-G | Noisy gap vs depth, GD and Adam | `slide_e4b_adam.pdf` | `run_report_figs.py` |
+| 9 | IV-H | Circuit designs: accuracy and gradient gain | `slide_ansatz_screen.pdf` | `run_report_figs.py` |
+| Table I | IV-A | Experiment settings (to regroup by circuit / data / training / noise / evaluation) | in `report.tex` | — |
+| Table II | IV-D | 15-qubit classifier results + baselines | in `report.tex` | `s2d_summary.csv` |
 
-**Captions:** name the exhibit, the metric and the x-axis, and what the bars and dashes mean. No symbol definitions. Fig. 3 cites the paper's Fig. 2(a).
+**Captions:** name the exhibit and the setup, say what lines, bands and dashes mean, then one sentence on what to notice. No symbol definitions. Fig. 3 cites the original Fig. 2(a).
+
+**Known leftovers, fix only if there's time:** in-plot notes ("~586×", "chance level", bar values). Your colleague flagged comments inside plots on the slides.
 
 ---
 
 ## 8. Workflow and schedule
 
-**Per section:**
-1. Claude shows the paragraph plan from §5 for that section, updated against the current text, and waits for an OK.
-2. Claude drafts **one paragraph** with 2–3 wordings for the choices that matter, then gives the LaTeX and numbered Overleaf find/replace steps.
-3. Kazi writes or chooses his version in Overleaf and says what he applied. Claude syncs the mirror.
-4. Next paragraph. Results go one subsection at a time.
-
-**Order:** abstract (Kazi's choice, revisited at the end) → V-A Settings and Table I → V-B to V-H → IV Methodology → III Problem Setting → II Related Work → I Introduction → VI Conclusion → captions.
+**Per paragraph:**
+1. Kazi writes the paragraph from its outline step.
+2. Claude polishes it, without restructuring, and lists the changes.
+3. Claude updates `report.tex` on the PC and recompiles the preview.
 
 | When | Do |
 |---|---|
-| **Sat Dec 5** | Abstract. Regenerate figures and recompute numbers (Claude, in parallel). V-A to V-E |
-| **Sun Dec 6** | V-F to V-H, IV, III. Verify Rahman 2026 and Shen 2026. Then II, I, VI. First full compile |
-| **Mon Dec 7** | Space pass, final sanity check (ICC §8), submit |
+| **Sun Dec 6, night** | Steps 1–6: Methodology, Conclusion |
+| **Mon Dec 7, morning** | Steps 7–19: Results. Steps 20–23: Problem Setting |
+| **Mon Dec 7, afternoon** | Verify Rahman 2026 and Shen 2026, then Steps 24–28 (Introduction) and 29 (abstract) |
+| **Mon Dec 7, evening** | Step 30 (captions, keywords, code link), space pass, sanity check (ICC §8), submit on Brightspace before 23:59 |
 
 ---
 
@@ -297,15 +196,19 @@ Regenerate every result figure with a new `code/plot_paper.py`, one function per
 
 **Before the course submission**
 - [ ] Recompute every number from the raw result files by script, and record which directory is authoritative.
-- [x] Check L = 18 for 10 blocks against the code. `code/ansatz.py`: rotation layers = 2·blocks = L + 2, so L = 2·blocks − 2 = 18 (Dec 5). Still confirm it against the paper's own definition of L when writing IV-B.
+- [x] L = 18 for 10 blocks: `code/ansatz.py` gives L = 2·blocks − 2. This matches the paper's "(S, L) = (2, 18)" (checked Dec 6).
+- [x] Theorem 4.1 statement and the parameter-shift convention checked against the paper (Dec 6).
+- [x] `gnorm0` in `e2_summary.csv` is a norm (`plot_e2.py`). Use squared values (Dec 6).
 - [ ] Check the Q1 draw count and the 7-qubit block counts.
-- [ ] Read Rahman 2026, Shen 2026, Thanasilp 2023, Grant 2019 and Wang 2021, and check our one-line description of each (MUN proxy). Prefer published versions.
-- [ ] Regenerate figures in paper style (§7).
+- [ ] Read Rahman 2026, Shen 2026, Thanasilp 2023, Grant 2019 and Wang 2021, and check our one-line description of each (MUN proxy). These are needed for I-P3. Prefer published versions.
+- [x] Figures for the report: slide figures without titles (`run_report_figs.py`), the output spread, and the 2×2 classifier figure (Dec 6).
+- [ ] Regroup Table I (circuit / data / training / noise / evaluation) and drop its Q1–Q5 column.
 - [ ] Make the GitHub repo public, or share it with the instructor.
-- [ ] Run the ICC §8 sanity check: numbers, Table I against the code, claim consistency, captions, a notation script, references, spellcheck, page count.
+- [ ] Run the ICC §8 sanity check: numbers, Table I against the code, claim consistency, captions, references, spellcheck, page count.
 
 **Before a paper submission** (not needed for the course)
 - [ ] ≥10 seeds per condition, so a paired Wilcoxon test is meaningful.
 - [ ] Noisy hardware simulation at more qubits (MPS or trajectory simulation), or a real hardware run.
+- [ ] Move I-P3 back out into a Related Work section (ICC rule).
 - [ ] Choose a venue and switch the template to conference mode.
 - [ ] Decide whether the reproduction stays the frame, or the paper leads with the extensions.
